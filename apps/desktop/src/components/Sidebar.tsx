@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowUpCircle,
   Check,
   ChevronRight,
   Clock,
@@ -24,7 +25,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { useI18n } from '../i18n';
 import { useToast } from '../hooks/useToast';
+import { useUpdater } from '../hooks/UpdaterContext';
 import { useVault } from '../hooks/VaultContext';
+import type { SettingsTab } from '../screens/settings/SettingsModal';
 import type { NavView } from '../lib/nav';
 import { cx } from '../lib/utils';
 import type { Folder, ItemKind } from '../types';
@@ -34,7 +37,7 @@ import { ConfirmDialog, IconButton, Input } from './ui';
 interface SidebarProps {
   view: NavView;
   onSelect: (v: NavView) => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (tab?: SettingsTab) => void;
   onLock: () => void;
 }
 
@@ -166,9 +169,11 @@ export function Sidebar({ view, onSelect, onOpenSettings, onLock }: SidebarProps
         )}
       </nav>
 
+      <UpdatePill onOpenSettings={() => onOpenSettings('general')} />
+
       <div className="flex shrink-0 items-center gap-0.5 px-2.5 pt-1 pb-2.5">
         <SyncPill />
-        <IconButton label={t('nav.settings')} onClick={onOpenSettings}>
+        <IconButton label={t('nav.settings')} onClick={() => onOpenSettings()}>
           <Settings size={15} />
         </IconButton>
         <IconButton label={t('nav.lock')} onClick={onLock}>
@@ -450,6 +455,44 @@ export function MenuItem({
       {icon && <span className={danger ? 'text-danger/80' : 'text-muted'}>{icon}</span>}
       {children}
     </button>
+  );
+}
+
+function UpdatePill({ onOpenSettings }: { onOpenSettings: () => void }) {
+  const { t } = useI18n();
+  const { status, update, progress, restartToApply } = useUpdater();
+
+  if (status !== 'available' && status !== 'downloading' && status !== 'ready') return null;
+
+  const pct =
+    progress?.total && progress.total > 0
+      ? Math.min(100, Math.round((progress.downloaded / progress.total) * 100))
+      : null;
+
+  const label =
+    status === 'ready'
+      ? t('nav.updateReady')
+      : status === 'downloading'
+        ? pct !== null
+          ? t('general.update.downloadingPct', { pct })
+          : t('general.update.downloading')
+        : t('nav.updateAvailable', { version: update?.version ?? '' });
+
+  return (
+    <div className="px-2.5 pb-1">
+      <button
+        type="button"
+        onClick={() => (status === 'ready' ? void restartToApply() : onOpenSettings())}
+        className="tr flex h-7 w-full items-center gap-2 rounded-lg bg-accent-soft px-2.5 text-left text-[11.5px] font-medium text-accent hover:bg-accent-soft-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {status === 'downloading' ? (
+          <Loader2 size={13} className="shrink-0 animate-spin-slow" />
+        ) : (
+          <ArrowUpCircle size={13} className="shrink-0" />
+        )}
+        <span className="truncate">{label}</span>
+      </button>
+    </div>
   );
 }
 

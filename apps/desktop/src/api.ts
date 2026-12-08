@@ -23,6 +23,7 @@ import type {
   SyncStatus,
   TotpCode,
   UnlockWaitPrompt,
+  UpdateInfo,
   VaultStatus,
   WebDavTestResult,
 } from './types';
@@ -81,6 +82,11 @@ export interface Api {
   agentPendingUnlock(): Promise<UnlockWaitPrompt | null>;
   agentUnlockWaitCancel(): Promise<void>;
   agentActionApprovalRespond(args: { requestId: string; approve: boolean }): Promise<void>;
+  // app updates
+  appVersion(): Promise<string>;
+  updateCheck(): Promise<UpdateInfo | null>;
+  updateInstall(): Promise<void>;
+  appRestart(): Promise<void>;
 }
 
 export type Unlisten = () => void;
@@ -152,6 +158,10 @@ function createTauriApi(): Api {
     agentPendingUnlock: () => inv('agent_pending_unlock'),
     agentUnlockWaitCancel: () => inv('agent_unlock_wait_cancel'),
     agentActionApprovalRespond: (a) => inv('agent_action_approval_respond', a),
+    appVersion: () => inv('app_version'),
+    updateCheck: () => inv('update_check'),
+    updateInstall: () => inv('update_install'),
+    appRestart: () => inv('app_restart'),
   };
 }
 

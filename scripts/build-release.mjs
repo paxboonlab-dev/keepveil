@@ -63,9 +63,20 @@ execFileSync(
   { cwd: root, env, stdio: 'inherit' },
 );
 // pnpm is a .cmd shim on Windows, which needs a shell to launch.
+const updaterConfig = process.env.TAURI_SIGNING_PRIVATE_KEY
+  ? ['--config', 'src-tauri/tauri.updater.conf.json']
+  : [];
 execFileSync(
   'pnpm',
-  ['tauri', 'build', '--config', 'src-tauri/tauri.bundle.conf.json', ...(target ? ['--target', target] : []), ...extraArgs],
+  [
+    'tauri',
+    'build',
+    '--config',
+    'src-tauri/tauri.bundle.conf.json',
+    ...updaterConfig,
+    ...(target ? ['--target', target] : []),
+    ...extraArgs,
+  ],
   {
     cwd: join(root, 'apps/desktop'),
     env,

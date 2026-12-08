@@ -13,6 +13,7 @@ pub mod settings;
 pub mod state;
 pub mod store;
 mod titlebar;
+pub mod updater;
 
 use std::path::PathBuf;
 use std::time::Instant;
@@ -46,6 +47,10 @@ pub fn configure<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            // Register the updater plugin only when updater config is present so mock-runtime e2e tests stay lean.
+            if app.config().plugins.0.contains_key("updater") {
+                app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
             let paths = resolve_paths(app)?;
             std::fs::create_dir_all(&paths.config_dir)?;
             std::fs::create_dir_all(&paths.data_dir)?;
@@ -82,6 +87,7 @@ pub fn configure<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
                 agent: std::sync::Arc::new(vault_agent::AgentBroker::new()),
                 agent_proxy: Mutex::new(None),
                 agent_ca,
+                pending_update: Mutex::new(None),
             });
             let handle = app.handle().clone();
             #[cfg(debug_assertions)]
@@ -152,6 +158,10 @@ pub fn configure<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
             commands::agent_pending_unlock,
             commands::agent_unlock_wait_cancel,
             commands::agent_action_approval_respond,
+            updater::app_version,
+            updater::update_check,
+            updater::update_install,
+            updater::app_restart,
         ])
 }
 

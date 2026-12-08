@@ -72,7 +72,7 @@ const state = {
         antigravity: true,
       },
     },
-    ui: { siteIcons: true, theme: 'system', language: navigator.language.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en' },
+    ui: { siteIcons: true, autoCheckUpdates: true, theme: 'system', language: navigator.language.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en' },
   } as Settings,
   agentLeases: [
     {
@@ -498,6 +498,19 @@ export const mockApi: Api = {
   },
   async agentActionApprovalRespond() {
     await delay(40);
+  },
+  async appVersion() {
+    return '0.3.1';
+  },
+  async updateCheck() {
+    await delay(250);
+    return null;
+  },
+  async updateInstall() {
+    await delay(250);
+  },
+  async appRestart() {
+    await delay(50);
   },
 };
 

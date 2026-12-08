@@ -324,6 +324,7 @@ export const en = {
 
   'general.section.display': 'Display',
   'general.section.locking': 'Locking & clipboard',
+  'general.section.updates': 'Updates',
   'general.theme': 'Appearance',
   'general.theme.system': 'System',
   'general.theme.light': 'Light',
@@ -338,6 +339,20 @@ export const en = {
   'general.siteIcons': 'Show website icons',
   'general.siteIconsDesc': 'Fetched directly from each website (never through a third-party service) and cached on this computer. Private addresses are never contacted.',
   'general.lockOnSleep': 'Lock when the computer sleeps',
+  'general.autoCheckUpdates': 'Check for updates automatically',
+  'general.autoCheckUpdatesDesc': 'Check signed GitHub Releases once after startup.',
+  'general.version': 'Keepveil v{version}',
+  'general.update.check': 'Check for updates',
+  'general.update.checking': 'Checking…',
+  'general.update.upToDate': 'You are on the latest version',
+  'general.update.available': 'Update available: v{version}',
+  'general.update.downloadAndInstall': 'Download & install',
+  'general.update.downloading': 'Downloading update…',
+  'general.update.downloadingPct': 'Downloading… {pct}%',
+  'general.update.ready': 'Update v{version} installed',
+  'general.update.restartNow': 'Restart now',
+  'general.update.viewRelease': 'View on GitHub Releases',
+  'general.update.error': 'Could not check or install update',
 
   'vault.mode': 'Storage mode',
   'vault.mode.folder': 'Local folder (cloud drive)',
@@ -419,6 +434,8 @@ export const en = {
   'toast.restored': 'Restored',
   'toast.purged': 'Deleted permanently',
   'toast.folderCreated': 'Folder created',
+  'nav.updateAvailable': 'Update v{version}',
+  'nav.updateReady': 'Restart to update',
 } as const;
 
 export type I18nKey = keyof typeof en;

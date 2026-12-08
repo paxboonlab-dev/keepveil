@@ -173,7 +173,7 @@ export function MainScreen({ initialSettingsTab }: { initialSettingsTab?: Settin
 
   return (
     <div className="flex h-full bg-bg">
-      <Sidebar view={view} onSelect={changeView} onOpenSettings={() => setSettingsTab('general')} onLock={lock} />
+      <Sidebar view={view} onSelect={changeView} onOpenSettings={(tab) => setSettingsTab(tab ?? 'general')} onLock={lock} />
       <ItemList
         items={visible}
         selectedId={selectedId}

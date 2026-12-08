@@ -129,6 +129,7 @@ pub struct AppState {
     pub agent: Arc<vault_agent::AgentBroker>,
     pub agent_proxy: Mutex<Option<vault_agent::ProxyHandle>>,
     pub agent_ca: Arc<vault_agent::LocalCa>,
+    pub pending_update: Mutex<Option<tauri_plugin_updater::Update>>,
 }
 
 impl AppState {

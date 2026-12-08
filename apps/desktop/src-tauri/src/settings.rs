@@ -90,6 +90,9 @@ pub struct UiSettings {
     /// Show website icons, fetched from each site itself and cached locally.
     #[serde(default = "d_true")]
     pub site_icons: bool,
+    /// Check GitHub Releases for signed desktop app updates on startup.
+    #[serde(default = "d_true")]
+    pub auto_check_updates: bool,
 }
 
 fn d_theme() -> String {
@@ -110,7 +113,12 @@ fn d_language() -> String {
 
 impl Default for UiSettings {
     fn default() -> Self {
-        UiSettings { theme: d_theme(), language: d_language(), site_icons: true }
+        UiSettings {
+            theme: d_theme(),
+            language: d_language(),
+            site_icons: true,
+            auto_check_updates: true,
+        }
     }
 }
 

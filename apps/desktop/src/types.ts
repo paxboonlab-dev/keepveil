@@ -146,6 +146,8 @@ export interface Settings {
     language: Language;
     /** Show website icons (fetched from each site itself, cached locally). */
     siteIcons?: boolean;
+    /** Check GitHub Releases for signed desktop updates on startup. */
+    autoCheckUpdates?: boolean;
   };
 }
 
@@ -274,6 +276,19 @@ export function errorMessage(e: unknown): string {
   return String(e);
 }
 
+export interface UpdateInfo {
+  version: string;
+  currentVersion: string;
+  date?: string;
+  body?: string;
+}
+
+export interface UpdateProgress {
+  event: 'started' | 'progress' | 'finished';
+  downloaded: number;
+  total?: number;
+}
+
 /** Backend -> frontend event payloads (section 5). */
 export interface EventMap {
   'vault:locked': void;
@@ -285,6 +300,7 @@ export interface EventMap {
   'agent:action-approval': ActionApprovalRequest;
   'agent:unlock-requested': UnlockWaitPrompt;
   'agent:unlock-cleared': void;
+  'update:progress': UpdateProgress;
 }
 
 export type EventName = keyof EventMap;

@@ -44,5 +44,16 @@
     "category": "Utility",
     "shortDescription": "Local-first password manager",
     "longDescription": "Keepveil keeps your passwords in a standard KDBX file that syncs through your own cloud drive."
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlGMDUwNEIyNTc4RTc0NTgKUldSWWRJNVhzZ1FGbnk5ZU1Keko4YURxeHBHNGQ5T3FWZ2tNVVNSWi9DSytCQmtINzhuVjB3K0EK",
+      "endpoints": [
+        "https://github.com/paxboonlab-dev/keepveil/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }
