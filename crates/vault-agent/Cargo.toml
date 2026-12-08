@@ -1,0 +1,30 @@
+[package]
+name = "vault-agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Local-first AI agent credential broker, phantom-token blind proxy, scrubber, local CA, and audit log"
+
+[dependencies]
+vault-core = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+httparse = "1"
+http = "1"
+bytes = "1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "webpki-roots"] }
+url = "2"
+form_urlencoded = "1"
+percent-encoding = "2"
+base64 = "0.22"
+rand = "0.8"
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8", "pem"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+tokio-rustls = "0.26"
+rustls-pki-types = "1"
+pem-rfc7468 = "0.7"

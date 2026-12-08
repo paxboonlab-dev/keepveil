@@ -1,0 +1,22 @@
+[package]
+name = "vault-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Keepveil command-line tool for scripting, AI agent blind injection, and debugging"
+
+[[bin]]
+name = "keepveil-cli"
+path = "src/main.rs"
+
+[dependencies]
+vault-core = { workspace = true }
+vault-ipc = { workspace = true }
+interprocess = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+clap = { version = "4", features = ["derive", "env"] }
+rpassword = "7"
+tokio = { workspace = true }
+uuid = { workspace = true }
