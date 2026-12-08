@@ -245,7 +245,7 @@ cd apps/desktop && pnpm install && pnpm tauri dev
 cd apps/extension && pnpm install && pnpm build
 ```
 
-CI runs tests on macOS, Windows, and Linux on every push and pull request. Pushing a tag such as `v0.3.1` builds installers across platforms and attaches them to a draft GitHub release.
+CI runs tests on macOS, Windows, and Linux on every push and pull request. Pushing a tag such as `v0.1.0` builds installers across platforms and attaches them to a draft GitHub release.
 
 </details>
 

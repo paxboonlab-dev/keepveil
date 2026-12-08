@@ -45,7 +45,7 @@ const UpdaterContext = createContext<UpdaterContextValue | null>(null);
 
 export function UpdaterProvider({ children }: { children: ReactNode }) {
   const { settings } = useVault();
-  const [currentVersion, setCurrentVersion] = useState('0.3.1');
+  const [currentVersion, setCurrentVersion] = useState('0.1.0');
   const [status, setStatus] = useState<UpdateStatus>('idle');
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [progress, setProgress] = useState<UpdaterProgressState | null>(null);
@@ -61,7 +61,7 @@ export function UpdaterProvider({ children }: { children: ReactNode }) {
         if (!cancelled && v) setCurrentVersion(v);
       })
       .catch(() => {
-        /* fallback version stays 0.3.1 */
+        /* fallback version stays 0.1.0 */
       });
     return () => {
       cancelled = true;

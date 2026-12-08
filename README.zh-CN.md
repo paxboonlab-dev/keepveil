@@ -245,7 +245,7 @@ cd apps/desktop && pnpm install && pnpm tauri dev
 cd apps/extension && pnpm install && pnpm build
 ```
 
-CI 会在每次 push 和 PR 时在 macOS / Windows / Linux 上运行测试；推送 `v0.3.1` 这样的 tag 会构建各平台安装包并附到 GitHub Release 草稿中。
+CI 会在每次 push 和 PR 时在 macOS / Windows / Linux 上运行测试；推送 `v0.1.0` 这样的 tag 会构建各平台安装包并附到 GitHub Release 草稿中。
 
 </details>
 
