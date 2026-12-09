@@ -1,11 +1,46 @@
 name: Release
 
-# Push a tag like v0.1.0 to build installers for every platform plus the browser extension
-# and attach them to a draft GitHub release for review.
+# Push a tag like v0.1.2 to build only the platforms that changed since the previous tag,
+# or run manually (workflow_dispatch) to choose auto / all / custom platforms.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto: changed since previous tag; all: every platform; custom: checkboxes below"
+        required: true
+        default: auto
+        type: choice
+        options:
+          - auto
+          - all
+          - custom
+      tag:
+        description: "Optional tag name (e.g. v0.1.2) to attach/update a draft GitHub Release"
+        required: false
+        default: ''
+        type: string
+      desktop:
+        description: "[custom] Build Desktop (Linux, Windows, macOS x64/arm64)"
+        required: false
+        default: true
+        type: boolean
+      extension:
+        description: "[custom] Build Browser extension (Chrome, Firefox)"
+        required: false
+        default: false
+        type: boolean
+      android:
+        description: "[custom] Build Android APK"
+        required: false
+        default: false
+        type: boolean
+      ios:
+        description: "[custom] Build iOS IPA (unsigned)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -14,8 +49,73 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  plan:
+    name: Plan release targets
+    runs-on: ubuntu-22.04
+    outputs:
+      desktop: ${{ steps.resolve.outputs.desktop }}
+      extension: ${{ steps.resolve.outputs.extension }}
+      android: ${{ steps.resolve.outputs.android }}
+      ios: ${{ steps.resolve.outputs.ios }}
+      any: ${{ steps.resolve.outputs.any }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push' || inputs.mode == 'auto'
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'push' || inputs.mode == 'auto'
+        with:
+          node-version: 22
+
+      - name: Classify changed targets since previous tag
+        id: auto
+        if: github.event_name == 'push' || inputs.mode == 'auto'
+        run: node scripts/detect-changes.mjs --mode release --head HEAD
+
+      - name: Resolve final target matrix
+        id: resolve
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.mode }}" = "auto" ]; then
+            desktop="${{ steps.auto.outputs.desktop }}"
+            extension="${{ steps.auto.outputs.extension }}"
+            android="${{ steps.auto.outputs.android }}"
+            ios="${{ steps.auto.outputs.ios }}"
+          elif [ "${{ inputs.mode }}" = "all" ]; then
+            desktop=true
+            extension=true
+            android=true
+            ios=true
+          else
+            desktop="${{ inputs.desktop }}"
+            extension="${{ inputs.extension }}"
+            android="${{ inputs.android }}"
+            ios="${{ inputs.ios }}"
+          fi
+          any=false
+          if [ "$desktop" = "true" ] || [ "$extension" = "true" ] || [ "$android" = "true" ] || [ "$ios" = "true" ]; then
+            any=true
+          fi
+          if [ "${{ github.event_name }}" = "push" ]; then
+            release_tag="${{ github.ref_name }}"
+          else
+            release_tag="${{ inputs.tag }}"
+          fi
+          {
+            echo "desktop=$desktop"
+            echo "extension=$extension"
+            echo "android=$android"
+            echo "ios=$ios"
+            echo "any=$any"
+            echo "release_tag=$release_tag"
+          } >> "$GITHUB_OUTPUT"
+
   desktop:
     name: Desktop (${{ matrix.name }})
+    needs: plan
+    if: needs.plan.outputs.desktop == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -107,6 +207,8 @@ jobs:
 
   extension:
     name: Browser extension
+    needs: plan
+    if: needs.plan.outputs.extension == 'true'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +237,8 @@ jobs:
 
   android:
     name: Android APK
+    needs: plan
+    if: needs.plan.outputs.android == 'true'
     runs-on: ubuntu-24.04  # the prebuilt cargo-ndk needs glibc 2.39
     # Secrets cannot be tested in `if:`; go through the job environment.
     env:
@@ -193,6 +297,8 @@ jobs:
   # this one is for sideloading with a tool that re-signs it (AltStore, Sideloadly, Xcode).
   ios:
     name: iOS app (unsigned)
+    needs: plan
+    if: needs.plan.outputs.ios == 'true'
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -225,8 +331,14 @@ jobs:
 
   publish:
     name: Draft GitHub release
-    needs: [desktop, extension, android, ios]
-    if: startsWith(github.ref, 'refs/tags/')
+    needs: [plan, desktop, extension, android, ios]
+    if: |
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.plan.outputs.any == 'true' &&
+      needs.plan.outputs.release_tag != '' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -241,11 +353,12 @@ jobs:
           merge-multiple: true
       - name: Generate updater manifest
         run: |
-          notes=$(git tag -l --format='%(contents)' "${GITHUB_REF_NAME}" || true)
-          node scripts/generate-updater-manifest.mjs --dir dist --tag "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --out dist/latest.json --notes "$notes"
+          notes=$(git tag -l --format='%(contents)' "${{ needs.plan.outputs.release_tag }}" || true)
+          node scripts/generate-updater-manifest.mjs --dir dist --tag "${{ needs.plan.outputs.release_tag }}" --repo "${GITHUB_REPOSITORY}" --out dist/latest.json --notes "$notes"
           find dist -name '*.sig' -delete
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.plan.outputs.release_tag }}
           draft: true
           generate_release_notes: true
           # Artifacts keep their bundle subfolders (msi/, nsis/, dmg/, ...).

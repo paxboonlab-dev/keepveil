@@ -6,8 +6,13 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      run_all:
+        description: Run Linux/Windows Rust, extension, and Android CI
+        required: false
+        default: true
+        type: boolean
       include_macos:
-        description: Run macOS and iOS CI jobs
+        description: Also run macOS and iOS CI jobs
         required: false
         default: true
         type: boolean
@@ -20,8 +25,71 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-22.04
+    outputs:
+      desktop_frontend: ${{ format('{0}{1}', steps.manual.outputs.desktop_frontend, steps.detect.outputs.desktop_frontend) }}
+      desktop_rust: ${{ format('{0}{1}', steps.manual.outputs.desktop_rust, steps.detect.outputs.desktop_rust) }}
+      extension: ${{ format('{0}{1}', steps.manual.outputs.extension, steps.detect.outputs.extension) }}
+      android: ${{ format('{0}{1}', steps.manual.outputs.android, steps.detect.outputs.android) }}
+      macos: ${{ format('{0}{1}', steps.manual.outputs.macos, steps.detect.outputs.macos) }}
+      ios: ${{ format('{0}{1}', steps.manual.outputs.ios, steps.detect.outputs.ios) }}
+    steps:
+      - name: Apply manual dispatch inputs
+        id: manual
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          echo "desktop_frontend=${{ inputs.run_all }}" >> "$GITHUB_OUTPUT"
+          echo "desktop_rust=${{ inputs.run_all }}" >> "$GITHUB_OUTPUT"
+          echo "extension=${{ inputs.run_all }}" >> "$GITHUB_OUTPUT"
+          echo "android=${{ inputs.run_all }}" >> "$GITHUB_OUTPUT"
+          echo "macos=${{ inputs.include_macos }}" >> "$GITHUB_OUTPUT"
+          echo "ios=${{ inputs.include_macos }}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          node-version: 22
+
+      - name: Classify changed paths
+        id: detect
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          node scripts/detect-changes.mjs --mode ci --base "${{ github.event.pull_request.base.sha || github.event.before }}" --head "${{ github.event.pull_request.head.sha || github.sha }}"
+          echo "macos=false" >> "$GITHUB_OUTPUT"
+          echo "ios=false" >> "$GITHUB_OUTPUT"
+
+  desktop-frontend:
+    name: Desktop frontend
+    needs: changes
+    if: needs.changes.outputs.desktop_frontend == 'true' && needs.changes.outputs.desktop_rust != 'true'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+      - name: Typecheck and build desktop frontend
+        working-directory: apps/desktop
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
   rust:
     name: Rust (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.desktop_rust == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -60,7 +128,8 @@ jobs:
 
   rust-macos:
     name: Rust (macos-15-intel)
-    if: github.event_name == 'workflow_dispatch' && inputs.include_macos
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -94,6 +163,8 @@ jobs:
 
   extension:
     name: Browser extension
+    needs: changes
+    if: needs.changes.outputs.extension == 'true'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -115,6 +186,8 @@ jobs:
 
   android:
     name: Android app
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-24.04  # the prebuilt cargo-ndk needs glibc 2.39
     steps:
       - uses: actions/checkout@v4
@@ -143,7 +216,8 @@ jobs:
 
   ios:
     name: iOS app
-    if: github.event_name == 'workflow_dispatch' && inputs.include_macos
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -163,5 +237,5 @@ jobs:
         run: |
           xcodebuild build -project Keepveil.xcodeproj -scheme Keepveil -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= | tail -40
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_IDENTITY= DEVELOPMENT_TEAM= | tail -40
           test ${PIPESTATUS[0]} -eq 0
