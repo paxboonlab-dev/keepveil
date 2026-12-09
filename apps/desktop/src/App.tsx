@@ -10,12 +10,13 @@ import { useToast } from './hooks/useToast';
 import { useVault } from './hooks/VaultContext';
 import { useI18n } from './i18n';
 import { CreateVaultScreen } from './screens/CreateVaultScreen';
+import { ConnectWebDavScreen } from './screens/ConnectWebDavScreen';
 import { FirstRunScreen } from './screens/FirstRunScreen';
 import { MainScreen } from './screens/MainScreen';
 import type { SettingsTab } from './screens/settings/SettingsModal';
 import { UnlockScreen } from './screens/UnlockScreen';
 
-type Route = { name: 'auto' } | { name: 'create'; thenImport: boolean };
+type Route = { name: 'auto' } | { name: 'create'; thenImport: boolean } | { name: 'connect-webdav' };
 
 export function App() {
   const { status, settings, loading } = useVault();
@@ -79,12 +80,29 @@ export function App() {
         }}
       />
     );
+  } else if (route.name === 'connect-webdav') {
+    screen = (
+      <ConnectWebDavScreen
+        onBack={() => setRoute({ name: 'auto' })}
+        onConnected={() => setRoute({ name: 'auto' })}
+      />
+    );
   } else if (status.state === 'unlocked') {
     screen = <MainScreen key={initialTab ?? 'main'} initialSettingsTab={initialTab} />;
   } else if (status.state === 'no-vault') {
-    screen = <FirstRunScreen onCreate={(thenImport) => setRoute({ name: 'create', thenImport })} />;
+    screen = (
+      <FirstRunScreen
+        onCreate={(thenImport) => setRoute({ name: 'create', thenImport })}
+        onConnectWebDav={() => setRoute({ name: 'connect-webdav' })}
+      />
+    );
   } else {
-    screen = <UnlockScreen onCreate={(thenImport) => setRoute({ name: 'create', thenImport })} />;
+    screen = (
+      <UnlockScreen
+        onCreate={(thenImport) => setRoute({ name: 'create', thenImport })}
+        onConnectWebDav={() => setRoute({ name: 'connect-webdav' })}
+      />
+    );
   }
 
   return (

@@ -1,4 +1,4 @@
-import { Bot, FolderOpen, Import, Plus } from 'lucide-react';
+import { Bot, FolderOpen, Import, Plus, Server } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, isTauri, onEvent } from '../api';
 import { useT } from '../i18n';
@@ -11,9 +11,10 @@ import { baseName, friendlyLocation } from '../lib/utils';
 
 interface UnlockScreenProps {
   onCreate: (thenImport: boolean) => void;
+  onConnectWebDav: () => void;
 }
 
-export function UnlockScreen({ onCreate }: UnlockScreenProps) {
+export function UnlockScreen({ onCreate, onConnectWebDav }: UnlockScreenProps) {
   const t = useT();
   const { status, settings, refreshStatus, saveSettings } = useVault();
   const [password, setPassword] = useState('');
@@ -88,6 +89,9 @@ export function UnlockScreen({ onCreate }: UnlockScreenProps) {
         <div className="flex flex-col items-center gap-0.5">
           <LinkButton icon={<FolderOpen size={14} />} onClick={openOther}>
             {t('unlock.openOther')}
+          </LinkButton>
+          <LinkButton icon={<Server size={14} />} onClick={onConnectWebDav}>
+            {t('unlock.connectWebdav')}
           </LinkButton>
           <LinkButton icon={<Plus size={14} />} onClick={() => onCreate(false)}>
             {t('unlock.createNew')}

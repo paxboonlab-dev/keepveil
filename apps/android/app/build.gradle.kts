@@ -13,8 +13,8 @@ android {
         applicationId = "com.keepveil.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
 
         // Only the ABIs scripts/build-android-core.mjs builds the Rust core for. Without this,
         // JNA's own 32-bit/MIPS native libraries would make the APK claim ABIs that have no

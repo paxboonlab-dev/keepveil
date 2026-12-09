@@ -1,4 +1,4 @@
-import { ChevronRight, FolderOpen, Import, Plus } from 'lucide-react';
+import { ChevronRight, FolderOpen, Import, Plus, Server } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { useVault } from '../hooks/VaultContext';
@@ -8,7 +8,7 @@ import { ErrorText } from '../components/ui';
 import { cx } from '../lib/utils';
 import { AuthShell, VaultLogo } from './AuthShell';
 
-export function FirstRunScreen({ onCreate }: { onCreate: (thenImport: boolean) => void }) {
+export function FirstRunScreen({ onCreate, onConnectWebDav }: { onCreate: (thenImport: boolean) => void; onConnectWebDav: () => void }) {
   const t = useT();
   const { settings, saveSettings, refreshStatus } = useVault();
   const [error, setError] = useState('');
@@ -38,6 +38,7 @@ export function FirstRunScreen({ onCreate }: { onCreate: (thenImport: boolean) =
       <div className="-m-2 space-y-1">
         <Option icon={<Plus size={16} />} title={t('firstRun.create')} desc={t('firstRun.createDesc')} onClick={() => onCreate(false)} primary />
         <Option icon={<FolderOpen size={16} />} title={t('firstRun.open')} desc={t('firstRun.openDesc')} onClick={openExisting} />
+        <Option icon={<Server size={16} />} title={t('firstRun.webdav')} desc={t('firstRun.webdavDesc')} onClick={onConnectWebDav} />
         <Option icon={<Import size={16} />} title={t('firstRun.import')} desc={t('firstRun.importDesc')} onClick={() => onCreate(true)} />
       </div>
       <ErrorText>{error}</ErrorText>

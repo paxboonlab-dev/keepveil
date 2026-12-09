@@ -54,6 +54,7 @@ export const en = {
   'unlock.button': 'Unlock',
   'unlock.unlocking': 'Unlocking…',
   'unlock.openOther': 'Open another vault',
+  'unlock.connectWebdav': 'Connect WebDAV vault',
   'unlock.createNew': 'Create new vault',
   'unlock.importBitwarden': 'Import from Bitwarden',
   'unlock.wrongPassword': 'Incorrect master password',
@@ -66,8 +67,15 @@ export const en = {
   'firstRun.createDesc': 'Pick a location and a master password.',
   'firstRun.open': 'Open an existing vault',
   'firstRun.openDesc': 'Choose a .kdbx file from KeePassXC, Strongbox or another device.',
+  'firstRun.webdav': 'Connect to WebDAV vault',
+  'firstRun.webdavDesc': 'Sync and unlock an existing .kdbx vault on 坚果云 or another WebDAV server.',
   'firstRun.import': 'Import from Bitwarden',
   'firstRun.importDesc': 'Create a vault, then bring in your Bitwarden export.',
+
+  'webdavConnect.title': 'Connect WebDAV vault',
+  'webdavConnect.subtitle': 'Enter your server credentials and the path of your existing .kdbx file.',
+  'webdavConnect.button': 'Connect & unlock',
+  'webdavConnect.connecting': 'Connecting…',
 
   'create.title': 'Create new vault',
   'create.location': 'Location',

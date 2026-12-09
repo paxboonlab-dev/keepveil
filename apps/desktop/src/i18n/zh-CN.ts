@@ -53,6 +53,7 @@ export const zhCN: Record<I18nKey, string> = {
   'unlock.button': '解锁',
   'unlock.unlocking': '解锁中…',
   'unlock.openOther': '打开其它密码库',
+  'unlock.connectWebdav': '连接 WebDAV 密码库',
   'unlock.createNew': '新建密码库',
   'unlock.importBitwarden': '从 Bitwarden 导入',
   'unlock.wrongPassword': '主密码错误',
@@ -65,8 +66,15 @@ export const zhCN: Record<I18nKey, string> = {
   'firstRun.createDesc': '选择存放位置并设置主密码。',
   'firstRun.open': '打开已有密码库',
   'firstRun.openDesc': '选择来自 KeePassXC、Strongbox 或其它设备的 .kdbx 文件。',
+  'firstRun.webdav': '连接 WebDAV 密码库',
+  'firstRun.webdavDesc': '连接坚果云或其它 WebDAV 服务器上已有的 .kdbx 密码库并解锁。',
   'firstRun.import': '从 Bitwarden 导入',
   'firstRun.importDesc': '先新建密码库，再导入 Bitwarden 导出文件。',
+
+  'webdavConnect.title': '连接 WebDAV 密码库',
+  'webdavConnect.subtitle': '填写服务器凭据以及远端现有 .kdbx 文件的路径。',
+  'webdavConnect.button': '连接并解锁',
+  'webdavConnect.connecting': '连接中…',
 
   'create.title': '新建密码库',
   'create.location': '存放位置',
