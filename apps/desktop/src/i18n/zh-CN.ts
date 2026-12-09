@@ -229,6 +229,7 @@ export const zhCN: Record<I18nKey, string> = {
   'settings.import': '导入',
   'settings.security': '安全',
   'settings.developer': '开发者',
+  'settings.lockedHint': '解锁密码库后可查看同步、浏览器、AI 代理与安全设置。',
   'settings.saved': '设置已保存',
 
   'api.slug': '短标识 (Slug)',

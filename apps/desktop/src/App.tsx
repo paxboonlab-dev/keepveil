@@ -13,7 +13,7 @@ import { CreateVaultScreen } from './screens/CreateVaultScreen';
 import { ConnectWebDavScreen } from './screens/ConnectWebDavScreen';
 import { FirstRunScreen } from './screens/FirstRunScreen';
 import { MainScreen } from './screens/MainScreen';
-import type { SettingsTab } from './screens/settings/SettingsModal';
+import { SettingsModal, type SettingsTab } from './screens/settings/SettingsModal';
 import { UnlockScreen } from './screens/UnlockScreen';
 
 type Route = { name: 'auto' } | { name: 'create'; thenImport: boolean } | { name: 'connect-webdav' };
@@ -24,6 +24,7 @@ export function App() {
   const toast = useToast();
   const [route, setRoute] = useState<Route>({ name: 'auto' });
   const [initialTab, setInitialTab] = useState<SettingsTab | undefined>(undefined);
+  const [preUnlockSettingsOpen, setPreUnlockSettingsOpen] = useState(false);
 
   useTheme(settings?.ui.theme ?? 'system');
 
@@ -55,10 +56,26 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Leaving the create flow once the vault is unlocked.
+  // Leaving the create flow or pre-unlock settings once the vault is unlocked.
   useEffect(() => {
-    if (status?.state === 'unlocked' && route.name === 'create') setRoute({ name: 'auto' });
+    if (status?.state === 'unlocked') {
+      if (route.name === 'create') setRoute({ name: 'auto' });
+      setPreUnlockSettingsOpen(false);
+    }
   }, [status?.state, route.name]);
+
+  // Allow Cmd/Ctrl+, to open pre-unlock General Settings while locked / on first run.
+  useEffect(() => {
+    if (status?.state === 'unlocked') return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === ',') {
+        e.preventDefault();
+        setPreUnlockSettingsOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [status?.state]);
 
   if (loading || !status) {
     return (
@@ -94,6 +111,7 @@ export function App() {
       <FirstRunScreen
         onCreate={(thenImport) => setRoute({ name: 'create', thenImport })}
         onConnectWebDav={() => setRoute({ name: 'connect-webdav' })}
+        onOpenSettings={() => setPreUnlockSettingsOpen(true)}
       />
     );
   } else {
@@ -101,6 +119,7 @@ export function App() {
       <UnlockScreen
         onCreate={(thenImport) => setRoute({ name: 'create', thenImport })}
         onConnectWebDav={() => setRoute({ name: 'connect-webdav' })}
+        onOpenSettings={() => setPreUnlockSettingsOpen(true)}
       />
     );
   }
@@ -108,6 +127,9 @@ export function App() {
   return (
     <>
       {screen}
+      {preUnlockSettingsOpen && status.state !== 'unlocked' && (
+        <SettingsModal tab="general" onTab={() => {}} onClose={() => setPreUnlockSettingsOpen(false)} locked />
+      )}
       <PairingDialog />
       <CredentialRequestDialog />
       <ActionApprovalDialog />

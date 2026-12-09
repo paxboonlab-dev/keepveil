@@ -6,15 +6,16 @@ import { useVault } from '../hooks/VaultContext';
 import { pickFile } from '../lib/platform';
 import { errorMessage, type UnlockWaitPrompt } from '../types';
 import { Button, ErrorText, FieldLabel, PasswordInput } from '../components/ui';
-import { AuthShell, VaultLogo } from './AuthShell';
+import { AuthSettingsActions, AuthShell, VaultLogo } from './AuthShell';
 import { baseName, friendlyLocation } from '../lib/utils';
 
 interface UnlockScreenProps {
   onCreate: (thenImport: boolean) => void;
   onConnectWebDav: () => void;
+  onOpenSettings: () => void;
 }
 
-export function UnlockScreen({ onCreate, onConnectWebDav }: UnlockScreenProps) {
+export function UnlockScreen({ onCreate, onConnectWebDav, onOpenSettings }: UnlockScreenProps) {
   const t = useT();
   const { status, settings, refreshStatus, saveSettings } = useVault();
   const [password, setPassword] = useState('');
@@ -85,6 +86,7 @@ export function UnlockScreen({ onCreate, onConnectWebDav }: UnlockScreenProps) {
           )}
         </>
       }
+      toolbarRight={<AuthSettingsActions onOpenSettings={onOpenSettings} />}
       footer={
         <div className="flex flex-col items-center gap-0.5">
           <LinkButton icon={<FolderOpen size={14} />} onClick={openOther}>

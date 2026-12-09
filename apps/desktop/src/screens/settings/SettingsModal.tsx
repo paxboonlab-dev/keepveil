@@ -18,9 +18,11 @@ interface SettingsModalProps {
   tab: SettingsTab;
   onTab: (t: SettingsTab) => void;
   onClose: () => void;
+  /** Restrict settings to safe pre-unlock controls (General / Updates). */
+  locked?: boolean;
 }
 
-export function SettingsModal({ tab, onTab, onClose }: SettingsModalProps) {
+export function SettingsModal({ tab, onTab, onClose, locked = false }: SettingsModalProps) {
   const t = useT();
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function SettingsModal({ tab, onTab, onClose }: SettingsModalProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const tabs: { id: SettingsTab; label: string; icon: ReactNode }[] = [
+  const allTabs: { id: SettingsTab; label: string; icon: ReactNode }[] = [
     { id: 'general', label: t('settings.general'), icon: <Settings2 size={14} /> },
     { id: 'vault', label: t('settings.vaultSync'), icon: <HardDrive size={14} /> },
     { id: 'browser', label: t('settings.browser'), icon: <Globe size={14} /> },
@@ -37,7 +39,10 @@ export function SettingsModal({ tab, onTab, onClose }: SettingsModalProps) {
     { id: 'import', label: t('settings.import'), icon: <Download size={14} /> },
     { id: 'security', label: t('settings.security'), icon: <ShieldCheck size={14} /> },
   ];
-  if (!isTauri) tabs.push({ id: 'developer', label: t('settings.developer'), icon: <FlaskConical size={14} /> });
+  if (!isTauri) allTabs.push({ id: 'developer', label: t('settings.developer'), icon: <FlaskConical size={14} /> });
+
+  const tabs = locked ? allTabs.filter((tb) => tb.id === 'general') : allTabs;
+  const activeTab: SettingsTab = locked ? 'general' : tab;
 
   return (
     <Backdrop onClose={onClose}>
@@ -56,30 +61,31 @@ export function SettingsModal({ tab, onTab, onClose }: SettingsModalProps) {
                 onClick={() => onTab(tb.id)}
                 className={cx(
                   'tr flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  tab === tb.id ? 'bg-accent-soft font-medium text-accent' : 'text-text hover:bg-hover active:bg-pressed',
+                  activeTab === tb.id ? 'bg-accent-soft font-medium text-accent' : 'text-text hover:bg-hover active:bg-pressed',
                 )}
               >
-                <span className={cx('flex w-4 justify-center', tab === tb.id ? 'text-accent' : 'text-muted')}>{tb.icon}</span>
+                <span className={cx('flex w-4 justify-center', activeTab === tb.id ? 'text-accent' : 'text-muted')}>{tb.icon}</span>
                 <span className="truncate">{tb.label}</span>
               </button>
             ))}
           </nav>
+          {locked && <p className="mt-auto px-2 pt-3 text-[11px] leading-relaxed text-faint">{t('settings.lockedHint')}</p>}
         </aside>
         <div className="flex min-w-0 flex-1 flex-col bg-surface">
           <div className="flex h-14 shrink-0 items-center justify-between pr-3 pl-7">
-            <h2 className="text-[17px] font-semibold tracking-[-0.015em]">{tabs.find((x) => x.id === tab)?.label}</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em]">{tabs.find((x) => x.id === activeTab)?.label}</h2>
             <IconButton label={t('common.close')} onClick={onClose}>
               <X size={16} />
             </IconButton>
           </div>
           <div className="flex-1 overflow-y-auto px-7 pt-1 pb-7">
-            {tab === 'general' && <GeneralTab />}
-            {tab === 'vault' && <VaultSyncTab />}
-            {tab === 'browser' && <BrowserTab />}
-            {tab === 'agent' && <AgentTab />}
-            {tab === 'import' && <ImportTab />}
-            {tab === 'security' && <SecurityTab />}
-            {tab === 'developer' && <DeveloperTab onClose={onClose} />}
+            {activeTab === 'general' && <GeneralTab />}
+            {!locked && activeTab === 'vault' && <VaultSyncTab />}
+            {!locked && activeTab === 'browser' && <BrowserTab />}
+            {!locked && activeTab === 'agent' && <AgentTab />}
+            {!locked && activeTab === 'import' && <ImportTab />}
+            {!locked && activeTab === 'security' && <SecurityTab />}
+            {!locked && activeTab === 'developer' && <DeveloperTab onClose={onClose} />}
           </div>
         </div>
       </div>

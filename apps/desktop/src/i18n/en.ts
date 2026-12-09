@@ -238,6 +238,7 @@ export const en = {
   'settings.import': 'Import',
   'settings.security': 'Security',
   'settings.developer': 'Developer',
+  'settings.lockedHint': 'Unlock the vault to view sync, browser, AI agent and security settings.',
   'settings.saved': 'Settings saved',
 
   // API credentials

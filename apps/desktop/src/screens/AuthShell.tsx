@@ -1,4 +1,8 @@
+import { ArrowUpCircle, Loader2, Settings } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { IconButton } from '../components/ui';
+import { useUpdater } from '../hooks/UpdaterContext';
+import { useT } from '../i18n';
 import { isMac } from '../lib/platform';
 import { cx } from '../lib/utils';
 
@@ -12,6 +16,7 @@ export function AuthShell({
   header,
   footer,
   toolbar,
+  toolbarRight,
 }: {
   children: ReactNode;
   width?: string;
@@ -19,11 +24,17 @@ export function AuthShell({
   footer?: ReactNode;
   /** Controls shown in the title-bar strip, right of the macOS traffic lights. */
   toolbar?: ReactNode;
+  /** Controls pinned to the right edge of the title-bar strip. */
+  toolbarRight?: ReactNode;
 }) {
   return (
     <div className="flex h-full flex-col bg-bg">
-      <div data-tauri-drag-region className={cx('flex h-toolbar shrink-0 items-center', isMac ? 'pl-[96px]' : 'pl-4')}>
-        {toolbar}
+      <div
+        data-tauri-drag-region
+        className={cx('flex h-toolbar shrink-0 items-center justify-between pr-3', isMac ? 'pl-[96px]' : 'pl-4')}
+      >
+        <div className="flex items-center">{toolbar}</div>
+        {toolbarRight && <div className="flex items-center gap-1.5">{toolbarRight}</div>}
       </div>
       <div className="flex flex-1 overflow-y-auto px-6 pb-toolbar">
         <div className={cx('m-auto flex w-full flex-col items-center py-6', width)}>
@@ -33,6 +44,49 @@ export function AuthShell({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Compact update badge + settings gear for pre-unlock screens. */
+export function AuthSettingsActions({ onOpenSettings }: { onOpenSettings: () => void }) {
+  const { t } = useT();
+  const { status, update, progress, restartToApply } = useUpdater();
+  const showUpdate = status === 'available' || status === 'downloading' || status === 'ready';
+
+  const pct =
+    progress?.total && progress.total > 0
+      ? Math.min(100, Math.round((progress.downloaded / progress.total) * 100))
+      : null;
+
+  const label =
+    status === 'ready'
+      ? t('nav.updateReady')
+      : status === 'downloading'
+        ? pct !== null
+          ? t('general.update.downloadingPct', { pct })
+          : t('general.update.downloading')
+        : t('nav.updateAvailable', { version: update?.version ?? '' });
+
+  return (
+    <>
+      {showUpdate && (
+        <button
+          type="button"
+          onClick={() => (status === 'ready' ? void restartToApply() : onOpenSettings())}
+          className="tr flex h-7 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 text-[11.5px] font-medium text-accent hover:bg-accent-soft-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {status === 'downloading' ? (
+            <Loader2 size={13} className="shrink-0 animate-spin-slow" />
+          ) : (
+            <ArrowUpCircle size={13} className="shrink-0" />
+          )}
+          <span className="truncate">{label}</span>
+        </button>
+      )}
+      <IconButton label={t('nav.settings')} onClick={onOpenSettings}>
+        <Settings size={15} />
+      </IconButton>
+    </>
   );
 }
 

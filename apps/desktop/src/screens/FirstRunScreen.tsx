@@ -6,9 +6,17 @@ import { pickFile } from '../lib/platform';
 import { errorMessage } from '../types';
 import { ErrorText } from '../components/ui';
 import { cx } from '../lib/utils';
-import { AuthShell, VaultLogo } from './AuthShell';
+import { AuthSettingsActions, AuthShell, VaultLogo } from './AuthShell';
 
-export function FirstRunScreen({ onCreate, onConnectWebDav }: { onCreate: (thenImport: boolean) => void; onConnectWebDav: () => void }) {
+export function FirstRunScreen({
+  onCreate,
+  onConnectWebDav,
+  onOpenSettings,
+}: {
+  onCreate: (thenImport: boolean) => void;
+  onConnectWebDav: () => void;
+  onOpenSettings: () => void;
+}) {
   const t = useT();
   const { settings, saveSettings, refreshStatus } = useVault();
   const [error, setError] = useState('');
@@ -34,6 +42,7 @@ export function FirstRunScreen({ onCreate, onConnectWebDav }: { onCreate: (thenI
           <p className="mt-1.5 max-w-[380px] text-[12.5px] leading-relaxed text-muted">{t('firstRun.subtitle')}</p>
         </>
       }
+      toolbarRight={<AuthSettingsActions onOpenSettings={onOpenSettings} />}
     >
       <div className="-m-2 space-y-1">
         <Option icon={<Plus size={16} />} title={t('firstRun.create')} desc={t('firstRun.createDesc')} onClick={() => onCreate(false)} primary />
