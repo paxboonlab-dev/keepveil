@@ -135,9 +135,78 @@ pub async fn update_install<R: Runtime>(app: AppHandle<R>, state: State<'_, AppS
     Ok(())
 }
 
+#[cfg(any(target_os = "macos", test))]
+fn macos_app_bundle_root(exe: &std::path::Path) -> Option<std::path::PathBuf> {
+    let macos_dir = exe.parent()?;
+    if macos_dir.file_name() != Some(std::ffi::OsStr::new("MacOS")) {
+        return None;
+    }
+    let contents_dir = macos_dir.parent()?;
+    if contents_dir.file_name() != Some(std::ffi::OsStr::new("Contents")) {
+        return None;
+    }
+    let bundle_root = contents_dir.parent()?;
+    if bundle_root.extension() != Some(std::ffi::OsStr::new("app")) {
+        return None;
+    }
+    Some(bundle_root.to_path_buf())
+}
+
+#[cfg(target_os = "macos")]
+fn relaunch_macos_after_exit(app: &AppHandle<impl Runtime>) -> bool {
+    use std::os::unix::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    let Some(bundle_root) = std::env::current_exe()
+        .ok()
+        .and_then(|p| macos_app_bundle_root(&p))
+    else {
+        return false;
+    };
+
+    // Tauri's default `app.restart()` runs `/usr/bin/open -n <bundle>` before exiting,
+    // which causes macOS LaunchServices to create a second unpinned Dock tile while the
+    // old process is still alive. Wait for this PID to exit first, then open normally.
+    const SCRIPT: &str = r#"pid="$1"
+bundle="$2"
+i=0
+while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 100 ]; do
+  sleep 0.05
+  i=$((i + 1))
+done
+sleep 0.15
+exec /usr/bin/open "$bundle""#;
+
+    let mut cmd = Command::new("/bin/sh");
+    cmd.arg("-c")
+        .arg(SCRIPT)
+        .arg("keepveil-relaunch")
+        .arg(std::process::id().to_string())
+        .arg(&bundle_root)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0);
+
+    match cmd.spawn() {
+        Ok(_) => {
+            app.exit(0);
+            true
+        }
+        Err(e) => {
+            tracing::warn!("failed to spawn macOS post-exit relauncher: {e}");
+            false
+        }
+    }
+}
+
 /// Restart the desktop application to launch the newly installed version.
 #[tauri::command]
 pub fn app_restart<R: Runtime>(app: AppHandle<R>) {
+    #[cfg(target_os = "macos")]
+    if relaunch_macos_after_exit(&app) {
+        return;
+    }
     app.restart();
 }
 
@@ -180,5 +249,30 @@ mod tests {
             serde_json::from_str(r#"{"theme":"dark","language":"en","autoCheckUpdates":false}"#)
                 .unwrap();
         assert!(!disabled.auto_check_updates);
+    }
+
+    #[test]
+    fn macos_app_bundle_root_parses_bundle_paths() {
+        use std::path::{Path, PathBuf};
+
+        assert_eq!(
+            macos_app_bundle_root(Path::new("/Applications/Keepveil.app/Contents/MacOS/keepveil")),
+            Some(PathBuf::from("/Applications/Keepveil.app"))
+        );
+        assert_eq!(
+            macos_app_bundle_root(Path::new(
+                "/Users/alice/My Apps/Keepveil.app/Contents/MacOS/keepveil"
+            )),
+            Some(PathBuf::from("/Users/alice/My Apps/Keepveil.app"))
+        );
+        assert_eq!(macos_app_bundle_root(Path::new("/usr/local/bin/keepveil")), None);
+        assert_eq!(
+            macos_app_bundle_root(Path::new("/Applications/Keepveil.app/Contents/Resources/keepveil")),
+            None
+        );
+        assert_eq!(
+            macos_app_bundle_root(Path::new("/tmp/Keepveil/Contents/MacOS/keepveil")),
+            None
+        );
     }
 }
