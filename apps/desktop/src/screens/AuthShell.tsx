@@ -49,7 +49,7 @@ export function AuthShell({
 
 /** Compact update badge + settings gear for pre-unlock screens. */
 export function AuthSettingsActions({ onOpenSettings }: { onOpenSettings: () => void }) {
-  const { t } = useT();
+  const t = useT();
   const { status, update, progress, restartToApply } = useUpdater();
   const showUpdate = status === 'available' || status === 'downloading' || status === 'ready';
 
