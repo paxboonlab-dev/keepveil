@@ -124,10 +124,15 @@ jobs:
             os: ubuntu-22.04
           - name: windows-x64
             os: windows-latest
-          - name: macos
+          - name: macos-x64
+            os: macos-15-intel
+          - name: macos-arm64
             os: macos-15-intel
             target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
+    env:
+      CARGO_HOME: ${{ github.workspace }}/.cargo-home
+      KEEPVEIL_CARGO_HOME: ${{ github.workspace }}/.cargo-home
     steps:
       - uses: actions/checkout@v4
 
@@ -137,11 +142,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 
+      - name: Disable Spotlight indexing
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off || true
+
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Add cross-compilation target
         if: matrix.target != ''
         run: rustup target add ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-desktop-${{ matrix.name }}
+          cache-on-failure: true
 
       - uses: pnpm/action-setup@v4
         with:
@@ -152,15 +166,18 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/desktop/pnpm-lock.yaml
 
+      - name: Install frontend dependencies
+        working-directory: apps/desktop
+        run: pnpm install --frozen-lockfile
+
       # tauri:build runs scripts/build-release.mjs (sidecar + path remapping + updater signing when secret is set).
       - name: Build installers
+        if: matrix.target == ''
         working-directory: apps/desktop
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm tauri:build
+        run: pnpm tauri:build
 
       - name: Build cross-compiled installers (${{ matrix.target }})
         if: matrix.target != ''
@@ -242,6 +259,8 @@ jobs:
     runs-on: ubuntu-24.04  # the prebuilt cargo-ndk needs glibc 2.39
     # Secrets cannot be tested in `if:`; go through the job environment.
     env:
+      CARGO_HOME: ${{ github.workspace }}/.cargo-home
+      KEEPVEIL_CARGO_HOME: ${{ github.workspace }}/.cargo-home
       KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -251,6 +270,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-android
+          cache-on-failure: true
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-ndk
@@ -300,11 +323,18 @@ jobs:
     needs: plan
     if: needs.plan.outputs.ios == 'true'
     runs-on: macos-15-intel
+    env:
+      CARGO_HOME: ${{ github.workspace }}/.cargo-home
+      KEEPVEIL_CARGO_HOME: ${{ github.workspace }}/.cargo-home
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-ios
+          cache-on-failure: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22

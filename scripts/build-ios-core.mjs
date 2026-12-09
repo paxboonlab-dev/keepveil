@@ -19,7 +19,7 @@ const profile = debug ? 'debug' : 'release';
 const env = { ...process.env, IPHONEOS_DEPLOYMENT_TARGET: '17.0' };
 if (!debug) {
   // As in build-release.mjs: keep the builder's home and checkout paths out of the library.
-  const cargoHome = join(root, 'target', 'cargo-home');
+  const cargoHome = process.env.KEEPVEIL_CARGO_HOME ? resolve(process.env.KEEPVEIL_CARGO_HOME) : join(root, 'target', 'cargo-home');
   const remaps = [
     [homedir(), '~'],
     env.RUSTUP_HOME && [resolve(env.RUSTUP_HOME), '~/.rustup'],

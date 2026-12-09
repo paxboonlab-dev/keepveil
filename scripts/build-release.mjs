@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // C dependencies (aws-lc-sys) bake __FILE__ paths into the binary too, and the remap below does
 // not reach the C compiler. Keep the crate sources out of the home directory instead.
-const cargoHome = join(root, 'target', 'cargo-home');
+const cargoHome = process.env.KEEPVEIL_CARGO_HOME ? resolve(process.env.KEEPVEIL_CARGO_HOME) : join(root, 'target', 'cargo-home');
 
 // When several prefixes match, rustc applies the last one, so go from general to specific.
 const remaps = [

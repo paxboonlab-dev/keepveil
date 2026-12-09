@@ -21,7 +21,7 @@ if (!env.ANDROID_NDK_HOME && env.ANDROID_HOME) {
 const debug = process.argv.includes('--debug');
 if (!debug) {
   // As in build-release.mjs: keep the builder's home and checkout paths out of the library.
-  const cargoHome = join(root, 'target', 'cargo-home');
+  const cargoHome = process.env.KEEPVEIL_CARGO_HOME ? resolve(process.env.KEEPVEIL_CARGO_HOME) : join(root, 'target', 'cargo-home');
   const remaps = [
     [homedir(), '~'],
     env.RUSTUP_HOME && [resolve(env.RUSTUP_HOME), '~/.rustup'],
