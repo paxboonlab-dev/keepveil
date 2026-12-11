@@ -14,8 +14,8 @@ pub mod token_cache;
 pub use audit::{sanitize_path_for_audit, AuditDecision, AuditEvent};
 pub use ca::{CaBundlePaths, LocalCa};
 pub use lease::{
-    ActionApprovalRequest, AgentBroker, ApprovalHandler, LeaseGrantResponse, LeaseInfo,
-    LeasedEnvVar, SecretMetadata, SlugGrantInput,
+    ActionApprovalRequest, AgentBroker, ApprovalHandler, ApprovalScope, LeaseGrantResponse,
+    LeaseInfo, LeasedEnvVar, SecretMetadata, SlugGrantInput,
 };
 pub use proxy::{ProxyHandle, ReverseProxy};
 pub use scrub::{Scrubber, StreamScrubber};

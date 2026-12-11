@@ -298,6 +298,7 @@ export interface EventMap {
   'agent:changed': void;
   'agent:credential-request': CredentialRequest;
   'agent:action-approval': ActionApprovalRequest;
+  'agent:action-approval-resolved': string[];
   'agent:unlock-requested': UnlockWaitPrompt;
   'agent:unlock-cleared': void;
   'update:progress': UpdateProgress;

@@ -308,6 +308,9 @@ export const zhCN: Record<I18nKey, string> = {
   'approval.body': '凭证“{slug}”（{host}）已开启写操作审批。',
   'approval.deny': '拒绝',
   'approval.approve': '允许本次',
+  'approval.approveFor10m': '10 分钟内允许 {method}',
+  'approval.queueCount': '另有 {n} 个排队',
+  'approval.scopeHint': '10 分钟免确认仅对 {slug}（{host}）的 {method} 生效，锁定密码库后自动失效。',
 
   'credReq.title': '{client} 请求添加“{name}”',
   'credReq.hostWarning': '请先确认下方允许访问的上游域名白名单可信：',

@@ -320,6 +320,9 @@ export const en = {
   'approval.body': 'Credential “{slug}” ({host}) requires approval for mutating HTTP methods.',
   'approval.deny': 'Deny',
   'approval.approve': 'Allow once',
+  'approval.approveFor10m': 'Allow {method} for 10 min',
+  'approval.queueCount': '+{n} waiting',
+  'approval.scopeHint': '10-minute approval applies only to {method} on {slug} ({host}) and clears when the vault locks.',
 
   // credential request dialog
   'credReq.title': '{client} wants to add “{name}”',

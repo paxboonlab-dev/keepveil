@@ -107,6 +107,11 @@ pub struct UnlockWaitPrompt {
     pub reason: String,
 }
 
+pub struct PendingActionApproval {
+    pub scope: vault_agent::ApprovalScope,
+    pub tx: oneshot::Sender<bool>,
+}
+
 pub struct AppState {
     pub paths: Paths,
     pub settings: Mutex<Settings>,
@@ -117,7 +122,7 @@ pub struct AppState {
     pub paired: Mutex<Vec<PairedBrowser>>,
     pub pairing: Mutex<HashMap<String, oneshot::Sender<bool>>>,
     pub cred_requests: Mutex<HashMap<String, oneshot::Sender<CredentialRequestOutcome>>>,
-    pub action_approvals: Mutex<HashMap<String, oneshot::Sender<bool>>>,
+    pub action_approvals: Mutex<HashMap<String, PendingActionApproval>>,
     pub unlock_prompt: Mutex<Option<UnlockWaitPrompt>>,
     pub unlock_cancel: broadcast::Sender<()>,
     pub app_secret: crypto_box::SecretKey,

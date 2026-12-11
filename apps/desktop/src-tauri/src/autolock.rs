@@ -13,8 +13,13 @@ pub async fn lock<R: Runtime>(app: &AppHandle<R>) {
     for (_, tx) in state.cred_requests.lock().await.drain() {
         let _ = tx.send(crate::state::CredentialRequestOutcome::Denied("vault locked".into()));
     }
-    for (_, tx) in state.action_approvals.lock().await.drain() {
-        let _ = tx.send(false);
+    let mut resolved_ids = Vec::new();
+    for (id, pending) in state.action_approvals.lock().await.drain() {
+        resolved_ids.push(id);
+        let _ = pending.tx.send(false);
+    }
+    if !resolved_ids.is_empty() {
+        let _ = app.emit("agent:action-approval-resolved", resolved_ids);
     }
     let _ = app.emit("agent:changed", ());
     let had = state.vault.lock().await.take().is_some();

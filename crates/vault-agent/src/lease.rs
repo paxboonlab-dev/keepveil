@@ -37,6 +37,24 @@ pub type ApprovalHandler = Arc<
     dyn Fn(ActionApprovalRequest) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync,
 >;
 
+/// Isolation key for temporary write-method approvals (`slug + upstream_host + method`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct ApprovalScope {
+    pub slug: String,
+    pub upstream_host: String,
+    pub method: String,
+}
+
+impl ApprovalScope {
+    pub fn new(slug: &str, upstream_host: &str, method: &str) -> Self {
+        Self {
+            slug: slug.trim().to_ascii_lowercase(),
+            upstream_host: upstream_host.trim().to_ascii_lowercase(),
+            method: method.trim().to_ascii_uppercase(),
+        }
+    }
+}
+
 /// Non-secret metadata view returned to AI agents via `keepveil-cli secret list`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -182,6 +200,8 @@ struct BrokerState {
     leases: HashMap<Uuid, Lease>,
     /// `phantom_token -> (lease_id, slug)`
     phantom_index: HashMap<String, (Uuid, String)>,
+    /// Temporary write-method approvals keyed by `(slug, upstream_host, method)`.
+    temp_approvals: HashMap<ApprovalScope, DateTime<Utc>>,
 }
 
 pub struct AgentBroker {
@@ -222,7 +242,33 @@ impl AgentBroker {
         *self.approval_handler.lock().unwrap() = Some(handler);
     }
 
+    pub fn grant_temp_approval(
+        &self,
+        slug: &str,
+        upstream_host: &str,
+        method: &str,
+        ttl_seconds: u64,
+    ) {
+        let now = Utc::now();
+        let ttl = ttl_seconds.clamp(10, 3_600) as i64;
+        let scope = ApprovalScope::new(slug, upstream_host, method);
+        let mut st = self.state.lock().unwrap();
+        prune_expired_locked(&mut st, now);
+        st.temp_approvals.insert(scope, now + Duration::seconds(ttl));
+    }
+
+    pub fn is_temp_approved(&self, slug: &str, upstream_host: &str, method: &str) -> bool {
+        let now = Utc::now();
+        let scope = ApprovalScope::new(slug, upstream_host, method);
+        let mut st = self.state.lock().unwrap();
+        prune_expired_locked(&mut st, now);
+        st.temp_approvals.get(&scope).is_some_and(|exp| *exp > now)
+    }
+
     pub async fn request_action_approval(&self, req: ActionApprovalRequest) -> bool {
+        if self.is_temp_approved(&req.slug, &req.upstream_host, &req.method) {
+            return true;
+        }
         let handler = self.approval_handler.lock().unwrap().clone();
         match handler {
             Some(h) => h(req).await,
@@ -373,6 +419,7 @@ impl AgentBroker {
             let mut st = self.state.lock().unwrap();
             st.leases.clear();
             st.phantom_index.clear();
+            st.temp_approvals.clear();
         }
         self.token_cache.clear();
         self.notify();
@@ -598,6 +645,7 @@ fn build_resolved_grant(lease: &Lease, grant: SlugGrant, token_cache: &TokenCach
 }
 
 fn prune_expired_locked(st: &mut BrokerState, now: DateTime<Utc>) {
+    st.temp_approvals.retain(|_, exp| *exp > now);
     let expired: Vec<Uuid> = st
         .leases
         .iter()
@@ -718,5 +766,50 @@ mod tests {
         assert!(broker.revoke_lease(resp.lease_id));
         let err2 = broker.resolve_request("github", &[gh_ph], None).unwrap_err();
         assert!(matches!(err2, ResolveError::Unauthorized(_)));
+    }
+
+    #[tokio::test]
+    async fn temp_approval_scopes_to_slug_host_method_and_clears_on_revoke_all() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let broker = AgentBroker::new();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let calls_ref = Arc::clone(&calls);
+        broker.set_approval_handler(Arc::new(move |_req| {
+            let c = Arc::clone(&calls_ref);
+            Box::pin(async move {
+                c.fetch_add(1, Ordering::SeqCst);
+                false
+            })
+        }));
+
+        let make_req = |slug: &str, host: &str, method: &str| ActionApprovalRequest {
+            request_id: Uuid::new_v4().to_string(),
+            lease_id: Uuid::new_v4(),
+            agent_label: "claude".into(),
+            slug: slug.into(),
+            method: method.into(),
+            path: "/repos/test".into(),
+            upstream_host: host.into(),
+            body_preview: String::new(),
+        };
+
+        broker.grant_temp_approval("GitHub", "API.GitHub.com", "post", 600);
+
+        // Same scope (case-insensitive) bypasses handler.
+        assert!(broker.request_action_approval(make_req("github", "api.github.com", "POST")).await);
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+
+        // Different method, host, or slug still prompts handler.
+        assert!(!broker.request_action_approval(make_req("github", "api.github.com", "DELETE")).await);
+        assert!(!broker.request_action_approval(make_req("github", "uploads.github.com", "POST")).await);
+        assert!(!broker.request_action_approval(make_req("gitlab", "api.github.com", "POST")).await);
+        assert_eq!(calls.load(Ordering::SeqCst), 3);
+
+        // Locking / revoking all clears temporary approvals.
+        broker.revoke_all();
+        assert!(!broker.is_temp_approved("github", "api.github.com", "POST"));
+        assert!(!broker.request_action_approval(make_req("github", "api.github.com", "POST")).await);
+        assert_eq!(calls.load(Ordering::SeqCst), 4);
     }
 }

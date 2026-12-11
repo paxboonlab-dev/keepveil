@@ -81,7 +81,7 @@ export interface Api {
   agentSkillInstall(): Promise<SkillInstallResult>;
   agentPendingUnlock(): Promise<UnlockWaitPrompt | null>;
   agentUnlockWaitCancel(): Promise<void>;
-  agentActionApprovalRespond(args: { requestId: string; approve: boolean }): Promise<void>;
+  agentActionApprovalRespond(args: { requestId: string; approve: boolean; rememberSeconds?: number }): Promise<void>;
   // app updates
   appVersion(): Promise<string>;
   updateCheck(): Promise<UpdateInfo | null>;

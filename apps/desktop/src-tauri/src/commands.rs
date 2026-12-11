@@ -651,13 +651,43 @@ pub async fn agent_unlock_wait_cancel<R: Runtime>(app: AppHandle<R>, state: Stat
 }
 
 #[tauri::command]
-pub async fn agent_action_approval_respond(
+pub async fn agent_action_approval_respond<R: Runtime>(
+    app: AppHandle<R>,
     state: State<'_, AppState>,
     request_id: String,
     approve: bool,
+    remember_seconds: Option<u64>,
 ) -> Res<()> {
-    if let Some(tx) = state.action_approvals.lock().await.remove(&request_id) {
-        let _ = tx.send(approve);
+    let mut resolved_ids = Vec::new();
+    {
+        let mut map = state.action_approvals.lock().await;
+        if let Some(entry) = map.remove(&request_id) {
+            let _ = entry.tx.send(approve);
+            if approve {
+                if let Some(ttl) = remember_seconds.filter(|&s| s > 0) {
+                    state.agent.grant_temp_approval(
+                        &entry.scope.slug,
+                        &entry.scope.upstream_host,
+                        &entry.scope.method,
+                        ttl,
+                    );
+                    let matching_ids: Vec<String> = map
+                        .iter()
+                        .filter(|(_, p)| p.scope == entry.scope)
+                        .map(|(id, _)| id.clone())
+                        .collect();
+                    for id in matching_ids {
+                        if let Some(pending) = map.remove(&id) {
+                            let _ = pending.tx.send(true);
+                            resolved_ids.push(id);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if !resolved_ids.is_empty() {
+        let _ = app.emit("agent:action-approval-resolved", resolved_ids);
     }
     Ok(())
 }

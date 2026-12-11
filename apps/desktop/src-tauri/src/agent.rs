@@ -72,14 +72,26 @@ pub fn register_approval_handler<R: Runtime>(app: AppHandle<R>) {
         Box::pin(async move {
             let state = app.state::<AppState>();
             let request_id = req.request_id.clone();
+            let scope = vault_agent::ApprovalScope::new(&req.slug, &req.upstream_host, &req.method);
             let (tx, rx) = oneshot::channel();
-            state.action_approvals.lock().await.insert(request_id.clone(), tx);
+            {
+                let mut map = state.action_approvals.lock().await;
+                if state.agent.is_temp_approved(&req.slug, &req.upstream_host, &req.method) {
+                    return true;
+                }
+                map.insert(
+                    request_id.clone(),
+                    crate::state::PendingActionApproval { scope, tx },
+                );
+            }
             focus_main_window(&app);
             let _ = app.emit("agent:action-approval", &req);
             match tokio::time::timeout(Duration::from_secs(120), rx).await {
                 Ok(Ok(approved)) => approved,
                 _ => {
-                    state.action_approvals.lock().await.remove(&request_id);
+                    if state.action_approvals.lock().await.remove(&request_id).is_some() {
+                        let _ = app.emit("agent:action-approval-resolved", vec![request_id]);
+                    }
                     false
                 }
             }
