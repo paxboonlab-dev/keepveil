@@ -1,0 +1,111 @@
+/* setup */
+"setup_title" = "금고 연결";
+"setup_body" = "Keepveil은 비밀번호를 표준 KDBX 파일에 저장합니다. Mac이 iCloud Drive로 동기화하는 파일을 열거나 WebDAV 서버에 연결하세요.";
+"setup_file" = "iCloud Drive / 파일";
+"setup_file_body" = "파일 앱에서 .kdbx 파일을 선택하세요. 변경 사항은 같은 파일에 병합됩니다.";
+"setup_webdav" = "WebDAV 서버";
+"setup_webdav_body" = "坚果云(Nutstore) 또는 다른 WebDAV 서버.";
+"setup_webdav_hint" = "금고는 서버와 이 기기에서 모두 암호화된 상태로 유지됩니다.";
+"setup_footer" = "금고는 오직 이 기기에서만 복호화됩니다.";
+"setup_url" = "서버 URL";
+"setup_user" = "사용자 이름";
+"setup_app_password" = "앱 비밀번호";
+"setup_app_password_hint" = "坚果云의 경우 로그인 비밀번호가 아닌 계정 → 보안에서 생성한 앱 비밀번호가 필요합니다.";
+"setup_path" = "서버의 금고 파일";
+"setup_connect" = "연결";
+"choose_another" = "다른 소스 선택";
+"open_app_first_title" = "먼저 Keepveil을 여세요";
+"open_app_first_body" = "Keepveil 앱에서 금고를 설정한 다음 돌아와 비밀번호를 채우세요.";
+
+/* unlock */
+"unlock_title" = "금고 잠금 해제";
+"master_password" = "마스터 비밀번호";
+"unlock" = "잠금 해제";
+"unlock_biometric" = "%@(으)로 잠금 해제";
+"sign_out" = "다른 금고 사용";
+"sign_out_confirm" = "이 기기에서 금고를 제거할까요? 서버나 iCloud Drive의 사본에는 영향이 없습니다.";
+"biometric_title" = "Keepveil 잠금 해제";
+"biometric_enable_title" = "%@ 잠금 해제";
+"biometric_enable_body" = "다음부터 %@(으)로 잠금 해제할까요? 마스터 비밀번호는 키체인에 저장되며 생체 인증으로만 읽을 수 있습니다.";
+"biometric_enable" = "켜기";
+"biometric_invalidated" = "이 기기의 Face ID 또는 Touch ID가 변경되었습니다. 생체 인증 잠금 해제를 다시 켜려면 마스터 비밀번호를 한 번 입력하세요.";
+"biometric_failed" = "생체 인증에 실패했습니다. 마스터 비밀번호를 입력하세요.";
+"biometric_off" = "%@ 잠금 해제 끄기";
+"not_now" = "나중에";
+"cancel" = "취소";
+"ok" = "확인";
+
+/* vault */
+"search" = "금고 검색";
+"lock" = "잠금";
+"more" = "더 보기";
+"sync_now" = "지금 동기화";
+"synced" = "동기화됨";
+"syncing" = "동기화 중…";
+"sync_failed" = "동기화 실패: %@";
+"auto_lock" = "자동 잠금";
+"auto_lock_immediately" = "즉시";
+"auto_lock_minutes" = "%ld분 후";
+"auto_lock_never" = "사용 안 함";
+"empty_vault" = "항목이 없습니다";
+"no_results" = "일치하는 항목 없음";
+"no_selection" = "항목 선택";
+"new_login" = "새 로그인";
+"no_username" = "사용자 이름 없음";
+"favorites" = "즐겨찾기";
+"all_items" = "모든 항목";
+"results" = "검색 결과";
+
+/* item */
+"account" = "계정";
+"username" = "사용자 이름";
+"password" = "비밀번호";
+"totp" = "인증 코드";
+"websites" = "웹사이트";
+"website" = "웹사이트";
+"notes" = "메모";
+"fields" = "기타 필드";
+"passkey" = "패스키";
+"passkey_saved" = "패스키 저장됨";
+"copy" = "복사";
+"copied" = "%@ 복사됨";
+"show" = "표시";
+"hide" = "숨기기";
+"open" = "열기";
+"edit" = "편집";
+"favorite" = "즐겨찾기";
+"edit_on_desktop" = "카드, 신원 정보 및 메모는 데스크톱 앱에서 편집할 수 있습니다.";
+"kind_login" = "로그인";
+"kind_note" = "보안 메모";
+"kind_card" = "카드";
+"kind_identity" = "신원 정보";
+
+/* editor */
+"edit_login" = "로그인 편집";
+"name" = "이름";
+"generate" = "생성";
+"regenerate" = "다시 생성";
+"length" = "길이 %ld";
+"totp_set" = "설정됨";
+"totp_replace" = "교체";
+"totp_remove" = "제거";
+"totp_removed" = "저장 시 제거됩니다";
+"undo" = "실행 취소";
+"add_website" = "웹사이트 추가";
+"remove" = "제거";
+"kept_hint" = "폴더, 사용자 지정 필드 및 패스키는 유지됩니다.";
+"save" = "저장";
+"saved" = "저장됨";
+"trash" = "휴지통으로 이동";
+"trash_confirm" = "이 항목을 휴지통으로 이동할까요? 데스크톱 앱에서 복원할 수 있습니다.";
+"trashed" = "휴지통으로 이동됨";
+"err_title" = "이름을 입력하세요.";
+"err_totp" = "올바른 TOTP 시크릿 또는 otpauth:// 링크가 아닙니다.";
+"err_wrong_password" = "마스터 비밀번호가 올바르지 않습니다";
+"err_webdav_auth" = "WebDAV 서버가 사용자 이름 또는 앱 비밀번호를 거부했습니다";
+"err_not_found" = "금고 파일을 찾을 수 없습니다";
+
+/* autofill */
+"autofill_choose" = "로그인 선택";
+"autofill_for" = "%@에 채우기";
+"autofill_suggested" = "추천";

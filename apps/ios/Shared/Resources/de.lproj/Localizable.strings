@@ -1,0 +1,111 @@
+/* setup */
+"setup_title" = "Tresor verbinden";
+"setup_body" = "Keepveil speichert deine Passwörter in einer Standard-KDBX-Datei. Öffne die Datei, die dein Mac über iCloud Drive synchronisiert, oder verbinde einen WebDAV-Server.";
+"setup_file" = "iCloud Drive / Dateien";
+"setup_file_body" = "Wähle die .kdbx-Datei in der Dateien-App. Änderungen werden in derselben Datei zusammengeführt.";
+"setup_webdav" = "WebDAV-Server";
+"setup_webdav_body" = "坚果云 (Nutstore) oder jeder andere WebDAV-Server.";
+"setup_webdav_hint" = "Dein Tresor bleibt auf dem Server und auf diesem Gerät verschlüsselt.";
+"setup_footer" = "Der Tresor wird immer nur auf diesem Gerät entschlüsselt.";
+"setup_url" = "Server-URL";
+"setup_user" = "Benutzername";
+"setup_app_password" = "App-Passwort";
+"setup_app_password_hint" = "Für 坚果云: ein App-Passwort aus Konto → Sicherheit, nicht dein Login-Passwort.";
+"setup_path" = "Tresordatei auf dem Server";
+"setup_connect" = "Verbinden";
+"choose_another" = "Andere Quelle wählen";
+"open_app_first_title" = "Zuerst Keepveil öffnen";
+"open_app_first_body" = "Richte deinen Tresor in der Keepveil-App ein und kehre dann zum Ausfüllen zurück.";
+
+/* unlock */
+"unlock_title" = "Tresor entsperren";
+"master_password" = "Master-Passwort";
+"unlock" = "Entsperren";
+"unlock_biometric" = "Mit %@ entsperren";
+"sign_out" = "Anderen Tresor verwenden";
+"sign_out_confirm" = "Tresor von diesem Gerät entfernen? Die Kopie auf dem Server oder in iCloud Drive bleibt unberührt.";
+"biometric_title" = "Keepveil entsperren";
+"biometric_enable_title" = "%@-Entsperrung";
+"biometric_enable_body" = "Nächstes Mal mit %@ entsperren? Das Master-Passwort wird im Schlüsselbund gespeichert und ist nur per Biometrie lesbar.";
+"biometric_enable" = "Aktivieren";
+"biometric_invalidated" = "Face ID oder Touch ID hat sich auf diesem Gerät geändert. Gib einmal das Master-Passwort ein, um biometrisches Entsperren wieder zu aktivieren.";
+"biometric_failed" = "Biometrische Prüfung fehlgeschlagen. Bitte Master-Passwort eingeben.";
+"biometric_off" = "%@-Entsperrung deaktivieren";
+"not_now" = "Jetzt nicht";
+"cancel" = "Abbrechen";
+"ok" = "OK";
+
+/* vault */
+"search" = "Tresor durchsuchen";
+"lock" = "Sperren";
+"more" = "Mehr";
+"sync_now" = "Jetzt synchronisieren";
+"synced" = "Synchronisiert";
+"syncing" = "Synchronisiert…";
+"sync_failed" = "Sync fehlgeschlagen: %@";
+"auto_lock" = "Automatisch sperren";
+"auto_lock_immediately" = "Sofort";
+"auto_lock_minutes" = "Nach %ld Min.";
+"auto_lock_never" = "Nie";
+"empty_vault" = "Noch keine Einträge";
+"no_results" = "Keine Treffer";
+"no_selection" = "Eintrag auswählen";
+"new_login" = "Neue Anmeldung";
+"no_username" = "Kein Benutzername";
+"favorites" = "Favoriten";
+"all_items" = "Alle Einträge";
+"results" = "Ergebnisse";
+
+/* item */
+"account" = "Konto";
+"username" = "Benutzername";
+"password" = "Passwort";
+"totp" = "Bestätigungscode";
+"websites" = "Websites";
+"website" = "Website";
+"notes" = "Notizen";
+"fields" = "Weitere Felder";
+"passkey" = "Passkey";
+"passkey_saved" = "Passkey gespeichert";
+"copy" = "Kopieren";
+"copied" = "%@ kopiert";
+"show" = "Anzeigen";
+"hide" = "Ausblenden";
+"open" = "Öffnen";
+"edit" = "Bearbeiten";
+"favorite" = "Favorit";
+"edit_on_desktop" = "Karten, Identitäten und Notizen werden in der Desktop-App bearbeitet.";
+"kind_login" = "Anmeldung";
+"kind_note" = "Sichere Notiz";
+"kind_card" = "Karte";
+"kind_identity" = "Identität";
+
+/* editor */
+"edit_login" = "Anmeldung bearbeiten";
+"name" = "Name";
+"generate" = "Generieren";
+"regenerate" = "Weiteres generieren";
+"length" = "Länge %ld";
+"totp_set" = "Eingerichtet";
+"totp_replace" = "Ersetzen";
+"totp_remove" = "Entfernen";
+"totp_removed" = "Wird beim Speichern entfernt";
+"undo" = "Rückgängig";
+"add_website" = "Website hinzufügen";
+"remove" = "Entfernen";
+"kept_hint" = "Ordner, benutzerdefinierte Felder und Passkeys bleiben erhalten.";
+"save" = "Speichern";
+"saved" = "Gespeichert";
+"trash" = "In den Papierkorb";
+"trash_confirm" = "Diesen Eintrag in den Papierkorb verschieben? Du kannst ihn in der Desktop-App wiederherstellen.";
+"trashed" = "In den Papierkorb verschoben";
+"err_title" = "Bitte einen Namen eingeben.";
+"err_totp" = "Kein gültiges TOTP-Secret oder otpauth://-Link.";
+"err_wrong_password" = "Falsches Master-Passwort";
+"err_webdav_auth" = "Der WebDAV-Server hat den Benutzernamen oder das App-Passwort abgelehnt";
+"err_not_found" = "Die Tresordatei wurde nicht gefunden";
+
+/* autofill */
+"autofill_choose" = "Anmeldung wählen";
+"autofill_for" = "In %@ ausfüllen";
+"autofill_suggested" = "Vorgeschlagen";

@@ -47,7 +47,7 @@ export interface WebDavSettings {
 }
 
 export type ThemeSetting = 'system' | 'light' | 'dark';
-export type Language = 'zh-CN' | 'en';
+export type Language = 'en' | 'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'de' | 'es' | 'fr';
 
 export type AgentClientKey =
   | 'claudeCode'

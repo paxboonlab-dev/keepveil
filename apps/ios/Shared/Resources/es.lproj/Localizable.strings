@@ -1,0 +1,111 @@
+/* setup */
+"setup_title" = "Conecta tu bóveda";
+"setup_body" = "Keepveil guarda tus contraseñas en un archivo KDBX estándar. Abre el que tu Mac sincroniza mediante iCloud Drive o conecta un servidor WebDAV.";
+"setup_file" = "iCloud Drive / Archivos";
+"setup_file_body" = "Elige el archivo .kdbx desde la app Archivos. Los cambios se combinan en el mismo archivo.";
+"setup_webdav" = "Servidor WebDAV";
+"setup_webdav_body" = "坚果云 (Nutstore) o cualquier otro servidor WebDAV.";
+"setup_webdav_hint" = "Tu bóveda permanece cifrada en el servidor y en este dispositivo.";
+"setup_footer" = "La bóveda solo se descifra en este dispositivo.";
+"setup_url" = "URL del servidor";
+"setup_user" = "Usuario";
+"setup_app_password" = "Contraseña de aplicación";
+"setup_app_password_hint" = "Para 坚果云: usa una contraseña de aplicación de Cuenta → Seguridad, no tu contraseña habitual.";
+"setup_path" = "Archivo de bóveda en el servidor";
+"setup_connect" = "Conectar";
+"choose_another" = "Elegir otro origen";
+"open_app_first_title" = "Abre Keepveil primero";
+"open_app_first_body" = "Configura tu bóveda en la app Keepveil y vuelve después para rellenar contraseñas.";
+
+/* unlock */
+"unlock_title" = "Desbloquear bóveda";
+"master_password" = "Contraseña maestra";
+"unlock" = "Desbloquear";
+"unlock_biometric" = "Desbloquear con %@";
+"sign_out" = "Usar otra bóveda";
+"sign_out_confirm" = "¿Quitar la bóveda de este dispositivo? La copia del servidor o de iCloud Drive no se modifica.";
+"biometric_title" = "Desbloquear Keepveil";
+"biometric_enable_title" = "Desbloqueo con %@";
+"biometric_enable_body" = "¿Desbloquear con %@ la próxima vez? La contraseña maestra se guarda en el llavero, legible solo con tu biometría.";
+"biometric_enable" = "Activar";
+"biometric_invalidated" = "Face ID o Touch ID cambió en este dispositivo. Introduce la contraseña maestra una vez para reactivar el desbloqueo biométrico.";
+"biometric_failed" = "Falló la comprobación biométrica. Introduce la contraseña maestra.";
+"biometric_off" = "Desactivar desbloqueo con %@";
+"not_now" = "Ahora no";
+"cancel" = "Cancelar";
+"ok" = "Aceptar";
+
+/* vault */
+"search" = "Buscar en la bóveda";
+"lock" = "Bloquear";
+"more" = "Más";
+"sync_now" = "Sincronizar ahora";
+"synced" = "Sincronizado";
+"syncing" = "Sincronizando…";
+"sync_failed" = "Error al sincronizar: %@";
+"auto_lock" = "Bloqueo automático";
+"auto_lock_immediately" = "Inmediatamente";
+"auto_lock_minutes" = "Tras %ld min";
+"auto_lock_never" = "Nunca";
+"empty_vault" = "Aún no hay elementos";
+"no_results" = "Sin coincidencias";
+"no_selection" = "Selecciona un elemento";
+"new_login" = "Nuevo acceso";
+"no_username" = "Sin usuario";
+"favorites" = "Favoritos";
+"all_items" = "Todos los elementos";
+"results" = "Resultados";
+
+/* item */
+"account" = "Cuenta";
+"username" = "Usuario";
+"password" = "Contraseña";
+"totp" = "Código de verificación";
+"websites" = "Sitios web";
+"website" = "Sitio web";
+"notes" = "Notas";
+"fields" = "Otros campos";
+"passkey" = "Passkey";
+"passkey_saved" = "Passkey guardada";
+"copy" = "Copiar";
+"copied" = "%@ copiado";
+"show" = "Mostrar";
+"hide" = "Ocultar";
+"open" = "Abrir";
+"edit" = "Editar";
+"favorite" = "Favorito";
+"edit_on_desktop" = "Las tarjetas, identidades y notas se editan en la aplicación de escritorio.";
+"kind_login" = "Inicio de sesión";
+"kind_note" = "Nota segura";
+"kind_card" = "Tarjeta";
+"kind_identity" = "Identidad";
+
+/* editor */
+"edit_login" = "Editar acceso";
+"name" = "Nombre";
+"generate" = "Generar";
+"regenerate" = "Generar otra";
+"length" = "Longitud %ld";
+"totp_set" = "Configurado";
+"totp_replace" = "Reemplazar";
+"totp_remove" = "Quitar";
+"totp_removed" = "Se quitará al guardar";
+"undo" = "Deshacer";
+"add_website" = "Añadir sitio web";
+"remove" = "Quitar";
+"kept_hint" = "Las carpetas, campos personalizados y passkeys se conservan.";
+"save" = "Guardar";
+"saved" = "Guardado";
+"trash" = "Mover a la papelera";
+"trash_confirm" = "¿Mover este elemento a la papelera? Puedes restaurarlo desde la aplicación de escritorio.";
+"trashed" = "Movido a la papelera";
+"err_title" = "Introduce un nombre.";
+"err_totp" = "No es un secreto TOTP ni un enlace otpauth:// válido.";
+"err_wrong_password" = "Contraseña maestra incorrecta";
+"err_webdav_auth" = "El servidor WebDAV rechazó el usuario o la contraseña de aplicación";
+"err_not_found" = "No se encontró el archivo de la bóveda";
+
+/* autofill */
+"autofill_choose" = "Elegir acceso";
+"autofill_for" = "Rellenar en %@";
+"autofill_suggested" = "Sugerido";

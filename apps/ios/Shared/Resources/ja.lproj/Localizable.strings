@@ -1,0 +1,111 @@
+/* setup */
+"setup_title" = "保管庫に接続";
+"setup_body" = "Keepveil はパスワードを標準の KDBX ファイルに保存します。Mac が iCloud Drive で同期しているファイルを開くか、WebDAV サーバーに接続してください。";
+"setup_file" = "iCloud Drive / ファイル";
+"setup_file_body" = "「ファイル」アプリから .kdbx ファイルを選択します。変更は同じファイルに統合されます。";
+"setup_webdav" = "WebDAV サーバー";
+"setup_webdav_body" = "堅果云（Nutstore）またはその他の WebDAV サーバー。";
+"setup_webdav_hint" = "保管庫はサーバー上でもこの端末上でも暗号化されたままです。";
+"setup_footer" = "保管庫はこの端末上でのみ復号されます。";
+"setup_url" = "サーバー URL";
+"setup_user" = "ユーザー名";
+"setup_app_password" = "アプリパスワード";
+"setup_app_password_hint" = "堅果云の場合は、アカウント → セキュリティ設定で作成したアプリパスワードが必要です。ログインパスワードは使用できません。";
+"setup_path" = "サーバー上の保管庫ファイル";
+"setup_connect" = "接続";
+"choose_another" = "別のソースを選択";
+"open_app_first_title" = "先に Keepveil を開いてください";
+"open_app_first_body" = "Keepveil アプリで保管庫を設定してから、パスワードを入力してください。";
+
+/* unlock */
+"unlock_title" = "保管庫のロック解除";
+"master_password" = "マスターパスワード";
+"unlock" = "ロック解除";
+"unlock_biometric" = "%@ でロック解除";
+"sign_out" = "別の保管庫を使用";
+"sign_out_confirm" = "この端末から保管庫を削除しますか？サーバーや iCloud Drive 上のコピーはそのまま残ります。";
+"biometric_title" = "Keepveil のロック解除";
+"biometric_enable_title" = "%@ ロック解除";
+"biometric_enable_body" = "次回から %@ でロック解除しますか？マスターパスワードはキーチェーンに保管され、生体認証でのみ読み取れます。";
+"biometric_enable" = "有効にする";
+"biometric_invalidated" = "この端末の Face ID または Touch ID が変更されました。生体認証ロック解除を再び有効にするには、マスターパスワードを一度入力してください。";
+"biometric_failed" = "生体認証に失敗しました。マスターパスワードを入力してください。";
+"biometric_off" = "%@ ロック解除をオフ";
+"not_now" = "今はしない";
+"cancel" = "キャンセル";
+"ok" = "OK";
+
+/* vault */
+"search" = "保管庫を検索";
+"lock" = "ロック";
+"more" = "その他";
+"sync_now" = "今すぐ同期";
+"synced" = "同期済み";
+"syncing" = "同期中…";
+"sync_failed" = "同期に失敗しました: %@";
+"auto_lock" = "自動ロック";
+"auto_lock_immediately" = "即時";
+"auto_lock_minutes" = "%ld 分後";
+"auto_lock_never" = "しない";
+"empty_vault" = "項目がありません";
+"no_results" = "一致する項目がありません";
+"no_selection" = "項目を選択";
+"new_login" = "新規ログイン";
+"no_username" = "ユーザー名なし";
+"favorites" = "お気に入り";
+"all_items" = "すべての項目";
+"results" = "検索結果";
+
+/* item */
+"account" = "アカウント";
+"username" = "ユーザー名";
+"password" = "パスワード";
+"totp" = "確認コード";
+"websites" = "Web サイト";
+"website" = "Web サイト";
+"notes" = "メモ";
+"fields" = "その他のフィールド";
+"passkey" = "パスキー";
+"passkey_saved" = "パスキーを保存しました";
+"copy" = "コピー";
+"copied" = "%@をコピーしました";
+"show" = "表示";
+"hide" = "非表示";
+"open" = "開く";
+"edit" = "編集";
+"favorite" = "お気に入り";
+"edit_on_desktop" = "カード、個人情報、ノートはデスクトップアプリで編集します。";
+"kind_login" = "ログイン";
+"kind_note" = "セキュアノート";
+"kind_card" = "カード";
+"kind_identity" = "個人情報";
+
+/* editor */
+"edit_login" = "ログインを編集";
+"name" = "名前";
+"generate" = "生成";
+"regenerate" = "別の候補を生成";
+"length" = "長さ %ld";
+"totp_set" = "設定済み";
+"totp_replace" = "置き換え";
+"totp_remove" = "削除";
+"totp_removed" = "保存時に削除されます";
+"undo" = "元に戻す";
+"add_website" = "Web サイトを追加";
+"remove" = "削除";
+"kept_hint" = "フォルダー、カスタムフィールド、パスキーは保持されます。";
+"save" = "保存";
+"saved" = "保存しました";
+"trash" = "ゴミ箱に移動";
+"trash_confirm" = "この項目をゴミ箱に移動しますか？デスクトップアプリから復元できます。";
+"trashed" = "ゴミ箱に移動しました";
+"err_title" = "名前を入力してください。";
+"err_totp" = "有効な TOTP シークレットまたは otpauth:// リンクではありません。";
+"err_wrong_password" = "マスターパスワードが正しくありません";
+"err_webdav_auth" = "WebDAV サーバーがユーザー名またはアプリパスワードを拒否しました";
+"err_not_found" = "保管庫ファイルが見つかりませんでした";
+
+/* autofill */
+"autofill_choose" = "ログインを選択";
+"autofill_for" = "%@ に入力";
+"autofill_suggested" = "候補";

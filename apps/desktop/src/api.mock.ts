@@ -3,6 +3,7 @@
 // the whole UI. Unlock accepts any non-empty password except "wrong".
 
 import type { Api } from './api';
+import { detectLanguage } from './i18n';
 import type {
   AgentAuditEvent,
   AgentLeaseInfo,
@@ -72,7 +73,7 @@ const state = {
         antigravity: true,
       },
     },
-    ui: { siteIcons: true, autoCheckUpdates: true, theme: 'system', language: navigator.language.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en' },
+    ui: { siteIcons: true, autoCheckUpdates: true, theme: 'system', language: detectLanguage() },
   } as Settings,
   agentLeases: [
     {
@@ -500,7 +501,7 @@ export const mockApi: Api = {
     await delay(40);
   },
   async appVersion() {
-    return '0.1.3';
+    return '0.1.4';
   },
   async updateCheck() {
     await delay(250);

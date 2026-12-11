@@ -1,0 +1,111 @@
+/* setup */
+"setup_title" = "連線你的密碼庫";
+"setup_body" = "Keepveil 將密碼儲存在標準的 KDBX 檔案中。開啟 Mac 透過 iCloud 雲碟同步的檔案，或連線 WebDAV 伺服器。";
+"setup_file" = "iCloud 雲碟 / 檔案";
+"setup_file_body" = "在「檔案」App 中選擇 .kdbx 檔案，變更會合併回同一個檔案。";
+"setup_webdav" = "WebDAV 伺服器";
+"setup_webdav_body" = "堅果雲（Nutstore）或任何其他 WebDAV 伺服器。";
+"setup_webdav_hint" = "密碼庫在伺服器與這部裝置上皆維持加密。";
+"setup_footer" = "密碼庫只會在這部裝置上解密。";
+"setup_url" = "伺服器 URL";
+"setup_user" = "使用者名稱";
+"setup_app_password" = "應用程式密碼";
+"setup_app_password_hint" = "堅果雲請使用在「帳戶資訊 → 安全選項」中產生的應用程式密碼，登入密碼無效。";
+"setup_path" = "伺服器上的密碼庫檔案";
+"setup_connect" = "連線";
+"choose_another" = "選擇其他來源";
+"open_app_first_title" = "請先開啟 Keepveil";
+"open_app_first_body" = "在 Keepveil App 中設定好密碼庫後，再回來自動填寫密碼。";
+
+/* unlock */
+"unlock_title" = "解鎖密碼庫";
+"master_password" = "主密碼";
+"unlock" = "解鎖";
+"unlock_biometric" = "使用 %@ 解鎖";
+"sign_out" = "使用其他密碼庫";
+"sign_out_confirm" = "要從這部裝置移除此密碼庫嗎？伺服器或 iCloud 雲碟上的副本不會受影響。";
+"biometric_title" = "解鎖 Keepveil";
+"biometric_enable_title" = "%@ 解鎖";
+"biometric_enable_body" = "下次要使用 %@ 解鎖嗎？主密碼會保存在鑰匙圈中，只有透過您的生物辨識才能讀取。";
+"biometric_enable" = "開啟";
+"biometric_invalidated" = "這部裝置的 Face ID 或 Touch ID 已變更。請先輸入一次主密碼，再重新開啟生物辨識解鎖。";
+"biometric_failed" = "生物辨識驗證失敗，請輸入主密碼。";
+"biometric_off" = "關閉 %@ 解鎖";
+"not_now" = "暫時不要";
+"cancel" = "取消";
+"ok" = "確定";
+
+/* vault */
+"search" = "搜尋密碼庫";
+"lock" = "鎖定";
+"more" = "更多";
+"sync_now" = "立即同步";
+"synced" = "已同步";
+"syncing" = "同步中…";
+"sync_failed" = "同步失敗：%@";
+"auto_lock" = "自動鎖定";
+"auto_lock_immediately" = "立即";
+"auto_lock_minutes" = "%ld 分鐘後";
+"auto_lock_never" = "永不";
+"empty_vault" = "尚無項目";
+"no_results" = "沒有符合的項目";
+"no_selection" = "選擇一個項目";
+"new_login" = "新增登入";
+"no_username" = "無使用者名稱";
+"favorites" = "最愛";
+"all_items" = "所有項目";
+"results" = "搜尋結果";
+
+/* item */
+"account" = "帳號";
+"username" = "使用者名稱";
+"password" = "密碼";
+"totp" = "驗證碼";
+"websites" = "網站";
+"website" = "網站";
+"notes" = "備註";
+"fields" = "其他欄位";
+"passkey" = "通行金鑰";
+"passkey_saved" = "已儲存通行金鑰";
+"copy" = "複製";
+"copied" = "已複製%@";
+"show" = "顯示";
+"hide" = "隱藏";
+"open" = "開啟";
+"edit" = "編輯";
+"favorite" = "最愛";
+"edit_on_desktop" = "卡片、身分資料與筆記請於桌面版應用程式編輯。";
+"kind_login" = "登入";
+"kind_note" = "安全筆記";
+"kind_card" = "卡片";
+"kind_identity" = "身分資料";
+
+/* editor */
+"edit_login" = "編輯登入";
+"name" = "名稱";
+"generate" = "產生";
+"regenerate" = "重新產生";
+"length" = "長度 %ld";
+"totp_set" = "已設定";
+"totp_replace" = "替換";
+"totp_remove" = "移除";
+"totp_removed" = "儲存時將會移除";
+"undo" = "復原";
+"add_website" = "新增網站";
+"remove" = "移除";
+"kept_hint" = "資料夾、自訂欄位與通行金鑰將會保留。";
+"save" = "儲存";
+"saved" = "已儲存";
+"trash" = "移至垃圾桶";
+"trash_confirm" = "將此項目移至垃圾桶？您可在桌面版應用程式中復原。";
+"trashed" = "已移至垃圾桶";
+"err_title" = "請輸入名稱。";
+"err_totp" = "不是有效的 TOTP 金鑰或 otpauth:// 連結。";
+"err_wrong_password" = "主密碼錯誤";
+"err_webdav_auth" = "WebDAV 伺服器拒絕了使用者名稱或應用程式密碼";
+"err_not_found" = "找不到密碼庫檔案";
+
+/* autofill */
+"autofill_choose" = "選擇登入項目";
+"autofill_for" = "填寫至 %@";
+"autofill_suggested" = "建議";

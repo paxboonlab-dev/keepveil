@@ -1,0 +1,111 @@
+/* setup */
+"setup_title" = "Connecter votre coffre";
+"setup_body" = "Keepveil enregistre vos mots de passe dans un fichier KDBX standard. Ouvrez celui que votre Mac synchronise via iCloud Drive ou connectez un serveur WebDAV.";
+"setup_file" = "iCloud Drive / Fichiers";
+"setup_file_body" = "Choisissez le fichier .kdbx depuis l’app Fichiers. Les modifications sont fusionnées dans le même fichier.";
+"setup_webdav" = "Serveur WebDAV";
+"setup_webdav_body" = "坚果云 (Nutstore) ou tout autre serveur WebDAV.";
+"setup_webdav_hint" = "Votre coffre reste chiffré sur le serveur et sur cet appareil.";
+"setup_footer" = "Le coffre n’est déchiffré que sur cet appareil.";
+"setup_url" = "URL du serveur";
+"setup_user" = "Nom d’utilisateur";
+"setup_app_password" = "Mot de passe d’application";
+"setup_app_password_hint" = "Pour 坚果云 : un mot de passe d’application créé dans Compte → Sécurité, pas votre mot de passe habituel.";
+"setup_path" = "Fichier du coffre sur le serveur";
+"setup_connect" = "Connecter";
+"choose_another" = "Choisir une autre source";
+"open_app_first_title" = "Ouvrez d’abord Keepveil";
+"open_app_first_body" = "Configurez votre coffre dans l’app Keepveil, puis revenez remplir vos mots de passe.";
+
+/* unlock */
+"unlock_title" = "Déverrouiller le coffre";
+"master_password" = "Mot de passe principal";
+"unlock" = "Déverrouiller";
+"unlock_biometric" = "Déverrouiller avec %@";
+"sign_out" = "Utiliser un autre coffre";
+"sign_out_confirm" = "Retirer le coffre de cet appareil ? La copie sur le serveur ou dans iCloud Drive n’est pas modifiée.";
+"biometric_title" = "Déverrouiller Keepveil";
+"biometric_enable_title" = "Déverrouillage par %@";
+"biometric_enable_body" = "Déverrouiller avec %@ la prochaine fois ? Le mot de passe principal reste dans le trousseau, lisible uniquement par votre biométrie.";
+"biometric_enable" = "Activer";
+"biometric_invalidated" = "Face ID ou Touch ID a changé sur cet appareil. Saisissez le mot de passe principal une fois pour réactiver le déverrouillage biométrique.";
+"biometric_failed" = "Échec de la vérification biométrique. Saisissez le mot de passe principal.";
+"biometric_off" = "Désactiver le déverrouillage par %@";
+"not_now" = "Pas maintenant";
+"cancel" = "Annuler";
+"ok" = "OK";
+
+/* vault */
+"search" = "Rechercher dans le coffre";
+"lock" = "Verrouiller";
+"more" = "Plus";
+"sync_now" = "Synchroniser";
+"synced" = "Synchronisé";
+"syncing" = "Synchronisation…";
+"sync_failed" = "Échec de la synchro : %@";
+"auto_lock" = "Verrouillage automatique";
+"auto_lock_immediately" = "Immédiatement";
+"auto_lock_minutes" = "Après %ld min";
+"auto_lock_never" = "Jamais";
+"empty_vault" = "Aucun élément";
+"no_results" = "Aucun résultat";
+"no_selection" = "Sélectionner un élément";
+"new_login" = "Nouvel identifiant";
+"no_username" = "Aucun nom d’utilisateur";
+"favorites" = "Favoris";
+"all_items" = "Tous les éléments";
+"results" = "Résultats";
+
+/* item */
+"account" = "Compte";
+"username" = "Nom d’utilisateur";
+"password" = "Mot de passe";
+"totp" = "Code de vérification";
+"websites" = "Sites web";
+"website" = "Site web";
+"notes" = "Notes";
+"fields" = "Autres champs";
+"passkey" = "Clé d’accès";
+"passkey_saved" = "Clé d’accès enregistrée";
+"copy" = "Copier";
+"copied" = "%@ copié";
+"show" = "Afficher";
+"hide" = "Masquer";
+"open" = "Ouvrir";
+"edit" = "Modifier";
+"favorite" = "Favori";
+"edit_on_desktop" = "Les cartes, identités et notes se modifient dans l’application de bureau.";
+"kind_login" = "Identifiant";
+"kind_note" = "Note sécurisée";
+"kind_card" = "Carte";
+"kind_identity" = "Identité";
+
+/* editor */
+"edit_login" = "Modifier l’identifiant";
+"name" = "Nom";
+"generate" = "Générer";
+"regenerate" = "En générer un autre";
+"length" = "Longueur %ld";
+"totp_set" = "Configuré";
+"totp_replace" = "Remplacer";
+"totp_remove" = "Retirer";
+"totp_removed" = "Sera retiré à l’enregistrement";
+"undo" = "Annuler";
+"add_website" = "Ajouter un site web";
+"remove" = "Retirer";
+"kept_hint" = "Les dossiers, champs personnalisés et clés d’accès sont conservés.";
+"save" = "Enregistrer";
+"saved" = "Enregistré";
+"trash" = "Mettre à la corbeille";
+"trash_confirm" = "Déplacer cet élément vers la corbeille ? Vous pourrez le restaurer dans l’application de bureau.";
+"trashed" = "Mis à la corbeille";
+"err_title" = "Saisissez un nom.";
+"err_totp" = "N’est pas un secret TOTP ni un lien otpauth:// valide.";
+"err_wrong_password" = "Mot de passe principal incorrect";
+"err_webdav_auth" = "Le serveur WebDAV a refusé le nom d’utilisateur ou le mot de passe d’application";
+"err_not_found" = "Le fichier du coffre est introuvable";
+
+/* autofill */
+"autofill_choose" = "Choisir un identifiant";
+"autofill_for" = "Remplir sur %@";
+"autofill_suggested" = "Suggéré";

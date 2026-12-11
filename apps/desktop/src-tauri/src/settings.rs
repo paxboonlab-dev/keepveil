@@ -99,16 +99,40 @@ fn d_theme() -> String {
     "system".into()
 }
 
+fn language_from_locale(raw: &str) -> String {
+    let base = raw
+        .trim()
+        .split(['.', '@'])
+        .next()
+        .unwrap_or("")
+        .replace('_', "-")
+        .to_ascii_lowercase();
+    let mut parts = base.split('-').filter(|p| !p.is_empty());
+    let primary = parts.next().unwrap_or("");
+    let rest: Vec<&str> = parts.collect();
+    match primary {
+        "zh" => {
+            if rest.iter().any(|s| matches!(*s, "tw" | "hk" | "mo" | "hant")) {
+                "zh-TW".into()
+            } else {
+                "zh-CN".into()
+            }
+        }
+        "ja" => "ja".into(),
+        "ko" => "ko".into(),
+        "de" => "de".into(),
+        "es" => "es".into(),
+        "fr" => "fr".into(),
+        _ => "en".into(),
+    }
+}
+
 fn d_language() -> String {
     let lang = std::env::var("LC_ALL")
         .or_else(|_| std::env::var("LC_MESSAGES"))
         .or_else(|_| std::env::var("LANG"))
         .unwrap_or_default();
-    if lang.to_lowercase().starts_with("zh") {
-        "zh-CN".into()
-    } else {
-        "en".into()
-    }
+    language_from_locale(&lang)
 }
 
 impl Default for UiSettings {
@@ -203,5 +227,28 @@ impl Settings {
             SyncMode::Folder => self.vault.path.as_ref().filter(|p| !p.is_empty()).map(PathBuf::from),
             SyncMode::Webdav => Some(data_dir.join("vault.kdbx")),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::language_from_locale;
+
+    #[test]
+    fn language_from_locale_maps_supported_locales() {
+        assert_eq!(language_from_locale("zh_CN.UTF-8"), "zh-CN");
+        assert_eq!(language_from_locale("zh-Hans-CN"), "zh-CN");
+        assert_eq!(language_from_locale("zh_TW.UTF-8"), "zh-TW");
+        assert_eq!(language_from_locale("zh_HK"), "zh-TW");
+        assert_eq!(language_from_locale("zh_MO.UTF-8"), "zh-TW");
+        assert_eq!(language_from_locale("zh-Hant"), "zh-TW");
+        assert_eq!(language_from_locale("ja_JP.UTF-8"), "ja");
+        assert_eq!(language_from_locale("ko_KR.UTF-8"), "ko");
+        assert_eq!(language_from_locale("de_DE.UTF-8@euro"), "de");
+        assert_eq!(language_from_locale("es_ES.UTF-8"), "es");
+        assert_eq!(language_from_locale("fr_FR.UTF-8"), "fr");
+        assert_eq!(language_from_locale("en_US.UTF-8"), "en");
+        assert_eq!(language_from_locale("C"), "en");
+        assert_eq!(language_from_locale(""), "en");
     }
 }

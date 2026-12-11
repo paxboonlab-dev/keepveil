@@ -4,7 +4,7 @@ import { lang } from '../shared/i18n';
 import { preloadIcons } from '../popup/SiteIcon';
 import { PasskeyApp } from './App';
 
-document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+document.documentElement.lang = lang;
 const requestId = new URLSearchParams(location.search).get('id') ?? '';
 
 void preloadIcons().then(() => {

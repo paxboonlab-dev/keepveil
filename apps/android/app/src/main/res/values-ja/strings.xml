@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Keepveil</string>
+
+    <!-- setup -->
+    <string name="setup_title">保管庫に接続</string>
+    <string name="setup_body">Keepveil はパスワードを標準の KDBX ファイルに保存します。クラウドアプリで同期しているファイルを開くか、WebDAV サーバーに接続してください。</string>
+    <string name="setup_file">この端末のファイル</string>
+    <string name="setup_file_body">Google Drive、堅果云、OneDrive またはフォルダーから .kdbx を選択します。変更は同じファイルに統合されます。</string>
+    <string name="setup_webdav">WebDAV サーバー</string>
+    <string name="setup_webdav_body">堅果云（Nutstore）またはその他の WebDAV サーバー。</string>
+    <string name="setup_webdav_hint">保管庫はサーバー上でもこの端末上でも暗号化されたままです。</string>
+    <string name="setup_footer">保管庫はこの端末上でのみ復号されます。</string>
+    <string name="choose_another">別のファイルを選択</string>
+    <string name="err_file_gone">保管庫ファイルにアクセスできなくなりました。もう一度選択してください。</string>
+    <string name="setup_url">サーバー URL</string>
+    <string name="setup_user">ユーザー名</string>
+    <string name="setup_app_password">アプリパスワード</string>
+    <string name="setup_app_password_hint">堅果云の場合は、アカウント → セキュリティ設定で作成したアプリパスワードが必要です。ログインパスワードは使用できません。</string>
+    <string name="setup_path">サーバー上の保管庫ファイル</string>
+    <string name="setup_connect">接続</string>
+
+    <!-- unlock -->
+    <string name="master_password">マスターパスワード</string>
+    <string name="unlock">ロック解除</string>
+    <string name="unlock_fingerprint">指紋でロック解除</string>
+    <string name="sign_out">別の保管庫を使用</string>
+    <string name="sign_out_confirm">この端末から保管庫を削除しますか？サーバー上のコピーはそのまま残ります。</string>
+    <string name="sign_out_confirm_file">この保管庫を忘れますか？ファイル自体は削除されません。</string>
+    <string name="biometric_title">Keepveil のロック解除</string>
+    <string name="biometric_enable_title">指紋ロック解除</string>
+    <string name="biometric_enable_body">次回から指紋でロック解除しますか？マスターパスワードはあなたの指紋でのみ使える鍵で暗号化されます。</string>
+    <string name="biometric_enable">有効にする</string>
+    <string name="biometric_invalidated">この端末の指紋が変更されました。指紋ロック解除を再び有効にするには、マスターパスワードを一度入力してください。</string>
+    <string name="not_now">今はしない</string>
+    <string name="cancel">キャンセル</string>
+    <string name="ok">OK</string>
+
+    <!-- vault -->
+    <string name="search">保管庫を検索</string>
+    <string name="lock">ロック</string>
+    <string name="sync_now">今すぐ同期</string>
+    <string name="syncing">同期中…</string>
+    <string name="sync_failed">同期に失敗しました: %1$s</string>
+    <string name="settings_fingerprint">指紋ロック解除</string>
+    <string name="empty_vault">項目がありません</string>
+    <string name="no_results">一致する項目がありません</string>
+    <string name="new_login">新規ログイン</string>
+    <string name="no_username">ユーザー名なし</string>
+
+    <!-- item -->
+    <string name="username">ユーザー名</string>
+    <string name="password">パスワード</string>
+    <string name="totp">確認コード</string>
+    <string name="websites">Web サイト</string>
+    <string name="notes">メモ</string>
+    <string name="fields">その他のフィールド</string>
+    <string name="passkey_saved">パスキーを保存しました</string>
+    <string name="copy">コピー</string>
+    <string name="copied">%1$sをコピーしました</string>
+    <string name="show">表示</string>
+    <string name="hide">非表示</string>
+    <string name="open">開く</string>
+    <string name="edit">編集</string>
+    <string name="back">戻る</string>
+    <string name="favorite">お気に入り</string>
+    <string name="edit_on_desktop">カード、個人情報、ノートはデスクトップアプリで編集します。</string>
+
+    <!-- editor -->
+    <string name="name">名前</string>
+    <string name="generate">生成</string>
+    <string name="length">長さ %1$d</string>
+    <string name="totp_set">設定済み</string>
+    <string name="totp_replace">置き換え</string>
+    <string name="totp_remove">削除</string>
+    <string name="totp_removed">保存時に削除されます</string>
+    <string name="undo">元に戻す</string>
+    <string name="add_website">Web サイトを追加</string>
+    <string name="kept_hint">フォルダー、カスタムフィールド、パスキーは保持されます。</string>
+    <string name="save">保存</string>
+    <string name="saved">保存しました</string>
+    <string name="trash">ゴミ箱に移動</string>
+    <string name="trash_confirm">この項目をゴミ箱に移動しますか？デスクトップアプリから復元できます。</string>
+    <string name="trashed">ゴミ箱に移動しました</string>
+    <string name="err_title">名前を入力してください。</string>
+    <string name="err_totp">有効な TOTP シークレットまたは otpauth:// リンクではありません。</string>
+
+    <!-- autofill -->
+    <string name="autofill_pick">ログインを選択…</string>
+    <string name="autofill_for">%1$s に入力</string>
+    <string name="autofill_suggested">候補</string>
+
+    <!-- design refresh -->
+    <string name="unlock_title">保管庫のロック解除</string>
+    <string name="synced">同期済み</string>
+    <string name="more">その他</string>
+    <string name="fingerprint_off">指紋ロック解除をオフ</string>
+    <string name="favorites">お気に入り</string>
+    <string name="all_items">すべての項目</string>
+    <string name="results">検索結果</string>
+    <string name="clear">消去</string>
+    <string name="kind_login">ログイン</string>
+    <string name="kind_note">セキュアノート</string>
+    <string name="kind_card">カード</string>
+    <string name="kind_identity">個人情報</string>
+    <string name="passkey">パスキー</string>
+    <string name="account">アカウント</string>
+    <string name="website">Web サイト</string>
+    <string name="edit_login">ログインを編集</string>
+    <string name="remove">削除</string>
+    <string name="regenerate">別の候補を生成</string>
+    <string name="no_selection">項目を選択</string>
+    <string name="autofill_choose">ログインを選択</string>
+</resources>

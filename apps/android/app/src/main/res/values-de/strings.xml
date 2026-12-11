@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Keepveil</string>
+
+    <!-- setup -->
+    <string name="setup_title">Tresor verbinden</string>
+    <string name="setup_body">Keepveil speichert deine Passwörter in einer Standard-KDBX-Datei. Öffne die Datei, die deine Cloud-App synchronisiert, oder verbinde einen WebDAV-Server.</string>
+    <string name="setup_file">Datei auf diesem Telefon</string>
+    <string name="setup_file_body">Wähle die .kdbx aus Google Drive, 坚果云, OneDrive oder einem Ordner. Änderungen werden in derselben Datei zusammengeführt.</string>
+    <string name="setup_webdav">WebDAV-Server</string>
+    <string name="setup_webdav_body">坚果云 (Nutstore) oder jeder andere WebDAV-Server.</string>
+    <string name="setup_webdav_hint">Dein Tresor bleibt auf dem Server und auf diesem Telefon verschlüsselt.</string>
+    <string name="setup_footer">Der Tresor wird immer nur auf diesem Telefon entschlüsselt.</string>
+    <string name="choose_another">Andere wählen</string>
+    <string name="err_file_gone">Auf die Tresordatei kann nicht mehr zugegriffen werden. Bitte erneut wählen.</string>
+    <string name="setup_url">Server-URL</string>
+    <string name="setup_user">Benutzername</string>
+    <string name="setup_app_password">App-Passwort</string>
+    <string name="setup_app_password_hint">Für 坚果云: ein App-Passwort aus Konto → Sicherheit, nicht dein Login-Passwort.</string>
+    <string name="setup_path">Tresordatei auf dem Server</string>
+    <string name="setup_connect">Verbinden</string>
+
+    <!-- unlock -->
+    <string name="master_password">Master-Passwort</string>
+    <string name="unlock">Entsperren</string>
+    <string name="unlock_fingerprint">Mit Fingerabdruck entsperren</string>
+    <string name="sign_out">Anderen Tresor verwenden</string>
+    <string name="sign_out_confirm">Tresor von diesem Telefon entfernen? Die Kopie auf dem Server bleibt unberührt.</string>
+    <string name="sign_out_confirm_file">Diesen Tresor vergessen? Die Datei selbst wird nicht verändert.</string>
+    <string name="biometric_title">Keepveil entsperren</string>
+    <string name="biometric_enable_title">Fingerabdruck-Entsperrung</string>
+    <string name="biometric_enable_body">Nächstes Mal per Fingerabdruck entsperren? Das Master-Passwort wird mit einem Schlüssel verschlüsselt gespeichert, auf den nur dein Fingerabdruck zugreifen kann.</string>
+    <string name="biometric_enable">Aktivieren</string>
+    <string name="biometric_invalidated">Fingerabdrücke wurden auf diesem Telefon geändert. Gib einmal das Master-Passwort ein, um die Fingerabdruck-Entsperrung wieder zu aktivieren.</string>
+    <string name="not_now">Jetzt nicht</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="ok">OK</string>
+
+    <!-- vault -->
+    <string name="search">Tresor durchsuchen</string>
+    <string name="lock">Sperren</string>
+    <string name="sync_now">Jetzt synchronisieren</string>
+    <string name="syncing">Synchronisiert…</string>
+    <string name="sync_failed">Sync fehlgeschlagen: %1$s</string>
+    <string name="settings_fingerprint">Fingerabdruck-Entsperrung</string>
+    <string name="empty_vault">Noch keine Einträge</string>
+    <string name="no_results">Keine Treffer</string>
+    <string name="new_login">Neue Anmeldung</string>
+    <string name="no_username">Kein Benutzername</string>
+
+    <!-- item -->
+    <string name="username">Benutzername</string>
+    <string name="password">Passwort</string>
+    <string name="totp">Bestätigungscode</string>
+    <string name="websites">Websites</string>
+    <string name="notes">Notizen</string>
+    <string name="fields">Weitere Felder</string>
+    <string name="passkey_saved">Passkey gespeichert</string>
+    <string name="copy">Kopieren</string>
+    <string name="copied">%1$s kopiert</string>
+    <string name="show">Anzeigen</string>
+    <string name="hide">Ausblenden</string>
+    <string name="open">Öffnen</string>
+    <string name="edit">Bearbeiten</string>
+    <string name="back">Zurück</string>
+    <string name="favorite">Favorit</string>
+    <string name="edit_on_desktop">Karten, Identitäten und Notizen werden in der Desktop-App bearbeitet.</string>
+
+    <!-- editor -->
+    <string name="name">Name</string>
+    <string name="generate">Generieren</string>
+    <string name="length">Länge %1$d</string>
+    <string name="totp_set">Eingerichtet</string>
+    <string name="totp_replace">Ersetzen</string>
+    <string name="totp_remove">Entfernen</string>
+    <string name="totp_removed">Wird beim Speichern entfernt</string>
+    <string name="undo">Rückgängig</string>
+    <string name="add_website">Website hinzufügen</string>
+    <string name="kept_hint">Ordner, benutzerdefinierte Felder und Passkeys bleiben erhalten.</string>
+    <string name="save">Speichern</string>
+    <string name="saved">Gespeichert</string>
+    <string name="trash">In den Papierkorb</string>
+    <string name="trash_confirm">Diesen Eintrag in den Papierkorb verschieben? Du kannst ihn in der Desktop-App wiederherstellen.</string>
+    <string name="trashed">In den Papierkorb verschoben</string>
+    <string name="err_title">Bitte einen Namen eingeben.</string>
+    <string name="err_totp">Kein gültiges TOTP-Secret oder otpauth://-Link.</string>
+
+    <!-- autofill -->
+    <string name="autofill_pick">Anmeldung wählen…</string>
+    <string name="autofill_for">In %1$s ausfüllen</string>
+    <string name="autofill_suggested">Vorgeschlagen</string>
+
+    <!-- design refresh -->
+    <string name="unlock_title">Tresor entsperren</string>
+    <string name="synced">Synchronisiert</string>
+    <string name="more">Mehr</string>
+    <string name="fingerprint_off">Fingerabdruck-Entsperrung deaktivieren</string>
+    <string name="favorites">Favoriten</string>
+    <string name="all_items">Alle Einträge</string>
+    <string name="results">Ergebnisse</string>
+    <string name="clear">Leeren</string>
+    <string name="kind_login">Anmeldung</string>
+    <string name="kind_note">Sichere Notiz</string>
+    <string name="kind_card">Karte</string>
+    <string name="kind_identity">Identität</string>
+    <string name="passkey">Passkey</string>
+    <string name="account">Konto</string>
+    <string name="website">Website</string>
+    <string name="edit_login">Anmeldung bearbeiten</string>
+    <string name="remove">Entfernen</string>
+    <string name="regenerate">Weiteres generieren</string>
+    <string name="no_selection">Eintrag auswählen</string>
+    <string name="autofill_choose">Anmeldung wählen</string>
+</resources>
