@@ -113,6 +113,7 @@ export const ja: Record<I18nKey, string> = {
   'cloud.icloud': 'iCloud Drive',
   'cloud.dropbox': 'Dropbox',
   'cloud.onedrive': 'OneDrive',
+  'cloud.gdrive': 'Google Drive',
   'cloud.useThis': 'このフォルダーを使用',
   'cloud.inUse': '使用中',
 

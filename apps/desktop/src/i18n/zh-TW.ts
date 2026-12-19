@@ -113,6 +113,7 @@ export const zhTW: Record<I18nKey, string> = {
   'cloud.icloud': 'iCloud 雲碟',
   'cloud.dropbox': 'Dropbox',
   'cloud.onedrive': 'OneDrive',
+  'cloud.gdrive': 'Google Drive',
   'cloud.useThis': '使用此資料夾',
   'cloud.inUse': '使用中',
 

@@ -113,6 +113,7 @@ export const es: Record<I18nKey, string> = {
   'cloud.icloud': 'iCloud Drive',
   'cloud.dropbox': 'Dropbox',
   'cloud.onedrive': 'OneDrive',
+  'cloud.gdrive': 'Google Drive',
   'cloud.useThis': 'Usar esta carpeta',
   'cloud.inUse': 'En uso',
 

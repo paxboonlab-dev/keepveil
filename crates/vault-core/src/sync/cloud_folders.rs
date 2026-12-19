@@ -11,6 +11,8 @@ pub enum Provider {
     ICloud,
     Dropbox,
     OneDrive,
+    #[serde(rename = "gdrive")]
+    GoogleDrive,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,6 +71,24 @@ fn dropbox_candidates(home: &Path) -> Vec<PathBuf> {
     v
 }
 
+const GDRIVE_SUBFOLDERS: &[&str] = &[
+    "My Drive",
+    "我的云端硬盘",
+    "我的雲端硬碟",
+    "マイドライブ",
+    "내 드라이브",
+    "Meine Ablage",
+    "Mi unidad",
+    "Mon Drive",
+];
+
+fn gdrive_subpath(mount_root: &Path) -> Option<PathBuf> {
+    GDRIVE_SUBFOLDERS
+        .iter()
+        .map(|name| mount_root.join(name))
+        .find(|p| p.is_dir())
+}
+
 /// Existing cloud sync directories on this machine, in a stable order.
 pub fn detect() -> Vec<CloudFolder> {
     let mut out = Vec::new();
@@ -88,16 +108,29 @@ pub fn detect() -> Vec<CloudFolder> {
         }
         push_if_dir(&mut out, Provider::OneDrive, home.join("OneDrive"));
         if let Ok(rd) = std::fs::read_dir(home.join("Library/CloudStorage")) {
-            let mut dirs: Vec<PathBuf> = rd
-                .filter_map(|e| e.ok())
-                .map(|e| e.path())
-                .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("OneDrive")))
-                .collect();
-            dirs.sort();
-            for p in dirs {
+            let mut onedrives: Vec<PathBuf> = Vec::new();
+            let mut gdrives: Vec<PathBuf> = Vec::new();
+            for entry in rd.filter_map(|e| e.ok()) {
+                let p = entry.path();
+                if let Some(n) = p.file_name().and_then(|n| n.to_str()) {
+                    if n.starts_with("OneDrive") {
+                        onedrives.push(p);
+                    } else if n.starts_with("GoogleDrive") {
+                        gdrives.push(p);
+                    }
+                }
+            }
+            onedrives.sort();
+            gdrives.sort();
+            for p in onedrives {
                 push_if_dir(&mut out, Provider::OneDrive, p);
             }
+            for p in gdrives {
+                let target = gdrive_subpath(&p).unwrap_or(p);
+                push_if_dir(&mut out, Provider::GoogleDrive, target);
+            }
         }
+        push_if_dir(&mut out, Provider::GoogleDrive, home.join("Google Drive"));
     }
 
     #[cfg(target_os = "windows")]
@@ -106,10 +139,20 @@ pub fn detect() -> Vec<CloudFolder> {
         for p in dropbox_candidates(&home) {
             push_if_dir(&mut out, Provider::Dropbox, p);
         }
-        if let Some(od) = std::env::var_os("OneDrive") {
-            push_if_dir(&mut out, Provider::OneDrive, PathBuf::from(od));
+        for var in ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"] {
+            if let Some(od) = std::env::var_os(var) {
+                push_if_dir(&mut out, Provider::OneDrive, PathBuf::from(od));
+            }
         }
         push_if_dir(&mut out, Provider::OneDrive, home.join("OneDrive"));
+        for letter in b'D'..=b'Z' {
+            let root = PathBuf::from(format!("{}:\\", letter as char));
+            if root.join(".shortcut-targets-by-id").exists() {
+                let target = gdrive_subpath(&root).unwrap_or(root);
+                push_if_dir(&mut out, Provider::GoogleDrive, target);
+            }
+        }
+        push_if_dir(&mut out, Provider::GoogleDrive, home.join("Google Drive"));
     }
 
     #[cfg(all(unix, not(target_os = "macos")))]
@@ -141,6 +184,21 @@ mod tests {
         assert_eq!(serde_json::to_string(&Provider::ICloud).unwrap(), "\"icloud\"");
         assert_eq!(serde_json::to_string(&Provider::OneDrive).unwrap(), "\"onedrive\"");
         assert_eq!(serde_json::to_string(&Provider::Dropbox).unwrap(), "\"dropbox\"");
+        assert_eq!(serde_json::to_string(&Provider::GoogleDrive).unwrap(), "\"gdrive\"");
+    }
+
+    #[test]
+    fn gdrive_subpath_finds_localized_root() {
+        let empty = tempfile::tempdir().unwrap();
+        assert_eq!(gdrive_subpath(empty.path()), None);
+
+        let en = tempfile::tempdir().unwrap();
+        std::fs::create_dir(en.path().join("My Drive")).unwrap();
+        assert_eq!(gdrive_subpath(en.path()), Some(en.path().join("My Drive")));
+
+        let zh = tempfile::tempdir().unwrap();
+        std::fs::create_dir(zh.path().join("我的云端硬盘")).unwrap();
+        assert_eq!(gdrive_subpath(zh.path()), Some(zh.path().join("我的云端硬盘")));
     }
 
     #[test]

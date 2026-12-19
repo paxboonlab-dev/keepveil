@@ -40,9 +40,61 @@ pub fn file_fingerprint(path: &Path) -> io::Result<Fingerprint> {
     Ok((md.modified()?, md.len()))
 }
 
-const CONFLICT_MARKERS: &[&str] = &["(冲突", "冲突副本", "冲突", "conflicted copy", "conflict", " - Copy", "副本"];
+const CONFLICT_MARKERS: &[&str] = &["(冲突", "冲突副本", "冲突", "conflicted copy", "conflict", " - copy", "副本"];
 
-fn is_conflict_name(stem: &str, ext: Option<&str>, candidate: &str) -> bool {
+fn current_hostname() -> Option<String> {
+    std::env::var("COMPUTERNAME")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+fn strip_numeric_suffix(s: &str) -> &str {
+    let trimmed = s.trim_end();
+    if let Some((head, tail)) = trimmed.rsplit_once('(') {
+        if let Some(num) = tail.strip_suffix(')') {
+            if !num.is_empty() && num.chars().all(|c| c.is_ascii_digit()) {
+                return head.trim_end();
+            }
+        }
+    }
+    if let Some((head, tail)) = trimmed.rsplit_once('-') {
+        if !tail.is_empty() && tail.chars().all(|c| c.is_ascii_digit()) {
+            return head.trim_end();
+        }
+    }
+    trimmed
+}
+
+fn is_onedrive_host_suffix(rest: &str, host: Option<&str>) -> bool {
+    let Some(after_dash) = rest.strip_prefix('-') else {
+        return false;
+    };
+    let core = strip_numeric_suffix(after_dash.trim());
+    if core.is_empty() {
+        return false;
+    }
+    if let Some(h) = host.map(str::trim).filter(|h| !h.is_empty()) {
+        if core.eq_ignore_ascii_case(h) {
+            return true;
+        }
+    }
+    let lower = core.to_ascii_lowercase();
+    if lower == "copy" {
+        return true;
+    }
+    for prefix in ["desktop-", "laptop-", "win-"] {
+        if let Some(suffix) = lower.strip_prefix(prefix) {
+            if suffix.chars().any(|c| c.is_ascii_alphanumeric()) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn is_conflict_name_with_host(stem: &str, ext: Option<&str>, candidate: &str, host: Option<&str>) -> bool {
     let Some(rest) = candidate.strip_prefix(stem) else {
         return false;
     };
@@ -56,7 +108,11 @@ fn is_conflict_name(stem: &str, ext: Option<&str>, candidate: &str) -> bool {
     if rest.is_empty() {
         return false;
     }
-    if CONFLICT_MARKERS.iter().any(|m| rest.contains(m)) {
+    let lower = rest.to_ascii_lowercase();
+    if CONFLICT_MARKERS.iter().any(|m| lower.contains(m)) {
+        return true;
+    }
+    if is_onedrive_host_suffix(rest, host) {
         return true;
     }
     // "Keepveil (1).kdbx", "Keepveil(2).kdbx"
@@ -64,6 +120,11 @@ fn is_conflict_name(stem: &str, ext: Option<&str>, candidate: &str) -> bool {
     t.strip_prefix('(')
         .and_then(|t| t.strip_suffix(')'))
         .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+}
+
+fn is_conflict_name(stem: &str, ext: Option<&str>, candidate: &str) -> bool {
+    let host = current_hostname();
+    is_conflict_name_with_host(stem, ext, candidate, host.as_deref())
 }
 
 /// Sibling files that look like cloud-provider conflict copies of `path`
@@ -103,13 +164,23 @@ mod tests {
         let k = Some("kdbx");
         assert!(is_conflict_name("Keepveil", k, "Keepveil (冲突).kdbx"));
         assert!(is_conflict_name("Keepveil", k, "Keepveil (张三's conflicted copy 2024-01-01).kdbx"));
+        assert!(is_conflict_name("Keepveil", k, "Keepveil (Alice's Conflicted Copy).kdbx"));
         assert!(is_conflict_name("Keepveil", k, "Keepveil (1).kdbx"));
         assert!(is_conflict_name("Keepveil", k, "Keepveil - Copy.kdbx"));
+        assert!(is_conflict_name("Keepveil", k, "Keepveil - copy (2).kdbx"));
+        assert!(is_conflict_name("Keepveil", k, "Keepveil-Copy.kdbx"));
         assert!(is_conflict_name("Keepveil", k, "Keepveil 冲突副本.kdbx"));
-        assert!(!is_conflict_name("Keepveil", k, "Keepveil.kdbx"));
-        assert!(!is_conflict_name("Keepveil", k, "Keepveil.kdbx.bak"));
-        assert!(!is_conflict_name("Keepveil", k, "Keepveil2.kdbx"));
-        assert!(!is_conflict_name("Keepveil", k, "Other (1).kdbx"));
+        assert!(is_conflict_name_with_host("Keepveil", k, "Keepveil-DESKTOP-A1B2C3.kdbx", None));
+        assert!(is_conflict_name_with_host("Keepveil", k, "Keepveil-LAPTOP-9Z8Y7X-2.kdbx", None));
+        assert!(is_conflict_name_with_host("Keepveil", k, "Keepveil-MyMacBook.kdbx", Some("MyMacBook")));
+        assert!(is_conflict_name_with_host("Keepveil", k, "Keepveil-MyMacBook-2.kdbx", Some("MyMacBook")));
+        assert!(!is_conflict_name_with_host("Keepveil", k, "Keepveil.kdbx", Some("MyMacBook")));
+        assert!(!is_conflict_name_with_host("Keepveil", k, "Keepveil.kdbx.bak", Some("MyMacBook")));
+        assert!(!is_conflict_name_with_host("Keepveil", k, "Keepveil2.kdbx", Some("MyMacBook")));
+        assert!(!is_conflict_name_with_host("Keepveil", k, "Other (1).kdbx", Some("MyMacBook")));
+        assert!(!is_conflict_name_with_host("Keepveil", k, "Keepveil-Work.kdbx", Some("MyMacBook")));
+        assert!(!is_conflict_name_with_host("Keepveil", k, "Keepveil-Test.kdbx", Some("MyMacBook")));
+        assert!(!is_conflict_name_with_host("Keepveil", k, "Keepveil-2026.kdbx", Some("MyMacBook")));
     }
 
     #[test]

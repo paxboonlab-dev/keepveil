@@ -113,6 +113,7 @@ export const zhCN: Record<I18nKey, string> = {
   'cloud.icloud': 'iCloud 云盘',
   'cloud.dropbox': 'Dropbox',
   'cloud.onedrive': 'OneDrive',
+  'cloud.gdrive': 'Google Drive',
   'cloud.useThis': '使用此目录',
   'cloud.inUse': '使用中',
 

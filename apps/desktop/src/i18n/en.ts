@@ -114,6 +114,7 @@ export const en = {
   'cloud.icloud': 'iCloud Drive',
   'cloud.dropbox': 'Dropbox',
   'cloud.onedrive': 'OneDrive',
+  'cloud.gdrive': 'Google Drive',
   'cloud.useThis': 'Use this folder',
   'cloud.inUse': 'In use',
 

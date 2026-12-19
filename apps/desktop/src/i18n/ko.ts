@@ -113,6 +113,7 @@ export const ko: Record<I18nKey, string> = {
   'cloud.icloud': 'iCloud Drive',
   'cloud.dropbox': 'Dropbox',
   'cloud.onedrive': 'OneDrive',
+  'cloud.gdrive': 'Google Drive',
   'cloud.useThis': '이 폴더 사용',
   'cloud.inUse': '사용 중',
 

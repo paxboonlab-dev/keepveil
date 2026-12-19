@@ -197,7 +197,7 @@ export interface ImportResult {
   imported: number;
 }
 
-export type CloudProvider = 'icloud' | 'dropbox' | 'onedrive';
+export type CloudProvider = 'icloud' | 'dropbox' | 'onedrive' | 'gdrive';
 
 export interface CloudFolder {
   provider: CloudProvider;

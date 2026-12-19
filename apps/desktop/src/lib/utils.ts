@@ -219,7 +219,7 @@ export function dirName(path: string): string {
  * Human-friendly location of a vault: well-known cloud folders by name, the home directory as
  * "~", WebDAV URLs as host + path. Returns the place and the file name separately.
  */
-export function friendlyLocation(path: string): { place: string; file: string; cloud?: 'icloud' | 'dropbox' | 'onedrive' | 'webdav' } {
+export function friendlyLocation(path: string): { place: string; file: string; cloud?: 'icloud' | 'dropbox' | 'onedrive' | 'gdrive' | 'webdav' } {
   if (/^https?:\/\//i.test(path)) {
     try {
       const u = new URL(path);
@@ -236,6 +236,11 @@ export function friendlyLocation(path: string): { place: string; file: string; c
   if (icloud) return { place: 'iCloud' + (icloud[1] ?? ''), file, cloud: 'icloud' };
   const onedrive = dir.match(/\/Library\/CloudStorage\/OneDrive[^/]*(\/.*)?$/) ?? dir.match(/[\\/]OneDrive[^\\/]*([\\/].*)?$/);
   if (onedrive) return { place: 'OneDrive' + (onedrive[1] ?? ''), file, cloud: 'onedrive' };
+  const gdrive =
+    dir.match(/\/Library\/CloudStorage\/GoogleDrive[^/]*(?:\/My Drive)?(\/.*)?$/) ??
+    dir.match(/^[A-Za-z]:\\(?:My Drive|我的云端硬盘|我的雲端硬碟|マイドライブ|내 드라이브|Meine Ablage|Mi unidad|Mon Drive)(\\.*)?$/) ??
+    dir.match(/[\\/]Google Drive([\\/].*)?$/);
+  if (gdrive) return { place: 'Google Drive' + (gdrive[1] ?? ''), file, cloud: 'gdrive' };
   const dropbox = dir.match(/[\\/]Dropbox([\\/].*)?$/);
   if (dropbox) return { place: 'Dropbox' + (dropbox[1] ?? ''), file, cloud: 'dropbox' };
   const home = dir.match(/^(\/Users\/[^/]+|\/home\/[^/]+)(.*)$/);
