@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use chrono::{DateTime, Duration, Utc};
 use serde_json::Value;
 use uuid::Uuid;
+use zeroize::Zeroize;
 
 use crate::lease::SlugGrant;
 
@@ -13,6 +14,12 @@ use crate::lease::SlugGrant;
 struct CachedToken {
     token: String,
     expires_at: DateTime<Utc>,
+}
+
+impl Drop for CachedToken {
+    fn drop(&mut self) {
+        self.token.zeroize();
+    }
 }
 
 #[derive(Debug, Default)]
@@ -44,7 +51,7 @@ impl TokenCache {
         let now = Utc::now();
         if let Some(hit) = self.entries.lock().unwrap().get(&grant.item_id).cloned() {
             if hit.expires_at > now + Duration::seconds(60) {
-                return Ok(hit.token);
+                return Ok(hit.token.clone());
             }
         }
 

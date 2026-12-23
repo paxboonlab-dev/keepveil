@@ -182,6 +182,16 @@ pub struct Vault {
     inner: Mutex<Inner>,
 }
 
+/// Create a new, empty vault (KDBX 4) encrypted with the master password.
+#[uniffi::export]
+pub fn create_vault(name: String, password: String) -> Result<Arc<Vault>> {
+    let trimmed = name.trim();
+    let vault_name = if trimmed.is_empty() { "Keepveil" } else { trimmed };
+    let creds = Credentials::password(password);
+    let vault = vault_core::Vault::create(vault_name);
+    Ok(Arc::new(Vault { inner: Mutex::new(Inner { vault, creds, etag: None, pending_upload: true }) }))
+}
+
 /// Decrypt a vault (KDBX bytes) with the master password.
 #[uniffi::export]
 pub fn open_vault(bytes: Vec<u8>, password: String) -> Result<Arc<Vault>> {
@@ -303,7 +313,7 @@ impl Vault {
 
     pub fn totp(&self, id: String) -> Result<Option<TotpCode>> {
         let item = self.lock().vault.item(parse_id(&id)?);
-        let Some(secret) = item.and_then(|i| i.totp) else {
+        let Some(secret) = item.and_then(|i| i.totp.clone()) else {
             return Ok(None);
         };
         let c = vault_core::totp::generate(&secret, SystemTime::now())?;

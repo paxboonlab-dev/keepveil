@@ -316,15 +316,20 @@ async fn github_header_steam_query_cross_slug_scrub_redirect_and_revoke() {
     assert_eq!(res.status(), 403);
     assert_eq!(broker.list_audit()[0].decision, AuditDecision::Blocked);
 
-    // 5. Response echo scrubbing.
+    // 5. Response echo scrubbing (including when client asks for compressed response).
     let res = client
         .get(format!("{}/p/github/echo-secrets", proxy.base_url()))
         .header("authorization", format!("Bearer {gh_phantom}"))
+        .header("accept-encoding", "gzip, br")
         .send()
         .await
         .unwrap();
     assert_eq!(res.status(), 200);
     assert_eq!(res.text().await.unwrap(), "raw=[REDACTED] steam=[REDACTED] b64=[REDACTED]");
+    assert_eq!(
+        captured.lock().unwrap().last().unwrap().headers.get("accept-encoding").map(String::as_str),
+        Some("identity")
+    );
 
     // 6. SSE streaming response + split-chunk scrubbing.
     let res = client

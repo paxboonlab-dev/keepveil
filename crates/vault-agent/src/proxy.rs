@@ -30,6 +30,7 @@ use crate::scrub::{Scrubber, StreamScrubber};
 
 const MAX_HEADER_BYTES: usize = 64 * 1024;
 const MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
+const MAX_CHUNK_LINE_BYTES: usize = 1024;
 const HOP_BY_HOP_HEADERS: &[&str] = &[
     "host",
     "connection",
@@ -41,6 +42,7 @@ const HOP_BY_HOP_HEADERS: &[&str] = &[
     "transfer-encoding",
     "upgrade",
     "content-length",
+    "accept-encoding",
     "x-keepveil-lease",
 ];
 
@@ -402,6 +404,9 @@ async fn read_chunked_body<S: AsyncRead + Unpin>(
             if let Some(pos) = find_crlf(&buf[cursor..]) {
                 break cursor + pos;
             }
+            if buf.len().saturating_sub(cursor) > MAX_CHUNK_LINE_BYTES {
+                return Err(ReadReqError::TooLarge("chunk size line exceeded limit".into()));
+            }
             let n = stream
                 .read(&mut tmp)
                 .await
@@ -410,6 +415,9 @@ async fn read_chunked_body<S: AsyncRead + Unpin>(
                 return Err(ReadReqError::BadRequest("unexpected EOF in chunked body".into()));
             }
             buf.extend_from_slice(&tmp[..n]);
+            if find_crlf(&buf[cursor..]).is_none() && buf.len().saturating_sub(cursor) > MAX_CHUNK_LINE_BYTES {
+                return Err(ReadReqError::TooLarge("chunk size line exceeded limit".into()));
+            }
         };
 
         let size_line = std::str::from_utf8(&buf[cursor..line_end])
@@ -807,6 +815,8 @@ async fn handle_http_and_respond<S: AsyncWrite + Unpin>(
     } else {
         upstream_url.set_query(None);
     }
+
+    out_headers.insert(http::header::ACCEPT_ENCODING, HeaderValue::from_static("identity"));
 
     let reqwest_method = reqwest::Method::from_bytes(method.as_str().as_bytes())
         .unwrap_or(reqwest::Method::GET);

@@ -141,6 +141,9 @@ impl LocalCa {
                 break;
             }
         }
+        if bundle.is_empty() {
+            bundle = build_fallback_root_bundle();
+        }
         bundle.push_str(&self.ca_cert_pem);
         if !bundle.ends_with('\n') {
             bundle.push('\n');
@@ -320,6 +323,23 @@ fn der_extension(oid: &[u8], critical: bool, value: &[u8]) -> Vec<u8> {
     der_seq(&parts)
 }
 
+fn build_fallback_root_bundle() -> String {
+    let mut bundle = String::new();
+    for cert in webpki_root_certs::TLS_SERVER_ROOT_CERTS {
+        if let Ok(pem) = pem_rfc7468::encode_string(
+            "CERTIFICATE",
+            pem_rfc7468::LineEnding::LF,
+            cert.as_ref(),
+        ) {
+            bundle.push_str(&pem);
+            if !bundle.ends_with('\n') {
+                bundle.push('\n');
+            }
+        }
+    }
+    bundle
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -332,5 +352,20 @@ mod tests {
         let cfg2 = ca.server_config_for_host("127.0.0.1").unwrap();
         assert!(Arc::ptr_eq(&cfg1, &ca.server_config_for_host("api.github.com").unwrap()));
         assert!(!Arc::ptr_eq(&cfg1, &cfg2));
+    }
+
+    #[test]
+    fn fallback_root_bundle_and_ca_files_include_roots_and_local_ca() {
+        let fallback = build_fallback_root_bundle();
+        let cert_count = fallback.matches("BEGIN CERTIFICATE").count();
+        assert!(cert_count > 50, "expected Mozilla root CAs, got {cert_count}");
+
+        let ca = LocalCa::generate().unwrap();
+        let dir = std::env::temp_dir().join(format!("keepveil-ca-test-{}", uuid::Uuid::new_v4()));
+        let paths = ca.write_ca_files(&dir).unwrap();
+        let bundle = std::fs::read_to_string(&paths.ca_bundle_path).unwrap();
+        assert!(bundle.contains(ca.ca_cert_pem()));
+        assert!(bundle.matches("BEGIN CERTIFICATE").count() > 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

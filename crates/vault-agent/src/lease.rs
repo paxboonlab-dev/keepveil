@@ -13,6 +13,7 @@ use tokio::sync::broadcast;
 use uuid::Uuid;
 use vault_core::api_cred::{ApiCredentialSpec, PublicField};
 use vault_core::{AuthType, WritePolicy};
+use zeroize::Zeroize;
 
 use crate::audit::{AuditEvent, AuditLog};
 use crate::token_cache::TokenCache;
@@ -115,6 +116,12 @@ pub struct SecretBinding {
     pub phantom_token: String,
 }
 
+impl Drop for SecretBinding {
+    fn drop(&mut self) {
+        self.secret_value.zeroize();
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct SlugGrant {
     pub item_id: Uuid,
@@ -136,6 +143,12 @@ pub struct SlugGrant {
     pub token_expiry_path: String,
     pub extra_bindings: Vec<SecretBinding>,
     pub public_fields: Vec<PublicField>,
+}
+
+impl Drop for SlugGrant {
+    fn drop(&mut self) {
+        self.primary_secret.zeroize();
+    }
 }
 
 #[derive(Debug, Clone)]

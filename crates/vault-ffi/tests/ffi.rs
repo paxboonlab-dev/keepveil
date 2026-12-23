@@ -259,3 +259,18 @@ fn merge_file_two_way() {
     assert_eq!(ids[3].urls, ["https://github.com/login"]);
     assert_eq!(ids[3].username, "octocat");
 }
+
+#[test]
+fn create_vault_round_trip() {
+    let v = create_vault("  My Mobile Vault  ".into(), PW.into()).unwrap();
+    assert_eq!(v.name(), "My Mobile Vault");
+    assert!(v.pending_upload());
+    let id = v.save_item(input("Starter")).unwrap();
+    let bytes = v.serialize().unwrap();
+    let reopened = open_vault(bytes, PW.into()).unwrap();
+    assert_eq!(reopened.name(), "My Mobile Vault");
+    assert_eq!(reopened.item(id).unwrap().title, "Starter");
+
+    let default_name = create_vault("   ".into(), PW.into()).unwrap();
+    assert_eq!(default_name.name(), "Keepveil");
+}

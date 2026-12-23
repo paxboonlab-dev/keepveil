@@ -6191,6 +6191,8 @@ dependencies = [
  "url",
  "uuid",
  "vault-core",
+ "webpki-root-certs",
+ "zeroize",
 ]
 
 [[package]]

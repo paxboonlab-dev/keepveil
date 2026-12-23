@@ -6,6 +6,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
 use uuid::Uuid;
+use zeroize::Zeroize;
 
 /// What kind of record an [`Item`] is. Stored in the `_keepveil_kind` field of the KDBX entry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
@@ -68,6 +69,14 @@ impl Field {
             name: name.into(),
             value: value.into(),
             protected: true,
+        }
+    }
+}
+
+impl Drop for Field {
+    fn drop(&mut self) {
+        if self.protected {
+            self.value.zeroize();
         }
     }
 }
@@ -160,12 +169,11 @@ impl Default for Item {
 impl Item {
     /// A fresh item with a random id.
     pub fn new(kind: ItemKind, title: impl Into<String>) -> Item {
-        Item {
-            id: Uuid::new_v4(),
-            kind,
-            title: title.into(),
-            ..Item::default()
-        }
+        let mut item = Item::default();
+        item.id = Uuid::new_v4();
+        item.kind = kind;
+        item.title = title.into();
+        item
     }
 
     pub fn has_totp(&self) -> bool {
@@ -175,6 +183,16 @@ impl Item {
     /// Look up a custom field by name.
     pub fn field(&self, name: &str) -> Option<&Field> {
         self.fields.iter().find(|f| f.name == name)
+    }
+}
+
+impl Drop for Item {
+    fn drop(&mut self) {
+        self.password.zeroize();
+        if let Some(t) = &mut self.totp {
+            t.zeroize();
+        }
+        self.notes.zeroize();
     }
 }
 
