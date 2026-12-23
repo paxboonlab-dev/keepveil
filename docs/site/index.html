@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Keepveil — Local-First KDBX 4 Password Manager &amp; AI Agent Credential Hub</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --accent: #2f6bff;
+      --accent-soft: rgba(47, 107, 255, 0.12);
+      --line: rgba(0, 0, 0, 0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --card: #232327;
+        --text: #f5f5f7;
+        --muted: #a0a0a6;
+        --accent: #5b8cff;
+        --accent-soft: rgba(91, 140, 255, 0.2);
+        --line: rgba(255, 255, 255, 0.1);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 40px 20px 64px;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 40px 36px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 16px;
+      margin: 0 0 28px;
+      max-width: 600px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: transparent;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .btn:hover { opacity: 0.9; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .tile {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .tile h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .tile p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    footer {
+      max-width: 760px;
+      margin: 20px auto 0;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    footer a:hover { text-decoration: underline; }
+    @media (max-width: 640px) {
+      body { padding: 20px 12px 48px; }
+      main { padding: 28px 20px; }
+      h1 { font-size: 26px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">Local-First &middot; Open Source (GPL-3.0)</span>
+    <h1>Keepveil</h1>
+    <p class="lead">A fast, local-first KDBX 4 password manager and AI Agent credential hub. Keep your passwords off cloud servers and your API keys out of LLM context.</p>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/paxboonlab-dev/keepveil">View Source on GitHub</a>
+      <a class="btn" href="./privacy.html">Privacy Policy</a>
+      <a class="btn" href="./support.html">Support &amp; FAQ</a>
+    </div>
+
+    <div class="grid">
+      <div class="tile">
+        <h2>Standard KDBX 4 Vaults</h2>
+        <p>Encrypted with Argon2id + AES-256 and interoperable with KeePassXC, Strongbox, KeePassium, and KeePassDX. Zero vendor lock-in.</p>
+      </div>
+      <div class="tile">
+        <h2>Your Choice of Sync</h2>
+        <p>Keep vaults locally, merge per entry through iCloud Drive or the Files app, or sync with any WebDAV server. Always works offline.</p>
+      </div>
+      <div class="tile">
+        <h2>Native iPhone &amp; iPad</h2>
+        <p>SwiftUI app with side-by-side iPad split view, Face ID / Touch ID unlock, Safari &amp; app AutoFill, and live TOTP authenticator codes.</p>
+      </div>
+      <div class="tile">
+        <h2>AI Agent Blind Proxy</h2>
+        <p>On desktop, issue revocable phantom tokens (<code>kvp_...</code>) to coding agents via a local blind proxy with host policies and write approvals.</p>
+      </div>
+    </div>
+  </main>
+  <footer>
+    &copy; 2026 Paxboon &middot; <a href="./privacy.html">Privacy Policy</a> &middot; <a href="./support.html">Support</a> &middot; <a href="mailto:support@paxboon.com">support@paxboon.com</a>
+  </footer>
+</body>
+</html>
