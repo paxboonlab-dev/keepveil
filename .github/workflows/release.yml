@@ -1,14 +1,18 @@
 name: Release
 
-# Push a tag like v0.1.2 to build only the platforms that changed since the previous tag,
-# or run manually (workflow_dispatch) to choose auto / all / custom platforms.
+# Push a tag like v0.1.5 to build the desktop installers distributed on GitHub Releases
+# (Windows x64 and Linux x64), or run manually (workflow_dispatch) to pick targets.
+#
+# Mobile apps (iOS App Store, Google Play), signed macOS builds, and browser extensions
+# (Chrome Web Store / Firefox Add-ons / Edge Add-ons) are distributed via their official
+# stores or built from source; unsigned mobile/macOS artifacts are no longer published here.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       mode:
-        description: "auto: changed since previous tag; all: every platform; custom: checkboxes below"
+        description: "auto: changed desktop targets since previous tag; all: desktop (win/linux); custom: checkboxes below"
         required: true
         default: auto
         type: choice
@@ -17,27 +21,17 @@ on:
           - all
           - custom
       tag:
-        description: "Optional tag name (e.g. v0.1.2) to attach/update a draft GitHub Release"
+        description: "Optional tag name (e.g. v0.1.5) to attach/update a draft GitHub Release"
         required: false
         default: ''
         type: string
       desktop:
-        description: "[custom] Build Desktop (Linux, Windows, macOS x64/arm64)"
+        description: "[custom] Build Desktop (Linux x64, Windows x64)"
         required: false
         default: true
         type: boolean
       extension:
-        description: "[custom] Build Browser extension (Chrome, Firefox)"
-        required: false
-        default: false
-        type: boolean
-      android:
-        description: "[custom] Build Android APK"
-        required: false
-        default: false
-        type: boolean
-      ios:
-        description: "[custom] Build iOS IPA (unsigned)"
+        description: "[custom] Build Browser extension ZIPs for store upload (Chrome, Firefox)"
         required: false
         default: false
         type: boolean
@@ -55,8 +49,6 @@ jobs:
     outputs:
       desktop: ${{ steps.resolve.outputs.desktop }}
       extension: ${{ steps.resolve.outputs.extension }}
-      android: ${{ steps.resolve.outputs.android }}
-      ios: ${{ steps.resolve.outputs.ios }}
       any: ${{ steps.resolve.outputs.any }}
       release_tag: ${{ steps.resolve.outputs.release_tag }}
     steps:
@@ -80,22 +72,17 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.mode }}" = "auto" ]; then
             desktop="${{ steps.auto.outputs.desktop }}"
-            extension="${{ steps.auto.outputs.extension }}"
-            android="${{ steps.auto.outputs.android }}"
-            ios="${{ steps.auto.outputs.ios }}"
+            # Extensions are published to browser stores, only built manually via custom dispatch.
+            extension=false
           elif [ "${{ inputs.mode }}" = "all" ]; then
             desktop=true
-            extension=true
-            android=true
-            ios=true
+            extension=false
           else
             desktop="${{ inputs.desktop }}"
             extension="${{ inputs.extension }}"
-            android="${{ inputs.android }}"
-            ios="${{ inputs.ios }}"
           fi
           any=false
-          if [ "$desktop" = "true" ] || [ "$extension" = "true" ] || [ "$android" = "true" ] || [ "$ios" = "true" ]; then
+          if [ "$desktop" = "true" ] || [ "$extension" = "true" ]; then
             any=true
           fi
           if [ "${{ github.event_name }}" = "push" ]; then
@@ -106,8 +93,6 @@ jobs:
           {
             echo "desktop=$desktop"
             echo "extension=$extension"
-            echo "android=$android"
-            echo "ios=$ios"
             echo "any=$any"
             echo "release_tag=$release_tag"
           } >> "$GITHUB_OUTPUT"
@@ -124,11 +109,6 @@ jobs:
             os: ubuntu-22.04
           - name: windows-x64
             os: windows-latest
-          - name: macos-x64
-            os: macos-15-intel
-          - name: macos-arm64
-            os: macos-15-intel
-            target: aarch64-apple-darwin
     runs-on: ${{ matrix.os }}
     env:
       CARGO_HOME: ${{ github.workspace }}/.cargo-home
@@ -142,15 +122,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 
-      - name: Disable Spotlight indexing
-        if: runner.os == 'macOS'
-        run: sudo mdutil -a -i off || true
-
       - uses: dtolnay/rust-toolchain@stable
-
-      - name: Add cross-compilation target
-        if: matrix.target != ''
-        run: rustup target add ${{ matrix.target }}
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -172,36 +144,11 @@ jobs:
 
       # tauri:build runs scripts/build-release.mjs (sidecar + path remapping + updater signing when secret is set).
       - name: Build installers
-        if: matrix.target == ''
         working-directory: apps/desktop
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: pnpm tauri:build
-
-      - name: Build cross-compiled installers (${{ matrix.target }})
-        if: matrix.target != ''
-        working-directory: apps/desktop
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm tauri:build -- --target ${{ matrix.target }}
-
-      - name: Stage macOS updater artifacts
-        if: runner.os == 'macOS'
-        run: |
-          out="target/release/bundle/updater"
-          mkdir -p "$out"
-          x64_tar=$(ls target/release/bundle/macos/*.app.tar.gz 2>/dev/null | head -1 || true)
-          if [ -n "$x64_tar" ] && [ -f "$x64_tar.sig" ]; then
-            cp "$x64_tar" "$out/Keepveil_x64.app.tar.gz"
-            cp "$x64_tar.sig" "$out/Keepveil_x64.app.tar.gz.sig"
-          fi
-          arm_tar=$(ls target/aarch64-apple-darwin/release/bundle/macos/*.app.tar.gz 2>/dev/null | head -1 || true)
-          if [ -n "$arm_tar" ] && [ -f "$arm_tar.sig" ]; then
-            cp "$arm_tar" "$out/Keepveil_aarch64.app.tar.gz"
-            cp "$arm_tar.sig" "$out/Keepveil_aarch64.app.tar.gz.sig"
-          fi
 
       - uses: actions/upload-artifact@v4
         with:
@@ -212,9 +159,6 @@ jobs:
             target/release/bundle/msi/*.msi.sig
             target/release/bundle/nsis/*.exe
             target/release/bundle/nsis/*.exe.sig
-            target/release/bundle/dmg/*.dmg
-            target/release/bundle/updater/*
-            target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
             target/release/bundle/deb/*.deb
             target/release/bundle/rpm/*.rpm
             target/release/bundle/appimage/*.AppImage
@@ -252,116 +196,9 @@ jobs:
           if-no-files-found: error
           path: apps/extension/keepveil-extension-*.zip
 
-  android:
-    name: Android APK
-    needs: plan
-    if: needs.plan.outputs.android == 'true'
-    runs-on: ubuntu-24.04  # the prebuilt cargo-ndk needs glibc 2.39
-    # Secrets cannot be tested in `if:`; go through the job environment.
-    env:
-      CARGO_HOME: ${{ github.workspace }}/.cargo-home
-      KEEPVEIL_CARGO_HOME: ${{ github.workspace }}/.cargo-home
-      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,x86_64-linux-android
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: release-android
-          cache-on-failure: true
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-ndk
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools platforms;android-37.0 ndk;29.0.14206865
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Build the Rust core for Android
-        run: node scripts/build-android-core.mjs
-      # Signed when the repository has the ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
-      # ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD secrets; otherwise the APK is unsigned.
-      - name: Prepare release signing
-        if: env.KEYSTORE_BASE64 != ''
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-          cat > "$RUNNER_TEMP/signing.properties" <<EOF
-          storeFile=$RUNNER_TEMP/release.keystore
-          storePassword=$KEYSTORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          EOF
-          echo "KEEPVEIL_ANDROID_SIGNING=$RUNNER_TEMP/signing.properties" >> "$GITHUB_ENV"
-      - name: Build the release APK
-        working-directory: apps/android
-        run: |
-          ./gradlew --no-daemon assembleRelease
-          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          case "$apk" in *unsigned*) suffix=-unsigned;; *) suffix=;; esac
-          cp "$apk" "keepveil-android-$version$suffix.apk"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android
-          if-no-files-found: error
-          path: apps/android/keepveil-android-*.apk
-
-  # Unsigned .ipa: Apple distribution needs a paid developer account and its certificates, so
-  # this one is for sideloading with a tool that re-signs it (AltStore, Sideloadly, Xcode).
-  ios:
-    name: iOS app (unsigned)
-    needs: plan
-    if: needs.plan.outputs.ios == 'true'
-    runs-on: macos-15-intel
-    env:
-      CARGO_HOME: ${{ github.workspace }}/.cargo-home
-      KEEPVEIL_CARGO_HOME: ${{ github.workspace }}/.cargo-home
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: release-ios
-          cache-on-failure: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Build the Rust core for iOS
-        run: node scripts/build-ios-core.mjs
-      - name: Archive
-        working-directory: apps/ios
-        run: |
-          xcodebuild archive -project Keepveil.xcodeproj -scheme Keepveil -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Keepveil.xcarchive" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= | tail -40
-          test ${PIPESTATUS[0]} -eq 0
-          version=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)".*/\1/p' project.yml)
-          mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$RUNNER_TEMP/Keepveil.xcarchive/Products/Applications/Keepveil.app" "$RUNNER_TEMP/ipa/Payload/"
-          (cd "$RUNNER_TEMP/ipa" && zip -qr "$GITHUB_WORKSPACE/apps/ios/keepveil-ios-$version-unsigned.ipa" Payload)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios
-          if-no-files-found: error
-          path: apps/ios/keepveil-ios-*-unsigned.ipa
-
   publish:
     name: Draft GitHub release
-    needs: [plan, desktop, extension, android, ios]
+    needs: [plan, desktop, extension]
     if: |
       always() &&
       needs.plan.result == 'success' &&
@@ -391,5 +228,5 @@ jobs:
           tag_name: ${{ needs.plan.outputs.release_tag }}
           draft: true
           generate_release_notes: true
-          # Artifacts keep their bundle subfolders (msi/, nsis/, dmg/, ...).
+          # Artifacts keep their bundle subfolders (msi/, nsis/, deb/, rpm/, appimage/).
           files: dist/**/*
