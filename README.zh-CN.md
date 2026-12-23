@@ -81,14 +81,12 @@
 
 ## 快速上手
 
-### 1. 安装桌面端
+### 1. 安装 Keepveil
 
-前往 [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases) 下载对应系统的安装包（macOS / Windows / Linux）。
-
-> **macOS 说明：** 桌面端暂未接入 Apple Developer ID 签名公证，从网络下载后系统可能会提示"已损坏"。将 `Keepveil.app` 拖入"应用程序"后，执行一次以下命令清除下载隔离标记即可打开：
-> ```bash
-> xattr -cr /Applications/Keepveil.app
-> ```
+- **Windows (x64) 与 Linux (x64)：** 前往 [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases) 下载预编译安装包。
+- **macOS 桌面端：** 请按下方步骤从源码构建（GitHub Releases 不再提供未签名 macOS 包）。
+- **iOS（iPhone 与 iPad）：** 通过 Apple App Store 分发（源码保持 GPL-3.0 开源，可自行编译）。
+- **Android 与浏览器插件：** 后续通过官方应用 / 扩展商店分发（Google Play、Chrome Web Store、Firefox Add-ons、Edge Add-ons），也可按下方步骤从源码构建。
 
 首次启动选择密码库位置（本地目录、自动探测到的 iCloud Drive / Dropbox / OneDrive 目录，或坚果云 WebDAV）并设置主密码；可在 **设置 → 导入** 中直接导入 Bitwarden 导出文件。
 
@@ -205,7 +203,7 @@ node scripts/build-ios-core.mjs            # Rust 核心 -> apps/ios/Frameworks/
 open apps/ios/Keepveil.xcodeproj           # 然后在 iPhone 或 iPad 上运行 Keepveil scheme
 ```
 
-需要 Xcode 16 及以上（iOS 17+）。请在 **Signing & Capabilities** 中为 `Keepveil` 和 `KeepveilAutoFill` 两个 target 配置开发团队（App Group `group.com.keepveil.ios` 与自动填充能力依赖开发团队配置）。首次启动可通过「文件」App 选取 iCloud 云盘同步的 `.kdbx` 或配置 WebDAV，然后在 **设置 → 通用 → 自动填充与密码** 中启用 Keepveil，即可在 Safari 与各应用中使用面容/触控 ID 自动填充。iPad 上列表与条目支持并排显示。
+需要 Xcode 16 及以上（iOS 17+）。请在 **Signing & Capabilities** 中为 `Keepveil` 和 `KeepveilAutoFill` 两个 target 配置开发团队（App Group `group.com.paxboon.keepveil` 与自动填充能力依赖开发团队配置）。首次启动可通过「文件」App 选取 iCloud 云盘同步的 `.kdbx` 或配置 WebDAV，然后在 **设置 → 通用 → 自动填充与密码** 中启用 Keepveil，即可在 Safari 与各应用中使用面容/触控 ID 自动填充。iPad 上列表与条目支持并排显示。
 
 </details>
 
@@ -245,7 +243,7 @@ cd apps/desktop && pnpm install && pnpm tauri dev
 cd apps/extension && pnpm install && pnpm build
 ```
 
-CI 会在每次 push 和 PR 时在 macOS / Windows / Linux 上运行测试；推送 `v0.1.0` 这样的 tag 会构建各平台安装包并附到 GitHub Release 草稿中。
+CI 会在每次 push 和 PR 时在 macOS / Windows / Linux 上运行测试；推送 `v0.1.5` 这样的 tag 会构建 Windows (x64) 和 Linux (x64) 桌面端安装包并附到 GitHub Release 草稿中，浏览器插件压缩包可通过 `workflow_dispatch` 手动构建。
 
 </details>
 

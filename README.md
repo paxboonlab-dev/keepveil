@@ -81,14 +81,12 @@ English | [简体中文](README.zh-CN.md)
 
 ## Quick Start
 
-### 1. Install Desktop App
+### 1. Install Keepveil
 
-Download the latest installer for macOS, Windows, or Linux from [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases).
-
-> **macOS note:** Release builds are not signed with an Apple Developer ID yet, so macOS may report a downloaded copy as "damaged". After dragging `Keepveil.app` to `/Applications`, clear the quarantine attribute once:
-> ```bash
-> xattr -cr /Applications/Keepveil.app
-> ```
+- **Windows (x64) & Linux (x64):** Download prebuilt installers from [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases).
+- **macOS Desktop:** Build from source below (unsigned macOS packages are no longer attached to GitHub Releases).
+- **iOS (iPhone & iPad):** Distributed via the Apple App Store (source remains open under GPL-3.0 to build yourself).
+- **Android & Browser Extensions:** Will be distributed through official app and extension stores (Google Play, Chrome Web Store, Firefox Add-ons, Edge Add-ons); you can also build from source below.
 
 On first launch, pick where your vault lives (a local folder, detected iCloud Drive / Dropbox / OneDrive folder, or WebDAV) and set a master password. You can import an existing Bitwarden export under **Settings → Import**.
 
@@ -205,7 +203,7 @@ node scripts/build-ios-core.mjs            # Rust core -> apps/ios/Frameworks/Va
 open apps/ios/Keepveil.xcodeproj           # then run the Keepveil scheme on an iPhone or iPad
 ```
 
-Requires Xcode 16 or newer (iOS 17+). Set your development team under **Signing & Capabilities** for both `Keepveil` and `KeepveilAutoFill` targets (`group.com.keepveil.ios` app group and AutoFill capability require a team). Pick your iCloud Drive `.kdbx` via the Files app or configure WebDAV, then enable **Settings → General → AutoFill & Passwords → Keepveil** for Safari/app AutoFill with Face ID / Touch ID. On iPad, list and item sit side by side.
+Requires Xcode 16 or newer (iOS 17+). Set your development team under **Signing & Capabilities** for both `Keepveil` and `KeepveilAutoFill` targets (`group.com.paxboon.keepveil` app group and AutoFill capability require a team). Pick your iCloud Drive `.kdbx` via the Files app or configure WebDAV, then enable **Settings → General → AutoFill & Passwords → Keepveil** for Safari/app AutoFill with Face ID / Touch ID. On iPad, list and item sit side by side.
 
 </details>
 
@@ -245,7 +243,7 @@ cd apps/desktop && pnpm install && pnpm tauri dev
 cd apps/extension && pnpm install && pnpm build
 ```
 
-CI runs tests on macOS, Windows, and Linux on every push and pull request. Pushing a tag such as `v0.1.0` builds installers across platforms and attaches them to a draft GitHub release.
+CI runs tests on macOS, Windows, and Linux on every push and pull request. Pushing a tag such as `v0.1.5` builds Windows (x64) and Linux (x64) desktop installers and attaches them to a draft GitHub release. Browser extension ZIPs can be built manually via `workflow_dispatch`.
 
 </details>
 

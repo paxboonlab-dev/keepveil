@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Keepveil</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --accent: #2f6bff;
+      --line: rgba(0, 0, 0, 0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --card: #232327;
+        --text: #f5f5f7;
+        --muted: #a0a0a6;
+        --accent: #5b8cff;
+        --line: rgba(255, 255, 255, 0.1);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 40px 20px 64px;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 36px 32px;
+    }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    .meta { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
+    h2 { margin: 28px 0 8px; font-size: 18px; letter-spacing: -0.01em; }
+    p, li { font-size: 15px; }
+    ul { padding-left: 20px; margin: 8px 0; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    footer {
+      max-width: 720px;
+      margin: 20px auto 0;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    @media (max-width: 600px) {
+      body { padding: 20px 12px 48px; }
+      main { padding: 24px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="meta">Keepveil (iOS, iPadOS &amp; companion apps) · Last updated: December 22, 2026</p>
+
+    <p><strong>Short version: Keepveil does not collect, sell, track, or transmit your personal data or vault contents to us.</strong></p>
+
+    <h2>1. Data Collection</h2>
+    <p>Keepveil operates with no Keepveil-run cloud servers or user accounts. We do <strong>not</strong> collect:</p>
+    <ul>
+      <li>Vault files, passwords, usernames, TOTP secrets, notes, or custom fields</li>
+      <li>Analytics, usage telemetry, advertising identifiers, or crash-tracking profiles</li>
+      <li>Your name, email address, location, or device fingerprints</li>
+    </ul>
+
+    <h2>2. Local Encryption &amp; Storage</h2>
+    <p>All vault data is stored in standard <strong>KDBX 4</strong> format (Argon2id + AES-256) and decrypted strictly in memory on your device. If you enable Face ID or Touch ID unlock, your master password is stored exclusively in your device's encrypted system Keychain and protected by local biometric authentication.</p>
+
+    <h2>3. Optional Sync Services</h2>
+    <p>Keepveil only accesses external storage when you explicitly configure it:</p>
+    <ul>
+      <li><strong>iCloud Drive / Files app:</strong> Reads and writes the <code>.kdbx</code> file you select using Apple's document picker and your own Apple Account.</li>
+      <li><strong>WebDAV:</strong> Connects directly from your device to the WebDAV URL you supply. Your encrypted vault file and credentials never pass through Keepveil or Paxboon servers.</li>
+    </ul>
+    <p>Any data stored with Apple iCloud or a third-party WebDAV provider is governed by that provider's own privacy policy.</p>
+
+    <h2>4. AutoFill Extension</h2>
+    <p>The iOS Password AutoFill extension runs locally inside Apple's system sandbox and reads only the encrypted vault cache stored in the local App Group container shared with the Keepveil app. It makes zero network requests.</p>
+
+    <h2>5. Changes to This Policy</h2>
+    <p>If our privacy practices ever change, we will update this page and revise the date above.</p>
+
+    <h2>6. Contact</h2>
+    <p>If you have any questions about this policy, email <a href="mailto:support@paxboon.com">support@paxboon.com</a> or visit <a href="./support.html">Keepveil Support</a>.</p>
+  </main>
+  <footer>
+    &copy; 2026 Paxboon · <a href="./support.html">Support</a> · <a href="https://github.com/paxboonlab-dev/keepveil">Source Code (GPL-3.0)</a>
+  </footer>
+</body>
+</html>
