@@ -4,165 +4,986 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Keepveil — Local-First KDBX 4 Password Manager &amp; AI Agent Credential Hub</title>
+  <meta name="description" content="A local-first KDBX 4 password manager for desktop, iPhone, and iPad—with a built-in blind proxy so coding agents use your APIs without ever seeing a plaintext secret." />
+  <link rel="canonical" href="https://keepveil.paxboon.com/" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Keepveil — Local-First KDBX 4 Password Manager &amp; AI Agent Credential Hub" />
+  <meta property="og:description" content="Own your passwords in standard KDBX 4 format and keep API keys out of LLM context with a local blind proxy." />
+  <meta property="og:url" content="https://keepveil.paxboon.com/" />
+  <meta property="og:image" content="https://keepveil.paxboon.com/assets/og-preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Keepveil — Local-First KDBX 4 Password Manager &amp; AI Agent Credential Hub" />
+  <meta name="twitter:description" content="Own your passwords in standard KDBX 4 format and keep API keys out of LLM context with a local blind proxy." />
+  <meta name="twitter:image" content="https://keepveil.paxboon.com/assets/og-preview.jpg" />
+
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #f5f5f7;
-      --card: #ffffff;
-      --text: #1d1d1f;
-      --muted: #6e6e73;
-      --accent: #2f6bff;
-      --accent-soft: rgba(47, 107, 255, 0.12);
-      --line: rgba(0, 0, 0, 0.08);
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f0f2f6;
+      --surface-nav: rgba(246, 247, 249, 0.82);
+      --text: #111318;
+      --text-secondary: #4e5666;
+      --muted: #687082;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --accent-border: rgba(37, 99, 235, 0.24);
+      --line: rgba(17, 19, 24, 0.09);
+      --line-strong: rgba(17, 19, 24, 0.14);
+      --green: #0f7a47;
+      --green-soft: rgba(15, 122, 71, 0.11);
+      --code-bg: #12151c;
+      --code-surface: #181c26;
+      --code-text: #e6ebf5;
+      --code-muted: #8e99ad;
+      --code-line: rgba(255, 255, 255, 0.09);
+      --bezel: #16181f;
+      --bezel-ring: rgba(17, 19, 24, 0.18);
+      --shadow-sm: 0 1px 2px rgba(17, 19, 24, 0.05);
+      --shadow-lg: 0 24px 60px -24px rgba(17, 19, 24, 0.22), 0 8px 20px -10px rgba(17, 19, 24, 0.08);
+      --shadow-device: 0 30px 70px -20px rgba(17, 19, 24, 0.34), 0 10px 24px -12px rgba(17, 19, 24, 0.16);
+      --radius: 16px;
+      --radius-lg: 22px;
+      --max: 1120px;
     }
+
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #1c1c1e;
-        --card: #232327;
-        --text: #f5f5f7;
-        --muted: #a0a0a6;
+        --bg: #0e1014;
+        --surface: #161920;
+        --surface-subtle: #1d212b;
+        --surface-nav: rgba(14, 16, 20, 0.8);
+        --text: #f3f5f8;
+        --text-secondary: #b6becc;
+        --muted: #8d96a7;
         --accent: #5b8cff;
-        --accent-soft: rgba(91, 140, 255, 0.2);
-        --line: rgba(255, 255, 255, 0.1);
+        --accent-hover: #7aa2ff;
+        --accent-soft: rgba(91, 140, 255, 0.16);
+        --accent-border: rgba(91, 140, 255, 0.35);
+        --line: rgba(255, 255, 255, 0.09);
+        --line-strong: rgba(255, 255, 255, 0.15);
+        --green: #4ade80;
+        --green-soft: rgba(74, 222, 128, 0.14);
+        --code-bg: #0a0c10;
+        --code-surface: #11141b;
+        --code-text: #e6ebf5;
+        --code-muted: #7f899d;
+        --code-line: rgba(255, 255, 255, 0.08);
+        --bezel: #090a0d;
+        --bezel-ring: rgba(255, 255, 255, 0.14);
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+        --shadow-lg: 0 28px 70px -24px rgba(0, 0, 0, 0.65), 0 8px 24px -10px rgba(0, 0, 0, 0.4);
+        --shadow-device: 0 32px 80px -20px rgba(0, 0, 0, 0.8), 0 12px 28px -12px rgba(0, 0, 0, 0.55);
       }
     }
-    * { box-sizing: border-box; }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(960px 520px at 50% -120px, var(--accent-soft), transparent 68%),
+        var(--bg);
       color: var(--text);
-      line-height: 1.65;
-      padding: 40px 20px 64px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
     }
-    main {
-      max-width: 760px;
+
+    a { color: inherit; }
+    img { display: block; max-width: 100%; height: auto; }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max);
       margin: 0 auto;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 40px 36px;
+      padding: 0 24px;
     }
-    .badge {
-      display: inline-block;
-      font-size: 12px;
+
+    /* Navigation */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface-nav);
+      backdrop-filter: saturate(160%) blur(14px);
+      -webkit-backdrop-filter: saturate(160%) blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .nav-links a {
+      text-decoration: none;
+      transition: color 0.15s ease;
+      white-space: nowrap;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-gh {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--text) !important;
+      font-weight: 600;
+      font-size: 13px;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-gh:hover { border-color: var(--accent-border); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--text);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent-border); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 8px 20px -10px rgba(37, 99, 235, 0.7);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: transparent;
+    }
+    .btn-muted {
+      background: var(--surface-subtle);
+      border-color: var(--line);
+      color: var(--muted);
+      cursor: default;
+      pointer-events: none;
+    }
+    .btn-link {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      padding: 10px 4px;
+      white-space: nowrap;
+    }
+    .btn-link:hover { text-decoration: underline; }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 48px;
+      text-align: center;
+    }
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--accent);
       background: var(--accent-soft);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 14px;
+      border: 1px solid var(--accent-border);
+      margin-bottom: 22px;
     }
-    h1 {
-      margin: 0 0 10px;
-      font-size: 32px;
-      letter-spacing: -0.025em;
-      line-height: 1.2;
+    .hero h1 {
+      margin: 0 auto 18px;
+      max-width: 960px;
+      font-size: clamp(31px, 4.6vw, 54px);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      font-weight: 700;
+      text-wrap: balance;
     }
-    .lead {
-      color: var(--muted);
-      font-size: 16px;
-      margin: 0 0 28px;
-      max-width: 600px;
+    .hero-accent {
+      color: var(--accent);
     }
-    .actions {
+    .hero .lead {
+      margin: 0 auto 30px;
+      max-width: 640px;
+      font-size: clamp(16px, 2vw, 18.5px);
+      line-height: 1.58;
+      color: var(--text-secondary);
+    }
+    .hero-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 32px;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 52px;
     }
-    .btn {
-      display: inline-block;
-      padding: 10px 18px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 600;
-      text-decoration: none;
+
+    /* Hero Showcase */
+    .hero-stage {
+      position: relative;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding-right: 112px;
+      padding-bottom: 24px;
+    }
+    .window-frame {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      text-align: left;
+    }
+    .window-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 14px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--line);
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(128, 134, 148, 0.35);
+    }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+    .window-title {
+      margin-left: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .window-frame img {
+      width: 100%;
+      height: auto;
+    }
+    .hero-phone {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 240px;
+      padding: 8px;
+      border-radius: 38px;
+      background: var(--bezel);
+      border: 1px solid var(--bezel-ring);
+      box-shadow: var(--shadow-device);
+    }
+    .hero-phone img {
+      width: 100%;
+      border-radius: 30px;
+    }
+
+    /* Sections */
+    .section {
+      padding: 84px 0;
+      border-top: 1px solid var(--line);
+    }
+    .section-head {
+      max-width: 780px;
+      margin: 0 auto 44px;
+      text-align: center;
+    }
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 10px;
+    }
+    .section-head h2 {
+      margin: 0 0 14px;
+      font-size: clamp(26px, 3.6vw, 38px);
+      line-height: 1.14;
+      letter-spacing: -0.028em;
+      text-wrap: balance;
+    }
+    .section-head p {
+      margin: 0;
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Diagram Card */
+    .diagram-card {
+      background: var(--surface);
       border: 1px solid var(--line);
-      color: var(--text);
-      background: transparent;
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 22px;
+      overflow-x: auto;
     }
-    .btn-primary {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: transparent;
+    .arch-svg {
+      display: block;
+      width: 100%;
+      min-width: 680px;
+      height: auto;
     }
-    .btn:hover { opacity: 0.9; }
-    .grid {
+    .arch-svg .svg-box {
+      fill: var(--surface-subtle);
+      stroke: var(--line-strong);
+      stroke-width: 1.5;
+    }
+    .arch-svg .svg-box-accent {
+      fill: var(--accent-soft);
+      stroke: var(--accent);
+      stroke-width: 2;
+    }
+    .arch-svg .svg-title {
+      fill: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    }
+    .arch-svg .svg-sub {
+      fill: var(--text-secondary);
+      font-size: 11.5px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    }
+    .arch-svg .svg-mono {
+      fill: var(--accent);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .arch-svg .svg-label {
+      fill: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .arch-svg .svg-line {
+      stroke: var(--accent);
+      stroke-width: 2;
+      fill: none;
+    }
+    .arch-svg .svg-line-muted {
+      stroke: var(--muted);
+      stroke-width: 1.75;
+      stroke-dasharray: 5 4;
+      fill: none;
+    }
+    .arch-svg .svg-arrow { fill: var(--accent); }
+    .arch-svg .svg-arrow-muted { fill: var(--muted); }
+
+    /* Terminal Card */
+    .terminal {
+      background: var(--code-bg);
+      border: 1px solid var(--code-line);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-lg);
+    }
+    .terminal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      background: var(--code-surface);
+      border-bottom: 1px solid var(--code-line);
+    }
+    .terminal-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .terminal-label {
+      font-size: 12px;
+      color: var(--code-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .terminal pre {
+      margin: 0;
+      padding: 20px 22px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--code-text);
+    }
+    .tok-comment { color: #7c879d; }
+    .tok-prompt { color: #60a5fa; user-select: none; }
+    .tok-flag { color: #93c5fd; }
+
+    /* Feature Grids */
+    .grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-      margin-top: 8px;
+      gap: 16px;
     }
-    .tile {
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 18px;
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
     }
-    .tile h2 {
-      margin: 0 0 6px;
-      font-size: 15px;
-      letter-spacing: -0.01em;
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      letter-spacing: -0.015em;
     }
-    .tile p {
+    .card p {
       margin: 0;
       font-size: 14px;
-      color: var(--muted);
-      line-height: 1.55;
+      color: var(--text-secondary);
+      line-height: 1.58;
     }
-    footer {
-      max-width: 760px;
-      margin: 20px auto 0;
+    .card code {
+      font-size: 12.5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--text);
+    }
+
+    /* Device Gallery */
+    .device-gallery {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.72fr) minmax(0, 0.72fr);
+      gap: 22px;
+      align-items: end;
+      margin-bottom: 40px;
+    }
+    .bezel-ipad,
+    .bezel-iphone {
+      background: var(--bezel);
+      border: 1px solid var(--bezel-ring);
+      box-shadow: var(--shadow-device);
+    }
+    .bezel-ipad {
+      padding: 12px;
+      border-radius: 26px;
+    }
+    .bezel-ipad img {
+      width: 100%;
+      border-radius: 15px;
+    }
+    .bezel-iphone {
+      padding: 8px;
+      border-radius: 34px;
+    }
+    .bezel-iphone img {
+      width: 100%;
+      border-radius: 27px;
+    }
+    .device-caption {
+      margin: 12px 0 0;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Download Cards */
+    .dl-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .dl-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .dl-card h3 {
+      margin: 0;
+      font-size: 16.5px;
+      letter-spacing: -0.015em;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-live {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+    .badge-soon-accent {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .badge-soon {
+      color: var(--muted);
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+    }
+    .dl-card p {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      flex: 1;
+    }
+    .dl-card .btn {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+    .dl-sublink {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12.5px;
+    }
+    .dl-sublink a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .dl-sublink a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+    .dl-footnote {
+      margin: 26px auto 0;
+      max-width: 680px;
       text-align: center;
       font-size: 13px;
       color: var(--muted);
     }
-    footer a {
-      color: var(--accent);
-      text-decoration: none;
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 32px 0 48px;
+      font-size: 13.5px;
+      color: var(--muted);
     }
-    footer a:hover { text-decoration: underline; }
-    @media (max-width: 640px) {
-      body { padding: 20px 12px 48px; }
-      main { padding: 28px 20px; }
-      h1 { font-size: 26px; }
-      .grid { grid-template-columns: 1fr; }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .footer-links a {
+      text-decoration: none;
+      color: var(--muted);
+    }
+    .footer-links a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero-stage {
+        padding-right: 0;
+        padding-bottom: 0;
+      }
+      .hero-phone {
+        display: none;
+      }
+      .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .device-gallery {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .device-ipad-wrap {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .container { padding: 0 18px; }
+      .nav-links .nav-hide-sm { display: none; }
+      .nav-links { gap: 14px; }
+      .eyebrow-pill { font-size: 11px; padding: 4px 10px; white-space: nowrap; }
+      .hero { padding: 48px 0 36px; }
+      .hero-actions { margin-bottom: 36px; }
+      .section { padding: 56px 0; }
+      .grid-2,
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .device-gallery {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .bezel-ipad { padding: 7px; border-radius: 18px; }
+      .bezel-ipad img { border-radius: 11px; }
+      .bezel-iphone { padding: 5px; border-radius: 22px; }
+      .bezel-iphone img { border-radius: 18px; }
+      .diagram-card { padding: 18px 14px; }
+      .terminal pre { padding: 16px; font-size: 12px; }
+      .footer-inner { flex-direction: column; text-align: center; }
     }
   </style>
 </head>
 <body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="./">
+        <img src="./assets/icon.svg" alt="Keepveil icon" width="28" height="28" />
+        <span>Keepveil</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="nav-hide-sm" href="#agents">AI Agents</a>
+        <a class="nav-hide-sm" href="#vault">Vault</a>
+        <a href="#download">Download</a>
+        <a class="nav-hide-sm" href="./privacy.html">Privacy</a>
+        <a class="nav-hide-sm" href="./support.html">Support</a>
+        <a class="nav-gh" href="https://github.com/paxboonlab-dev/keepveil">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+          </svg>
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
   <main>
-    <span class="badge">Local-First &middot; Open Source (GPL-3.0)</span>
-    <h1>Keepveil</h1>
-    <p class="lead">A fast, local-first KDBX 4 password manager and AI Agent credential hub. Keep your passwords off cloud servers and your API keys out of LLM context.</p>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow-pill">Open Source (GPL-3.0) &middot; KDBX 4 &middot; Zero Cloud Lock-In</div>
+        <h1>Own your passwords.<br /><span class="hero-accent">Keep API keys out of LLM context.</span></h1>
+        <p class="lead">A local-first KDBX 4 password manager for desktop, iPhone, and iPad&mdash;with a built-in blind proxy so coding agents use your APIs without ever seeing a plaintext secret.</p>
 
-    <div class="actions">
-      <a class="btn btn-primary" href="https://github.com/paxboonlab-dev/keepveil">View Source on GitHub</a>
-      <a class="btn" href="./privacy.html">Privacy Policy</a>
-      <a class="btn" href="./support.html">Support &amp; FAQ</a>
-    </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#download">Download Keepveil</a>
+          <a class="btn" href="https://github.com/paxboonlab-dev/keepveil">View Source on GitHub</a>
+          <a class="btn-link" href="https://github.com/paxboonlab-dev/keepveil/blob/main/docs/AGENT_SECRETS.md">Read Threat Model &rarr;</a>
+        </div>
 
-    <div class="grid">
-      <div class="tile">
-        <h2>Standard KDBX 4 Vaults</h2>
-        <p>Encrypted with Argon2id + AES-256 and interoperable with KeePassXC, Strongbox, KeePassium, and KeePassDX. Zero vendor lock-in.</p>
+        <div class="hero-stage">
+          <div class="window-frame">
+            <div class="window-bar" aria-hidden="true">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+              <span class="window-title">Keepveil Desktop &mdash; Local KDBX 4 Vault</span>
+            </div>
+            <picture>
+              <source srcset="./assets/desktop-dark.webp" media="(prefers-color-scheme: dark)" type="image/webp" />
+              <img src="./assets/desktop-light.webp" alt="Keepveil desktop app displaying a GitHub API credential exposed to AI agents via the local blind proxy" width="1600" height="1033" />
+            </picture>
+          </div>
+          <div class="hero-phone" aria-hidden="true">
+            <img src="./assets/iphone-vault.webp" alt="Keepveil iPhone vault list" width="640" height="1391" />
+          </div>
+        </div>
       </div>
-      <div class="tile">
-        <h2>Your Choice of Sync</h2>
-        <p>Keep vaults locally, merge per entry through iCloud Drive or the Files app, or sync with any WebDAV server. Always works offline.</p>
+    </section>
+
+    <!-- AI Agent Blind Proxy -->
+    <section class="section" id="agents">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">AI Agent Credential Hub</p>
+          <h2>Give agents access. Never give them the key.</h2>
+          <p>Traditional <code>.env</code> loaders and <code>op run</code> put real tokens straight into child-process environment variables. One <code>printenv</code>, <code>curl -v</code>, or prompt-injected page read leaks them into transcripts. Keepveil swaps secrets inside a local blind proxy instead.</p>
+        </div>
+
+        <div class="diagram-card">
+          <svg class="arch-svg" viewBox="0 0 920 220" role="img" aria-label="Keepveil blind proxy flow from AI Agent through Keepveil local proxy to upstream API">
+            <defs>
+              <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" class="svg-arrow" />
+              </marker>
+              <marker id="arrowMuted" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" class="svg-arrow-muted" />
+              </marker>
+            </defs>
+
+            <!-- Left Box: AI Agent -->
+            <rect x="16" y="42" width="218" height="122" rx="14" class="svg-box" />
+            <text x="125" y="78" text-anchor="middle" class="svg-title">AI Agent / Script</text>
+            <text x="125" y="102" text-anchor="middle" class="svg-sub">Claude Code &middot; Cursor &middot; Codex</text>
+            <text x="125" y="120" text-anchor="middle" class="svg-sub">Windsurf &middot; Antigravity &middot; CLI</text>
+            <text x="125" y="146" text-anchor="middle" class="svg-mono">Sees only kvp_...</text>
+
+            <!-- Center Box: Keepveil Blind Proxy -->
+            <rect x="336" y="24" width="268" height="158" rx="16" class="svg-box-accent" />
+            <text x="470" y="58" text-anchor="middle" class="svg-title">Keepveil Blind Proxy</text>
+            <text x="470" y="79" text-anchor="middle" class="svg-mono">127.0.0.1:17443</text>
+            <text x="470" y="106" text-anchor="middle" class="svg-sub">Host &amp; method allowlist</text>
+            <text x="470" y="125" text-anchor="middle" class="svg-sub">Interactive write approvals</text>
+            <text x="470" y="144" text-anchor="middle" class="svg-sub">Swap kvp_ &rarr; real secret in memory</text>
+            <text x="470" y="163" text-anchor="middle" class="svg-sub">Scrub echoes to [REDACTED]</text>
+
+            <!-- Right Box: Upstream API -->
+            <rect x="706" y="42" width="198" height="122" rx="14" class="svg-box" />
+            <text x="805" y="82" text-anchor="middle" class="svg-title">Upstream API</text>
+            <text x="805" y="106" text-anchor="middle" class="svg-sub">api.github.com</text>
+            <text x="805" y="124" text-anchor="middle" class="svg-sub">api.steampowered.com</text>
+            <text x="805" y="146" text-anchor="middle" class="svg-sub">Any HTTPS service</text>
+
+            <!-- Forward arrows -->
+            <line x1="234" y1="86" x2="332" y2="86" class="svg-line" marker-end="url(#arrowBlue)" />
+            <text x="283" y="76" text-anchor="middle" class="svg-label">kvp_... + req</text>
+
+            <line x1="604" y1="86" x2="702" y2="86" class="svg-line" marker-end="url(#arrowBlue)" />
+            <text x="653" y="76" text-anchor="middle" class="svg-label">Real auth key</text>
+
+            <!-- Return arrows -->
+            <line x1="706" y1="132" x2="608" y2="132" class="svg-line-muted" marker-end="url(#arrowMuted)" />
+            <text x="655" y="150" text-anchor="middle" class="svg-label">Raw HTTP / SSE</text>
+
+            <line x1="336" y1="132" x2="238" y2="132" class="svg-line-muted" marker-end="url(#arrowMuted)" />
+            <text x="285" y="150" text-anchor="middle" class="svg-label">[REDACTED]</text>
+
+            <text x="470" y="206" text-anchor="middle" class="svg-sub">HTTP / SSE responses are scrubbed in flight &mdash; locking the vault immediately revokes every active lease.</text>
+          </svg>
+        </div>
+
+        <div class="terminal">
+          <div class="terminal-head">
+            <div class="terminal-dots" aria-hidden="true">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+            </div>
+            <span class="terminal-label">keepveil-cli</span>
+          </div>
+          <pre><code><span class="tok-comment"># 1. Discover agent-exposed credentials (metadata only, zero secrets)</span>
+<span class="tok-prompt">$ </span>keepveil-cli secret list <span class="tok-flag">--json</span>
+
+<span class="tok-comment"># 2. Run a script with a phantom token (kvp_...) and local reverse proxy</span>
+<span class="tok-prompt">$ </span>keepveil-cli run <span class="tok-flag">--use</span> github <span class="tok-flag">--</span> python3 check_pr.py
+
+<span class="tok-comment"># 3. Route CLIs with hardcoded hosts through the selective HTTPS proxy</span>
+<span class="tok-prompt">$ </span>keepveil-cli run <span class="tok-flag">--use</span> github <span class="tok-flag">--proxy --</span> gh pr list</code></pre>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Phantom Tokens &amp; Instant Revocation</h3>
+            <p>Agents receive revocable, lease-scoped placeholders (<code>kvp_...</code>). Logins, cards, notes, and identities are never exposed&mdash;only API items explicitly marked <code>agentExposed</code>. Locking your vault revokes every lease immediately.</p>
+          </div>
+          <div class="card">
+            <h3>Stealth Reverse &amp; Selective CONNECT Proxy</h3>
+            <p>Use <code>/p/&lt;slug&gt;</code> with zero CA setup (no <code>Via</code> or <code>X-Forwarded-For</code> headers, redirects disabled), or opt into the selective HTTPS forward proxy with a local ECDSA P-256 CA for CLIs with hardcoded hosts.</p>
+          </div>
+          <div class="card">
+            <h3>Human-in-the-Loop Write Approvals</h3>
+            <p>Enforce per-credential <code>allowedHosts</code>, <code>allowedMethods</code>, and <code>writePolicy</code> (<code>allow</code> / <code>ask</code> / <code>deny</code>). Mutating requests pause for desktop approval with a redacted preview and optional 10-minute scoped grant.</p>
+          </div>
+          <div class="card">
+            <h3>1-Click MCP &amp; Skill Setup</h3>
+            <p><code>keepveil-cli mcp</code> exposes credential discovery, secret requests, and blind HTTP calls over stdio. Register MCP and the Keepveil Skill in one click for Claude Code, Claude Desktop, Cursor, Windsurf, Codex, and Antigravity.</p>
+          </div>
+        </div>
       </div>
-      <div class="tile">
-        <h2>Native iPhone &amp; iPad</h2>
-        <p>SwiftUI app with side-by-side iPad split view, Face ID / Touch ID unlock, Safari &amp; app AutoFill, and live TOTP authenticator codes.</p>
+    </section>
+
+    <!-- KDBX 4 & Native Apps -->
+    <section class="section" id="vault">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Local-First KDBX 4</p>
+          <h2>One encrypted file. Native apps everywhere.</h2>
+          <p>Your vault stays in a standard <code>.kdbx</code> file encrypted on-device with Argon2id and AES-256. Switch clients anytime with zero vendor lock-in.</p>
+        </div>
+
+        <div class="device-gallery">
+          <div class="device-ipad-wrap">
+            <div class="bezel-ipad">
+              <img src="./assets/ipad-vault.webp" alt="Keepveil on iPad showing split-view vault list and credential details" width="1100" height="1467" loading="lazy" />
+            </div>
+            <p class="device-caption">iPadOS &mdash; Native side-by-side split view</p>
+          </div>
+          <div>
+            <div class="bezel-iphone">
+              <img src="./assets/iphone-vault.webp" alt="Keepveil on iPhone showing vault list" width="640" height="1391" loading="lazy" />
+            </div>
+            <p class="device-caption">iOS &mdash; Fast offline vault</p>
+          </div>
+          <div>
+            <div class="bezel-iphone">
+              <img src="./assets/iphone-detail.webp" alt="Keepveil on iPhone showing credential detail and live TOTP code" width="640" height="1391" loading="lazy" />
+            </div>
+            <p class="device-caption">Live TOTP &amp; custom fields</p>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>Standard KDBX 4</h3>
+            <p>Encrypted with Argon2id + AES-256 and interoperable with KeePassXC, Strongbox, KeePassium, and KeePassDX. Import Bitwarden <code>.json</code> or <code>.csv</code> exports in minutes.</p>
+          </div>
+          <div class="card">
+            <h3>Serverless Sync</h3>
+            <p>Keep vaults locally, in iCloud Drive, Dropbox, OneDrive, or any WebDAV server. Concurrent edits merge cleanly per entry by timestamp and stay cached for offline unlock.</p>
+          </div>
+          <div class="card">
+            <h3>Safari &amp; App AutoFill</h3>
+            <p>Native iOS &amp; iPadOS Password AutoFill with QuickType suggestions and Face ID / Touch ID unlock, running strictly inside Apple&rsquo;s sandbox with zero network access.</p>
+          </div>
+          <div class="card">
+            <h3>Built-in TOTP &amp; Passkeys</h3>
+            <p>Generate 2FA authenticator codes with a live countdown ring, store custom protected fields, and use passkeys through the desktop-paired browser extension.</p>
+          </div>
+          <div class="card">
+            <h3>Single Rust Core</h3>
+            <p>Every platform&mdash;desktop, iOS, Android, CLI, and native messaging host&mdash;shares one open-source Rust library (<code>vault-core</code>) for identical crypto and merge behavior.</p>
+          </div>
+          <div class="card">
+            <h3>Zero Telemetry</h3>
+            <p>No Keepveil-run servers, no accounts to create, no analytics, and no ads. Available in 8 languages including English, Chinese, Japanese, Korean, German, Spanish, and French.</p>
+          </div>
+        </div>
       </div>
-      <div class="tile">
-        <h2>AI Agent Blind Proxy</h2>
-        <p>On desktop, issue revocable phantom tokens (<code>kvp_...</code>) to coding agents via a local blind proxy with host policies and write approvals.</p>
+    </section>
+
+    <!-- Downloads -->
+    <section class="section" id="download">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Download</p>
+          <h2>Free &amp; open source on desktop.<br />One-time purchase on iOS.</h2>
+          <p>No subscriptions, no accounts, no cloud servers.</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="dl-card">
+            <div class="dl-top">
+              <h3>Windows (x64)</h3>
+              <span class="badge badge-live">Available</span>
+            </div>
+            <p>Native desktop installer (<code>.exe</code> NSIS and <code>.msi</code>) with Ed25519-signed in-app updates.</p>
+            <a class="btn btn-primary" href="https://github.com/paxboonlab-dev/keepveil/releases/latest">Download for Windows</a>
+          </div>
+
+          <div class="dl-card">
+            <div class="dl-top">
+              <h3>Linux (x64)</h3>
+              <span class="badge badge-live">Available</span>
+            </div>
+            <p><code>AppImage</code> (supports Ed25519-signed in-app updates), <code>.deb</code>, and <code>.rpm</code> packages.</p>
+            <a class="btn btn-primary" href="https://github.com/paxboonlab-dev/keepveil/releases/latest">Download for Linux</a>
+          </div>
+
+          <div class="dl-card">
+            <div class="dl-top">
+              <h3>iPhone &amp; iPad</h3>
+              <span class="badge badge-soon-accent">Coming Soon</span>
+            </div>
+            <p>Native SwiftUI app with Safari &amp; app AutoFill, Face ID, TOTP, and iPad split view. One-time purchase.</p>
+            <span class="btn btn-muted" aria-disabled="true">App Store &middot; Coming Soon</span>
+          </div>
+
+          <div class="dl-card">
+            <div class="dl-top">
+              <h3>macOS</h3>
+              <span class="badge badge-soon">Coming Soon</span>
+            </div>
+            <p>Signed &amp; notarized Apple Silicon and Intel <code>.dmg</code> installer coming soon.</p>
+            <span class="btn btn-muted" aria-disabled="true">Signed .dmg &middot; Coming Soon</span>
+            <div class="dl-sublink"><a href="https://github.com/paxboonlab-dev/keepveil#building-from-source--development">Developers: build from source &rarr;</a></div>
+          </div>
+
+          <div class="dl-card">
+            <div class="dl-top">
+              <h3>Browser Extension</h3>
+              <span class="badge badge-soon">Coming Soon</span>
+            </div>
+            <p>MV3 extension for Chrome, Edge, Brave, and Firefox with inline autofill, TOTP, and Passkeys via Native Messaging.</p>
+            <span class="btn btn-muted" aria-disabled="true">Web Stores &middot; Coming Soon</span>
+            <div class="dl-sublink"><a href="https://github.com/paxboonlab-dev/keepveil#3-connect-browser-extension">Load unpacked from source &rarr;</a></div>
+          </div>
+
+          <div class="dl-card">
+            <div class="dl-top">
+              <h3>Android</h3>
+              <span class="badge badge-soon">Coming Soon</span>
+            </div>
+            <p>Native Kotlin + Jetpack Compose app with system Autofill, biometric unlock, and WebDAV sync.</p>
+            <span class="btn btn-muted" aria-disabled="true">Google Play &middot; Coming Soon</span>
+            <div class="dl-sublink"><a href="https://github.com/paxboonlab-dev/keepveil#building-from-source--development">Build from source &rarr;</a></div>
+          </div>
+        </div>
+
+        <p class="dl-footnote">Licensed under GPL-3.0. Independent security audit pending &mdash; always keep backups of your <code>.kdbx</code> file.</p>
       </div>
-    </div>
+    </section>
   </main>
+
   <footer>
-    &copy; 2026 Paxboon &middot; <a href="./privacy.html">Privacy Policy</a> &middot; <a href="./support.html">Support</a> &middot; <a href="mailto:support@paxboon.com">support@paxboon.com</a>
+    <div class="container footer-inner">
+      <span>&copy; 2026 Paxboon</span>
+      <div class="footer-links">
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./support.html">Support &amp; FAQ</a>
+        <a href="https://github.com/paxboonlab-dev/keepveil">GitHub (GPL-3.0)</a>
+        <a href="mailto:support@paxboon.com">support@paxboon.com</a>
+      </div>
+    </div>
   </footer>
 </body>
 </html>
