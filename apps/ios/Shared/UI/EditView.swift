@@ -14,6 +14,11 @@ private struct GeneratorOptions: Equatable {
     var symbols = true
 }
 
+private struct UrlRow: Identifiable, Equatable {
+    let id = UUID()
+    var value: String
+}
+
 /// Create (`id == nil`) or change a login, in a sheet with its own navigation bar.
 struct EditView: View {
     @Environment(\.palette) private var p
@@ -27,7 +32,7 @@ struct EditView: View {
     @State private var title = ""
     @State private var username = ""
     @State private var password = ""
-    @State private var urls: [String] = []
+    @State private var urls: [UrlRow] = []
     @State private var notes = ""
     @State private var favorite = false
     @State private var hadTotp = false
@@ -42,19 +47,26 @@ struct EditView: View {
         NavigationStack {
             List {
                 if let error {
-                    Section { Text(error).font(.subheadline).foregroundStyle(p.danger).listRowBackground(Color.clear) }
+                    Section {
+                        Text(error)
+                            .font(.subheadline)
+                            .foregroundStyle(p.danger)
+                            .listRowBackground(Color.clear)
+                            .accessibilityIdentifier("edit-error")
+                    }
                 }
 
                 Section {
                     VStack(spacing: 14) {
-                        FilledField(label: L("name"), text: $title, submitLabel: .next)
-                        FilledField(label: L("username"), text: $username, keyboard: .emailAddress, submitLabel: .next)
-                        FilledField(label: L("password"), text: $password, secret: true, mono: true)
+                        FilledField(label: L("name"), text: $title, submitLabel: .next, identifier: "edit-title")
+                        FilledField(label: L("username"), text: $username, keyboard: .emailAddress, submitLabel: .next, identifier: "edit-username")
+                        FilledField(label: L("password"), text: $password, secret: true, mono: true, identifier: "edit-password")
                         HStack {
                             Spacer()
                             Pill(title: L("generate"), icon: "wand.and.stars", filled: generator != nil) {
                                 if generator == nil { regenerate(GeneratorOptions()) } else { generator = nil }
                             }
+                            .accessibilityIdentifier("edit-generate")
                         }
                         if let g = generator {
                             GeneratorPanel(options: g) { regenerate($0) }
@@ -65,6 +77,7 @@ struct EditView: View {
                     Toggle(isOn: $favorite) {
                         Label(L("favorite"), systemImage: favorite ? "star.fill" : "star").foregroundStyle(favorite ? p.warning : p.text)
                     }
+                    .accessibilityIdentifier("edit-favorite")
                     .surfaceRow(p)
                 } header: {
                     SectionHeader(text: L("account"))
@@ -91,7 +104,7 @@ struct EditView: View {
                         FilledField(label: nil, text: Binding(get: {
                             if case let .set(v) = totp { return v }
                             return ""
-                        }, set: { totp = $0.isEmpty && !hadTotp ? .keep : .set($0) }), placeholder: "otpauth://totp/… / JBSWY3DPEHPK3PXP", mono: true)
+                        }, set: { totp = $0.isEmpty && !hadTotp ? .keep : .set($0) }), placeholder: "otpauth://totp/… / JBSWY3DPEHPK3PXP", mono: true, identifier: "edit-totp")
                         .padding(.vertical, 6)
                         .surfaceRow(p)
                     }
@@ -100,24 +113,30 @@ struct EditView: View {
                 }
 
                 Section {
-                    ForEach(urls.indices, id: \.self) { n in
+                    ForEach($urls) { $row in
                         HStack(spacing: 4) {
-                            FilledField(label: nil, text: $urls[n], placeholder: "https://", keyboard: .URL, submitLabel: .next)
-                            IconAction(icon: "minus.circle", label: L("remove"), tint: p.danger) { urls.remove(at: n) }
+                            FilledField(label: nil, text: $row.value, placeholder: "https://", keyboard: .URL, submitLabel: .next, identifier: "edit-url-field")
+                            IconAction(icon: "minus.circle", label: L("remove"), tint: p.danger) {
+                                urls.removeAll { $0.id == row.id }
+                            }
+                            .accessibilityIdentifier("edit-remove-url")
                         }
                         .padding(.vertical, 4)
                         .surfaceRow(p)
                     }
-                    Button { urls.append("") } label: {
+                    Button { urls.append(UrlRow(value: "")) } label: {
                         Label(L("add_website"), systemImage: "plus").font(.callout.weight(.medium)).foregroundStyle(p.accent)
                     }
+                    .accessibilityIdentifier("edit-add-url")
                     .surfaceRow(p)
                 } header: {
                     SectionHeader(text: L("websites"))
                 }
 
                 Section {
-                    FilledField(label: nil, text: $notes, multiline: true).padding(.vertical, 6).surfaceRow(p)
+                    FilledField(label: nil, text: $notes, multiline: true, identifier: "edit-notes")
+                        .padding(.vertical, 6)
+                        .surfaceRow(p)
                 } header: {
                     SectionHeader(text: L("notes"))
                 }
@@ -125,6 +144,7 @@ struct EditView: View {
                 if id != nil {
                     Section {
                         TonalButton(title: L("trash"), icon: "trash", color: p.danger) { confirmTrash = true }
+                            .accessibilityIdentifier("edit-trash")
                             .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets())
                     } footer: {
@@ -147,6 +167,7 @@ struct EditView: View {
                         ProgressView()
                     } else {
                         Pill(title: L("save"), filled: true) { save() }
+                            .accessibilityIdentifier("edit-save")
                     }
                 }
             }
@@ -165,7 +186,7 @@ struct EditView: View {
         title = existing.title
         username = existing.username
         password = existing.password
-        urls = existing.urls
+        urls = existing.urls.map { UrlRow(value: $0) }
         notes = existing.notes
         favorite = existing.favorite
         hadTotp = existing.hasTotp
@@ -199,7 +220,7 @@ struct EditView: View {
         }
         let input = ItemInput(
             id: id, title: name, username: username, password: password,
-            urls: urls.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty },
+            urls: urls.map { $0.value.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty },
             notes: notes, favorite: favorite, totp: totpInput
         )
         Task {

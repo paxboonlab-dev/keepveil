@@ -109,3 +109,13 @@
 "autofill_choose" = "로그인 선택";
 "autofill_for" = "%@에 채우기";
 "autofill_suggested" = "추천";
+
+/* local vault & api */
+"setup_create" = "새 금고 만들기";
+"setup_create_body" = "이 기기에 암호화된 새 KDBX 금고를 만듭니다.";
+"vault_name" = "금고 이름";
+"confirm_password" = "마스터 비밀번호 확인";
+"create" = "만들기";
+"err_password_mismatch" = "비밀번호가 일치하지 않습니다.";
+"saved_on_device" = "이 기기에 저장됨";
+"kind_api" = "API 자격 증명";

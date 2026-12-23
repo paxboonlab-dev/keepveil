@@ -109,3 +109,13 @@
 "autofill_choose" = "Anmeldung wählen";
 "autofill_for" = "In %@ ausfüllen";
 "autofill_suggested" = "Vorgeschlagen";
+
+/* local vault & api */
+"setup_create" = "Neuen Tresor erstellen";
+"setup_create_body" = "Starte mit einem neuen verschlüsselten KDBX-Tresor auf diesem Gerät.";
+"vault_name" = "Tresorname";
+"confirm_password" = "Master-Passwort bestätigen";
+"create" = "Erstellen";
+"err_password_mismatch" = "Die Passwörter stimmen nicht überein.";
+"saved_on_device" = "Auf diesem Gerät gespeichert";
+"kind_api" = "API-Zugangsdaten";

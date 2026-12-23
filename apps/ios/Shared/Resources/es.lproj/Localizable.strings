@@ -109,3 +109,13 @@
 "autofill_choose" = "Elegir acceso";
 "autofill_for" = "Rellenar en %@";
 "autofill_suggested" = "Sugerido";
+
+/* local vault & api */
+"setup_create" = "Crear nueva bóveda";
+"setup_create_body" = "Empieza desde cero con una bóveda KDBX cifrada en este dispositivo.";
+"vault_name" = "Nombre de la bóveda";
+"confirm_password" = "Confirmar contraseña maestra";
+"create" = "Crear";
+"err_password_mismatch" = "Las contraseñas no coinciden.";
+"saved_on_device" = "Guardado en este dispositivo";
+"kind_api" = "Credencial de API";

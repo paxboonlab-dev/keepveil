@@ -6,6 +6,8 @@ struct AuthFlow<Unlocked: View>: View {
     @EnvironmentObject private var store: VaultStore
     /// The AutoFill extension cannot set a vault up (no file picker, no first download).
     var allowSetup = true
+    /// Disabled during QuickType direct fill, where the extension closes immediately on unlock.
+    var offerBiometric = true
     @ViewBuilder let unlocked: (Vault) -> Unlocked
     // Lives here, not in UnlockView: the offer appears after the switch to the unlocked screen.
     @State private var biometricOffer: String?
@@ -16,7 +18,7 @@ struct AuthFlow<Unlocked: View>: View {
             case .notConfigured:
                 if allowSetup { SetupView() } else { OpenAppFirst() }
             case .locked:
-                UnlockView { biometricOffer = $0 }
+                UnlockView { if offerBiometric { biometricOffer = $0 } }
             case let .unlocked(vault):
                 unlocked(vault).id(ObjectIdentifier(vault))
             }
@@ -74,7 +76,11 @@ struct ErrorText: View {
 
     var body: some View {
         if let text, !text.isEmpty {
-            Text(text).font(.subheadline).foregroundStyle(p.danger).frame(maxWidth: .infinity, alignment: .leading)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(p.danger)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("auth-error")
         }
     }
 }
@@ -96,6 +102,7 @@ struct OpenAppFirst: View {
 
 private enum SetupStep: Equatable {
     case choose
+    case create
     case file(URL)
     case webdav
 }
@@ -111,8 +118,12 @@ struct SetupView: View {
         switch step {
         case .choose:
             AuthShell(title: L("setup_title"), subtitle: L("setup_body")) {
+                SourceChoice(icon: "plus.circle", title: L("setup_create"), detail: L("setup_create_body")) { step = .create }
+                    .accessibilityIdentifier("setup-create")
                 SourceChoice(icon: "icloud", title: L("setup_file"), detail: L("setup_file_body")) { picking = true }
+                    .accessibilityIdentifier("setup-file")
                 SourceChoice(icon: "externaldrive.connected.to.line.below", title: L("setup_webdav"), detail: L("setup_webdav_body")) { step = .webdav }
+                    .accessibilityIdentifier("setup-webdav")
                 ErrorText(text: error)
             } footer: {
                 Text(L("setup_footer")).font(.caption).foregroundStyle(p.faint).multilineTextAlignment(.center)
@@ -123,6 +134,8 @@ struct SetupView: View {
                 case let .failure(e): error = e.localizedDescription
                 }
             }
+        case .create:
+            CreateVaultView { step = .choose }
         case let .file(url):
             FileSetupView(url: url) { step = .choose }
         case .webdav:
@@ -186,29 +199,77 @@ private struct FileSetupView: View {
     }
 }
 
+private struct CreateVaultView: View {
+    @Environment(\.palette) private var p
+    @EnvironmentObject private var store: VaultStore
+    let onBack: () -> Void
+    @State private var name = "Keepveil"
+    @State private var master = ""
+    @State private var confirm = ""
+    @State private var busy = false
+    @State private var error: String?
+
+    private var ready: Bool { !master.isEmpty && !confirm.isEmpty }
+
+    var body: some View {
+        AuthShell(title: L("setup_create"), subtitle: L("setup_create_body")) {
+            FilledField(label: L("vault_name"), text: $name, placeholder: "Keepveil", submitLabel: .next, identifier: "create-vault-name")
+            FilledField(label: L("master_password"), text: $master, secret: true, submitLabel: .next, identifier: "create-master-password")
+            FilledField(label: L("confirm_password"), text: $confirm, secret: true, submitLabel: .go, identifier: "create-confirm-password") { create() }
+            ErrorText(text: error)
+            PrimaryButton(title: L("create"), enabled: ready, busy: busy) { create() }
+                .accessibilityIdentifier("create-submit")
+        } footer: {
+            Button(L("choose_another")) { onBack() }.font(.subheadline).foregroundStyle(p.muted).padding(8)
+        }
+    }
+
+    private func create() {
+        guard !busy, ready else { return }
+        if master != confirm {
+            error = L("err_password_mismatch")
+            return
+        }
+        busy = true
+        error = nil
+        let vaultName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        Task {
+            do { try await store.createLocalVault(name: vaultName, masterPassword: master) } catch { self.error = error.vaultMessage }
+            busy = false
+        }
+    }
+}
+
 private struct WebDavSetupView: View {
     @Environment(\.palette) private var p
     @EnvironmentObject private var store: VaultStore
     let onBack: () -> Void
-    @State private var url = "https://dav.jianguoyun.com/dav/"
+    private static let isChinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
+    @State private var url = Self.isChinese ? "https://dav.jianguoyun.com/dav/" : ""
     @State private var user = ""
     @State private var appPassword = ""
-    @State private var path = "/我的坚果云/Keepveil/Keepveil.kdbx"
+    @State private var path = Self.isChinese ? "/我的坚果云/Keepveil/Keepveil.kdbx" : "/Keepveil/Keepveil.kdbx"
     @State private var master = ""
     @State private var busy = false
     @State private var error: String?
 
-    private var ready: Bool { !user.trimmingCharacters(in: .whitespaces).isEmpty && !appPassword.isEmpty && !master.isEmpty }
+    private var ready: Bool {
+        !url.trimmingCharacters(in: .whitespaces).isEmpty
+            && !user.trimmingCharacters(in: .whitespaces).isEmpty
+            && !appPassword.isEmpty
+            && !path.trimmingCharacters(in: .whitespaces).isEmpty
+            && !master.isEmpty
+    }
 
     var body: some View {
         AuthShell(title: L("setup_webdav"), subtitle: L("setup_webdav_hint")) {
-            FilledField(label: L("setup_url"), text: $url, keyboard: .URL, submitLabel: .next)
+            FilledField(label: L("setup_url"), text: $url, placeholder: "https://dav.example.com/dav/", keyboard: .URL, submitLabel: .next, identifier: "webdav-url")
             FilledField(label: L("setup_user"), text: $user, keyboard: .emailAddress, submitLabel: .next)
             VStack(alignment: .leading, spacing: 6) {
                 FilledField(label: L("setup_app_password"), text: $appPassword, secret: true, submitLabel: .next)
                 Text(L("setup_app_password_hint")).font(.caption).foregroundStyle(p.muted).padding(.leading, 4)
             }
-            FilledField(label: L("setup_path"), text: $path, keyboard: .URL, submitLabel: .next)
+            FilledField(label: L("setup_path"), text: $path, keyboard: .URL, submitLabel: .next, identifier: "webdav-path")
             FilledField(label: L("master_password"), text: $master, secret: true, submitLabel: .go) { connect() }
             ErrorText(text: error)
             PrimaryButton(title: L("setup_connect"), enabled: ready, busy: busy) { connect() }
@@ -247,9 +308,10 @@ struct UnlockView: View {
 
     var body: some View {
         AuthShell(title: L("unlock_title"), subtitle: store.prefs.source?.displayName) {
-            FilledField(label: L("master_password"), text: $master, secret: true, submitLabel: .go) { unlock(master, offerBiometric: true) }
+            FilledField(label: L("master_password"), text: $master, secret: true, submitLabel: .go, identifier: "unlock-password") { unlock(master, offerBiometric: true) }
             ErrorText(text: error)
             PrimaryButton(title: L("unlock"), enabled: !master.isEmpty, busy: busy) { unlock(master, offerBiometric: true) }
+                .accessibilityIdentifier("unlock-submit")
             if hasBiometric, let name = biometricName {
                 TonalButton(title: L("unlock_biometric", name), icon: name == "Touch ID" ? "touchid" : "faceid") { unlockWithBiometric() }
             }

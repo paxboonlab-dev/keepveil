@@ -22,7 +22,7 @@ enum Keychain {
         case status(OSStatus)
     }
 
-    private static let service = "com.keepveil.ios"
+    private static let service = "com.paxboon.keepveil"
 
     private static func query(_ account: Account, group: Bool) -> [String: Any] {
         var q: [String: Any] = [

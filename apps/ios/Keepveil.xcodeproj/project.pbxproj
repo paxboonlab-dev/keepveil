@@ -7,53 +7,71 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		09DEA1CD8657E1F92627A1A3 /* VaultViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108F66A5068A2C46F14427B8 /* VaultViews.swift */; };
-		1F1621F1DAF773AA966DE550 /* vault_ffi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 751844C82BD74550FD3CB2C0 /* vault_ffi.swift */; };
-		438FFBD722C48695329AC6DE /* Prefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = E53B770D0ADAB5EB6A23343B /* Prefs.swift */; };
-		4D4799CB7B5EE035E983BA09 /* CredentialProviderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C61BFA794DC35861A65AB46C /* CredentialProviderViewController.swift */; };
-		5708FC87CA10182B0CE85AFC /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D97812FD90AFB10F247872 /* Clipboard.swift */; };
-		643850C6FE0F0172F3A7A366 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 803323C6CD04FF20B63A6459 /* Theme.swift */; };
-		65772B10391C673B7B1C9F3D /* vault_ffi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 751844C82BD74550FD3CB2C0 /* vault_ffi.swift */; };
-		6D9CF394503879A31EF81C12 /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04D97812FD90AFB10F247872 /* Clipboard.swift */; };
-		7008512F1F25C8D7B190DE61 /* Prefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = E53B770D0ADAB5EB6A23343B /* Prefs.swift */; };
-		80102DD6039517FF95400226 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 21FBD05F59C050D2433CE1AD /* Assets.xcassets */; };
-		81F834342586F7A3DE7DDF2D /* KeepveilApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9012417F07B77F870DC46E2C /* KeepveilApp.swift */; };
-		86E711172A75D10FEEE227BA /* AuthViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C6672E63E894143A64484 /* AuthViews.swift */; };
-		94BCAB443B53506536BC47E4 /* VaultFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0E147616A4DB9369C7D0EB47 /* VaultFFI.xcframework */; };
-		A2169974205E52EF0EA7C6EE /* VaultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9F927442C2EB581AA3FA612 /* VaultStore.swift */; };
-		ABFC4A32F5D2F0B1313E53B5 /* VaultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9F927442C2EB581AA3FA612 /* VaultStore.swift */; };
-		B2FEA48C4C12905CF8BA2511 /* EditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A577AA7F8E98EBD47DB57FEE /* EditView.swift */; };
-		B9891621D3EC39543EA8D951 /* EditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A577AA7F8E98EBD47DB57FEE /* EditView.swift */; };
-		B9ED928EE8A38CD09B610D2F /* VaultFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0E147616A4DB9369C7D0EB47 /* VaultFFI.xcframework */; };
-		BD28D7E181A97DDB2BDD253D /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = DC34419233588A934EE1EB17 /* Localizable.strings */; };
-		C7B1699805DC7867DBEEE5A5 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 803323C6CD04FF20B63A6459 /* Theme.swift */; };
-		C7FE3D50CA3589B0DCA00D54 /* AuthViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB6C6672E63E894143A64484 /* AuthViews.swift */; };
-		CD3A2D0CDE3B2C69BD464C6E /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = B39E2925D555FA0F1FA7B3A5 /* Keychain.swift */; };
-		CDE5A132B5785C0CC4323A1A /* AutoFillPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3573BED0D72A07AD8EF07511 /* AutoFillPicker.swift */; };
-		CF1D3B18478BDD776D264F3E /* VaultViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108F66A5068A2C46F14427B8 /* VaultViews.swift */; };
-		EF2402118D443F1714D649A0 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = DC34419233588A934EE1EB17 /* Localizable.strings */; };
-		F58B5D3840E668E3B680C26C /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = B39E2925D555FA0F1FA7B3A5 /* Keychain.swift */; };
-		FA6BEE4D2DC6A0016858D2FC /* KeepveilAutoFill.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 927540D9BD47E42A86269CF8 /* KeepveilAutoFill.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		011D436CABD48984A2A807D2 /* KeepveilApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1B0B7F15E052E6E517BB4C /* KeepveilApp.swift */; };
+		06A7B90E07B05F2ECF19AB8E /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA1015B5B283609440EDCC49 /* Localizable.strings */; };
+		0AF3C83206493522B03D2DFB /* KeepveilTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B570669D679EE81604913E99 /* KeepveilTests.swift */; };
+		13F98C41EB5B1757C0FE39B6 /* KeepveilUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D802877028B8832E61CEDF54 /* KeepveilUITests.swift */; };
+		2AEF9794AAF1B617FC255715 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = B29E92BFC0E2442BF5AF20A0 /* Keychain.swift */; };
+		307C487AACA530D8C78622D2 /* VaultFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 33921B1A0E0992D248C13DA9 /* VaultFFI.xcframework */; };
+		35EC4CAA3DDFEC495688EB89 /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 173B05021D8BEEA8BD831D82 /* Clipboard.swift */; };
+		3642F9B218A1EB437D275CCD /* Prefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1104610CA88397C08728E6A3 /* Prefs.swift */; };
+		3CA0977D6EAE8F11DCBB4FAA /* VaultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E55F9A12904059F560890B7A /* VaultStore.swift */; };
+		3CBFF078CA4CECF5A927CDFE /* AuthViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4312A12A6B771D1E96FDBAF /* AuthViews.swift */; };
+		4239B55F19092D64FD759F39 /* EditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F04FEAFB33B84D46971C69C4 /* EditView.swift */; };
+		51E5DD1759C920A01F212A04 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93C45AA76BCEA8F505B63D9A /* Theme.swift */; };
+		688A97E9D93DAD51E66BBA49 /* KeepveilAutoFill.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D676A848B7899E8AADFF7087 /* KeepveilAutoFill.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7B90C6569595024145A5E38E /* Prefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1104610CA88397C08728E6A3 /* Prefs.swift */; };
+		839ECD5CF2BDE895C0936837 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2E3AC237A7C7F5C77D9AB79E /* PrivacyInfo.xcprivacy */; };
+		88B961B13F0804BA4098C6DD /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 173B05021D8BEEA8BD831D82 /* Clipboard.swift */; };
+		99C2C0B5E3D5097DD5BFBEF4 /* EditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F04FEAFB33B84D46971C69C4 /* EditView.swift */; };
+		A3A29F1F2E60DD11E6C82657 /* VaultViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62B50C5D098623F6B897F10C /* VaultViews.swift */; };
+		A5AEFBBFB28C2E4AB0515840 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA1015B5B283609440EDCC49 /* Localizable.strings */; };
+		A9F1EC3D73517596131D0EAF /* AuthViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4312A12A6B771D1E96FDBAF /* AuthViews.swift */; };
+		BA3FDC6CCC9CCEE1CDD714E9 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2E3AC237A7C7F5C77D9AB79E /* PrivacyInfo.xcprivacy */; };
+		C7EE31D9CEEB343B4A48FE84 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0A90844D00D93F012949CB8C /* Assets.xcassets */; };
+		C83A7ED1A1DFF65DF92CB0FF /* VaultFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 33921B1A0E0992D248C13DA9 /* VaultFFI.xcframework */; };
+		CC3D5F5802253D8B62E65214 /* AutoFillPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB4D538FB530D9CDB12617F7 /* AutoFillPicker.swift */; };
+		D3C6BB100A55E9488CCA7F53 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = B29E92BFC0E2442BF5AF20A0 /* Keychain.swift */; };
+		D4320302113FED071B959900 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93C45AA76BCEA8F505B63D9A /* Theme.swift */; };
+		E2EFEDEE68DC4577FEF737FB /* CredentialProviderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62278BEF52D7161C6009A39F /* CredentialProviderViewController.swift */; };
+		E622D4656CB2A4A936D6528E /* vault_ffi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 029CEEA67EE06871A7D8046C /* vault_ffi.swift */; };
+		EB23075D95BBA0CF31852F75 /* VaultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E55F9A12904059F560890B7A /* VaultStore.swift */; };
+		F440793F04B3AD9E30987E67 /* vault_ffi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 029CEEA67EE06871A7D8046C /* vault_ffi.swift */; };
+		F635E8CF31439578E9F8D499 /* VaultViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62B50C5D098623F6B897F10C /* VaultViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		540ED2FB18A22FCF420CE3A9 /* PBXContainerItemProxy */ = {
+		9D95A707846C913BDDB12525 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = FD325F341E1AA4FDB6166F47 /* Project object */;
+			containerPortal = B2999A645228451E679CC010 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 2C699C315D8645D30967FDF7;
+			remoteGlobalIDString = C674CFFCCFA70705EACCB636;
 			remoteInfo = KeepveilAutoFill;
+		};
+		CB2BF62164FDAF3395AC1DE1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B2999A645228451E679CC010 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6BAD491F9FB2389636252176;
+			remoteInfo = Keepveil;
+		};
+		F2DD44CC75B5B11AC7B0821D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B2999A645228451E679CC010 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6BAD491F9FB2389636252176;
+			remoteInfo = Keepveil;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		7FA79F56A28D6155969E677C /* Embed Foundation Extensions */ = {
+		67237DA12C67A09432A399EB /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				FA6BEE4D2DC6A0016858D2FC /* KeepveilAutoFill.appex in Embed Foundation Extensions */,
+				688A97E9D93DAD51E66BBA49 /* KeepveilAutoFill.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -61,159 +79,185 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		04D97812FD90AFB10F247872 /* Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clipboard.swift; sourceTree = "<group>"; };
-		0E147616A4DB9369C7D0EB47 /* VaultFFI.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = VaultFFI.xcframework; path = Frameworks/VaultFFI.xcframework; sourceTree = "<group>"; };
-		108F66A5068A2C46F14427B8 /* VaultViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultViews.swift; sourceTree = "<group>"; };
-		21FBD05F59C050D2433CE1AD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		3573BED0D72A07AD8EF07511 /* AutoFillPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoFillPicker.swift; sourceTree = "<group>"; };
-		36109BBA03FF7477606C7432 /* Keepveil.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Keepveil.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		36491C7F8C67BE90C79B01C0 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
-		59D2DE3A07A72E22F7F25493 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
-		E10510CA1000000000000001 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
-		E10510CA1000000000000002 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
-		E10510CA1000000000000003 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
-		E10510CA1000000000000004 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
-		E10510CA1000000000000005 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
-		E10510CA1000000000000006 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
-		751844C82BD74550FD3CB2C0 /* vault_ffi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = vault_ffi.swift; sourceTree = "<group>"; };
-		803323C6CD04FF20B63A6459 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		9012417F07B77F870DC46E2C /* KeepveilApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepveilApp.swift; sourceTree = "<group>"; };
-		927540D9BD47E42A86269CF8 /* KeepveilAutoFill.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KeepveilAutoFill.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		A577AA7F8E98EBD47DB57FEE /* EditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditView.swift; sourceTree = "<group>"; };
-		B39E2925D555FA0F1FA7B3A5 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
-		B9F927442C2EB581AA3FA612 /* VaultStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultStore.swift; sourceTree = "<group>"; };
-		C61BFA794DC35861A65AB46C /* CredentialProviderViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialProviderViewController.swift; sourceTree = "<group>"; };
-		E53B770D0ADAB5EB6A23343B /* Prefs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Prefs.swift; sourceTree = "<group>"; };
-		FB6C6672E63E894143A64484 /* AuthViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthViews.swift; sourceTree = "<group>"; };
+		029CEEA67EE06871A7D8046C /* vault_ffi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = vault_ffi.swift; sourceTree = "<group>"; };
+		0A1B0B7F15E052E6E517BB4C /* KeepveilApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepveilApp.swift; sourceTree = "<group>"; };
+		0A90844D00D93F012949CB8C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		1104610CA88397C08728E6A3 /* Prefs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Prefs.swift; sourceTree = "<group>"; };
+		173B05021D8BEEA8BD831D82 /* Clipboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clipboard.swift; sourceTree = "<group>"; };
+		2E3AC237A7C7F5C77D9AB79E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		33921B1A0E0992D248C13DA9 /* VaultFFI.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = VaultFFI.xcframework; path = Frameworks/VaultFFI.xcframework; sourceTree = "<group>"; };
+		36ABA896613016A9AE720B96 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		4717258F202486386E998585 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
+		5CA44FA7A06093260A97CE6F /* KeepveilUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KeepveilUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		62278BEF52D7161C6009A39F /* CredentialProviderViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialProviderViewController.swift; sourceTree = "<group>"; };
+		62B50C5D098623F6B897F10C /* VaultViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultViews.swift; sourceTree = "<group>"; };
+		7301406DCB0E11246AB13F1D /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		86A09970BB887314AA1CDBD7 /* KeepveilTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KeepveilTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		93C45AA76BCEA8F505B63D9A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A152BA66D8D5B845B697E3D6 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		B29E92BFC0E2442BF5AF20A0 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		B570669D679EE81604913E99 /* KeepveilTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepveilTests.swift; sourceTree = "<group>"; };
+		BBE9E579E163519054A15219 /* Keepveil.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Keepveil.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BE9441E5A9A34A05DA04AED2 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		D3DC88C91B71B614970DD11E /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		D676A848B7899E8AADFF7087 /* KeepveilAutoFill.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KeepveilAutoFill.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D802877028B8832E61CEDF54 /* KeepveilUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeepveilUITests.swift; sourceTree = "<group>"; };
+		E0108364624C0511817DA9EE /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
+		E4312A12A6B771D1E96FDBAF /* AuthViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthViews.swift; sourceTree = "<group>"; };
+		E55F9A12904059F560890B7A /* VaultStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultStore.swift; sourceTree = "<group>"; };
+		E60B9B130800D9084C27607B /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
+		F04FEAFB33B84D46971C69C4 /* EditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditView.swift; sourceTree = "<group>"; };
+		FB4D538FB530D9CDB12617F7 /* AutoFillPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoFillPicker.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		714030CEACEDA37973D5721F /* Frameworks */ = {
+		2D16110E3EE2DD11ACA42AA0 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B9ED928EE8A38CD09B610D2F /* VaultFFI.xcframework in Frameworks */,
+				307C487AACA530D8C78622D2 /* VaultFFI.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7DEF4FCD9725A1E8650CD490 /* Frameworks */ = {
+		C11912C7B66F9518D11EC80D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				94BCAB443B53506536BC47E4 /* VaultFFI.xcframework in Frameworks */,
+				C83A7ED1A1DFF65DF92CB0FF /* VaultFFI.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		31592BCF87E71056C23995D2 /* Products */ = {
+		0760CE8160059893A319B3FF /* Generated */ = {
 			isa = PBXGroup;
 			children = (
-				36109BBA03FF7477606C7432 /* Keepveil.app */,
-				927540D9BD47E42A86269CF8 /* KeepveilAutoFill.appex */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		340BE15096B9ED34F9869151 /* Keepveil */ = {
-			isa = PBXGroup;
-			children = (
-				21FBD05F59C050D2433CE1AD /* Assets.xcassets */,
-				B9FB15D250AC4A54EEED64F5 /* Sources */,
-			);
-			path = Keepveil;
-			sourceTree = "<group>";
-		};
-		3F21AB43027516825AE3E28C /* UI */ = {
-			isa = PBXGroup;
-			children = (
-				FB6C6672E63E894143A64484 /* AuthViews.swift */,
-				A577AA7F8E98EBD47DB57FEE /* EditView.swift */,
-				803323C6CD04FF20B63A6459 /* Theme.swift */,
-				108F66A5068A2C46F14427B8 /* VaultViews.swift */,
-			);
-			path = UI;
-			sourceTree = "<group>";
-		};
-		540EB265D65E93A1B5AE4372 = {
-			isa = PBXGroup;
-			children = (
-				F609DFF4823FF75F934E9D1D /* Generated */,
-				F6A79CC311F82CBE6DD5929D /* Shared */,
-				340BE15096B9ED34F9869151 /* Keepveil */,
-				90FFFDAABC90CF05C67BE35E /* KeepveilAutoFill */,
-				A64FD4A9D2C5EEC2CA70B4E5 /* Frameworks */,
-				31592BCF87E71056C23995D2 /* Products */,
-			);
-			sourceTree = "<group>";
-		};
-		8862C40E5A12B91D486BB50F /* Core */ = {
-			isa = PBXGroup;
-			children = (
-				04D97812FD90AFB10F247872 /* Clipboard.swift */,
-				B39E2925D555FA0F1FA7B3A5 /* Keychain.swift */,
-				E53B770D0ADAB5EB6A23343B /* Prefs.swift */,
-				B9F927442C2EB581AA3FA612 /* VaultStore.swift */,
-			);
-			path = Core;
-			sourceTree = "<group>";
-		};
-		88F27F4F1F86B1227DB4082E /* Sources */ = {
-			isa = PBXGroup;
-			children = (
-				3573BED0D72A07AD8EF07511 /* AutoFillPicker.swift */,
-				C61BFA794DC35861A65AB46C /* CredentialProviderViewController.swift */,
-			);
-			path = Sources;
-			sourceTree = "<group>";
-		};
-		90FFFDAABC90CF05C67BE35E /* KeepveilAutoFill */ = {
-			isa = PBXGroup;
-			children = (
-				88F27F4F1F86B1227DB4082E /* Sources */,
-			);
-			path = KeepveilAutoFill;
-			sourceTree = "<group>";
-		};
-		A64FD4A9D2C5EEC2CA70B4E5 /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				0E147616A4DB9369C7D0EB47 /* VaultFFI.xcframework */,
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		B9FB15D250AC4A54EEED64F5 /* Sources */ = {
-			isa = PBXGroup;
-			children = (
-				9012417F07B77F870DC46E2C /* KeepveilApp.swift */,
-			);
-			path = Sources;
-			sourceTree = "<group>";
-		};
-		DEBD9699FAC549B45ECAA4F0 /* Resources */ = {
-			isa = PBXGroup;
-			children = (
-				DC34419233588A934EE1EB17 /* Localizable.strings */,
-			);
-			path = Resources;
-			sourceTree = "<group>";
-		};
-		F609DFF4823FF75F934E9D1D /* Generated */ = {
-			isa = PBXGroup;
-			children = (
-				751844C82BD74550FD3CB2C0 /* vault_ffi.swift */,
+				029CEEA67EE06871A7D8046C /* vault_ffi.swift */,
 			);
 			path = Generated;
 			sourceTree = "<group>";
 		};
-		F6A79CC311F82CBE6DD5929D /* Shared */ = {
+		393096DEAF7CA5C29020053D /* KeepveilTests */ = {
 			isa = PBXGroup;
 			children = (
-				8862C40E5A12B91D486BB50F /* Core */,
-				DEBD9699FAC549B45ECAA4F0 /* Resources */,
-				3F21AB43027516825AE3E28C /* UI */,
+				B570669D679EE81604913E99 /* KeepveilTests.swift */,
+			);
+			path = KeepveilTests;
+			sourceTree = "<group>";
+		};
+		763D76DA9985DCBC45B4B34D /* KeepveilAutoFill */ = {
+			isa = PBXGroup;
+			children = (
+				BE3FE2D46B325F77AC262259 /* Sources */,
+			);
+			path = KeepveilAutoFill;
+			sourceTree = "<group>";
+		};
+		ACA1A77F85D478A8D0D5BADB /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				33921B1A0E0992D248C13DA9 /* VaultFFI.xcframework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		B6D85FDEA929A93A17A3F4D6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BBE9E579E163519054A15219 /* Keepveil.app */,
+				D676A848B7899E8AADFF7087 /* KeepveilAutoFill.appex */,
+				86A09970BB887314AA1CDBD7 /* KeepveilTests.xctest */,
+				5CA44FA7A06093260A97CE6F /* KeepveilUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		BE3FE2D46B325F77AC262259 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				FB4D538FB530D9CDB12617F7 /* AutoFillPicker.swift */,
+				62278BEF52D7161C6009A39F /* CredentialProviderViewController.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		CE5147D496A8A69001839C75 /* Keepveil */ = {
+			isa = PBXGroup;
+			children = (
+				0A90844D00D93F012949CB8C /* Assets.xcassets */,
+				D9003327DA61113927ECFEC0 /* Sources */,
+			);
+			path = Keepveil;
+			sourceTree = "<group>";
+		};
+		D1B138B8214EF3DADEC56242 = {
+			isa = PBXGroup;
+			children = (
+				0760CE8160059893A319B3FF /* Generated */,
+				CE5147D496A8A69001839C75 /* Keepveil */,
+				763D76DA9985DCBC45B4B34D /* KeepveilAutoFill */,
+				393096DEAF7CA5C29020053D /* KeepveilTests */,
+				DD9B3825602499BDDA4913F5 /* KeepveilUITests */,
+				E873AEDDA5885215C8893D01 /* Shared */,
+				ACA1A77F85D478A8D0D5BADB /* Frameworks */,
+				B6D85FDEA929A93A17A3F4D6 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D9003327DA61113927ECFEC0 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				0A1B0B7F15E052E6E517BB4C /* KeepveilApp.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		DBF5F2E9BAE9404BC31D6A8A /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				E4312A12A6B771D1E96FDBAF /* AuthViews.swift */,
+				F04FEAFB33B84D46971C69C4 /* EditView.swift */,
+				93C45AA76BCEA8F505B63D9A /* Theme.swift */,
+				62B50C5D098623F6B897F10C /* VaultViews.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		DD9B3825602499BDDA4913F5 /* KeepveilUITests */ = {
+			isa = PBXGroup;
+			children = (
+				D802877028B8832E61CEDF54 /* KeepveilUITests.swift */,
+			);
+			path = KeepveilUITests;
+			sourceTree = "<group>";
+		};
+		E16715EB48616CBE88C8D341 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				2E3AC237A7C7F5C77D9AB79E /* PrivacyInfo.xcprivacy */,
+				AA1015B5B283609440EDCC49 /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		E302A6A67277C63D242F58F8 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				173B05021D8BEEA8BD831D82 /* Clipboard.swift */,
+				B29E92BFC0E2442BF5AF20A0 /* Keychain.swift */,
+				1104610CA88397C08728E6A3 /* Prefs.swift */,
+				E55F9A12904059F560890B7A /* VaultStore.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		E873AEDDA5885215C8893D01 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				E302A6A67277C63D242F58F8 /* Core */,
+				E16715EB48616CBE88C8D341 /* Resources */,
+				DBF5F2E9BAE9404BC31D6A8A /* UI */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -221,34 +265,52 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		04D613969358692B2F2839BB /* Keepveil */ = {
+		6BAD491F9FB2389636252176 /* Keepveil */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 4E2B7637B3DB11D5B2B730D4 /* Build configuration list for PBXNativeTarget "Keepveil" */;
+			buildConfigurationList = 248E2DF132563653B316C4BF /* Build configuration list for PBXNativeTarget "Keepveil" */;
 			buildPhases = (
-				5E835EF35EE4A0A37257C22C /* Sources */,
-				BC33A78217CE91A5A05275F3 /* Resources */,
-				7DEF4FCD9725A1E8650CD490 /* Frameworks */,
-				7FA79F56A28D6155969E677C /* Embed Foundation Extensions */,
+				ECB12B524C3EC540987A410E /* Sources */,
+				775E851C38524CF718824578 /* Resources */,
+				C11912C7B66F9518D11EC80D /* Frameworks */,
+				67237DA12C67A09432A399EB /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				7DD193D266F79C528798CD82 /* PBXTargetDependency */,
+				E25909308FC2B63728FCD0C6 /* PBXTargetDependency */,
 			);
 			name = Keepveil;
 			packageProductDependencies = (
 			);
 			productName = Keepveil;
-			productReference = 36109BBA03FF7477606C7432 /* Keepveil.app */;
+			productReference = BBE9E579E163519054A15219 /* Keepveil.app */;
 			productType = "com.apple.product-type.application";
 		};
-		2C699C315D8645D30967FDF7 /* KeepveilAutoFill */ = {
+		A547EDB8161811982F9243E9 /* KeepveilTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = BE30C344E233427692A8755A /* Build configuration list for PBXNativeTarget "KeepveilAutoFill" */;
+			buildConfigurationList = 9BA07414F03806C27C28CF5C /* Build configuration list for PBXNativeTarget "KeepveilTests" */;
 			buildPhases = (
-				B47A3CC375640FD181F9CB06 /* Sources */,
-				FBC50BD544E2C3CD6AAB8AC7 /* Resources */,
-				714030CEACEDA37973D5721F /* Frameworks */,
+				25244EC0ED5A841F201B7AC4 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B36DCC0E550A5C68D436D54B /* PBXTargetDependency */,
+			);
+			name = KeepveilTests;
+			packageProductDependencies = (
+			);
+			productName = KeepveilTests;
+			productReference = 86A09970BB887314AA1CDBD7 /* KeepveilTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		C674CFFCCFA70705EACCB636 /* KeepveilAutoFill */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0676557A616AA1A1E1982B5A /* Build configuration list for PBXNativeTarget "KeepveilAutoFill" */;
+			buildPhases = (
+				1764C654709B5FC133C37C92 /* Sources */,
+				6D69F7279437EDED14A76700 /* Resources */,
+				2D16110E3EE2DD11ACA42AA0 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -258,133 +320,190 @@
 			packageProductDependencies = (
 			);
 			productName = KeepveilAutoFill;
-			productReference = 927540D9BD47E42A86269CF8 /* KeepveilAutoFill.appex */;
+			productReference = D676A848B7899E8AADFF7087 /* KeepveilAutoFill.appex */;
 			productType = "com.apple.product-type.app-extension";
+		};
+		DE4A216DDA27E7DAB9645419 /* KeepveilUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5777A5BF3C3522371AED47E9 /* Build configuration list for PBXNativeTarget "KeepveilUITests" */;
+			buildPhases = (
+				D4D5DD79F82F974A9142B711 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4DBD0895658389D8C29D8B15 /* PBXTargetDependency */,
+			);
+			name = KeepveilUITests;
+			packageProductDependencies = (
+			);
+			productName = KeepveilUITests;
+			productReference = 5CA44FA7A06093260A97CE6F /* KeepveilUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		FD325F341E1AA4FDB6166F47 /* Project object */ = {
+		B2999A645228451E679CC010 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					04D613969358692B2F2839BB = {
-						DevelopmentTeam = "";
+					6BAD491F9FB2389636252176 = {
+						DevelopmentTeam = PH8B54SSXZ;
 						ProvisioningStyle = Automatic;
 					};
-					2C699C315D8645D30967FDF7 = {
-						DevelopmentTeam = "";
+					A547EDB8161811982F9243E9 = {
+						DevelopmentTeam = PH8B54SSXZ;
 						ProvisioningStyle = Automatic;
+					};
+					C674CFFCCFA70705EACCB636 = {
+						DevelopmentTeam = PH8B54SSXZ;
+						ProvisioningStyle = Automatic;
+					};
+					DE4A216DDA27E7DAB9645419 = {
+						DevelopmentTeam = PH8B54SSXZ;
+						ProvisioningStyle = Automatic;
+						TestTargetID = 6BAD491F9FB2389636252176;
 					};
 				};
 			};
-			buildConfigurationList = D3032B8699C70F300C2FACE7 /* Build configuration list for PBXProject "Keepveil" */;
+			buildConfigurationList = 52B65000C3BFDA5F9C0EEA3F /* Build configuration list for PBXProject "Keepveil" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
-				en,
-				"zh-Hans",
-				"zh-Hant",
-				ja,
-				ko,
 				de,
+				en,
 				es,
 				fr,
+				ja,
+				ko,
+				"zh-Hans",
+				"zh-Hant",
 			);
-			mainGroup = 540EB265D65E93A1B5AE4372;
+			mainGroup = D1B138B8214EF3DADEC56242;
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 31592BCF87E71056C23995D2 /* Products */;
+			productRefGroup = B6D85FDEA929A93A17A3F4D6 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				04D613969358692B2F2839BB /* Keepveil */,
-				2C699C315D8645D30967FDF7 /* KeepveilAutoFill */,
+				6BAD491F9FB2389636252176 /* Keepveil */,
+				C674CFFCCFA70705EACCB636 /* KeepveilAutoFill */,
+				A547EDB8161811982F9243E9 /* KeepveilTests */,
+				DE4A216DDA27E7DAB9645419 /* KeepveilUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		BC33A78217CE91A5A05275F3 /* Resources */ = {
+		6D69F7279437EDED14A76700 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				80102DD6039517FF95400226 /* Assets.xcassets in Resources */,
-				EF2402118D443F1714D649A0 /* Localizable.strings in Resources */,
+				06A7B90E07B05F2ECF19AB8E /* Localizable.strings in Resources */,
+				BA3FDC6CCC9CCEE1CDD714E9 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		FBC50BD544E2C3CD6AAB8AC7 /* Resources */ = {
+		775E851C38524CF718824578 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BD28D7E181A97DDB2BDD253D /* Localizable.strings in Resources */,
+				C7EE31D9CEEB343B4A48FE84 /* Assets.xcassets in Resources */,
+				A5AEFBBFB28C2E4AB0515840 /* Localizable.strings in Resources */,
+				839ECD5CF2BDE895C0936837 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		5E835EF35EE4A0A37257C22C /* Sources */ = {
+		1764C654709B5FC133C37C92 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C7FE3D50CA3589B0DCA00D54 /* AuthViews.swift in Sources */,
-				5708FC87CA10182B0CE85AFC /* Clipboard.swift in Sources */,
-				B2FEA48C4C12905CF8BA2511 /* EditView.swift in Sources */,
-				CD3A2D0CDE3B2C69BD464C6E /* Keychain.swift in Sources */,
-				438FFBD722C48695329AC6DE /* Prefs.swift in Sources */,
-				C7B1699805DC7867DBEEE5A5 /* Theme.swift in Sources */,
-				A2169974205E52EF0EA7C6EE /* VaultStore.swift in Sources */,
-				CF1D3B18478BDD776D264F3E /* VaultViews.swift in Sources */,
-				81F834342586F7A3DE7DDF2D /* KeepveilApp.swift in Sources */,
-				1F1621F1DAF773AA966DE550 /* vault_ffi.swift in Sources */,
+				A9F1EC3D73517596131D0EAF /* AuthViews.swift in Sources */,
+				CC3D5F5802253D8B62E65214 /* AutoFillPicker.swift in Sources */,
+				35EC4CAA3DDFEC495688EB89 /* Clipboard.swift in Sources */,
+				E2EFEDEE68DC4577FEF737FB /* CredentialProviderViewController.swift in Sources */,
+				4239B55F19092D64FD759F39 /* EditView.swift in Sources */,
+				2AEF9794AAF1B617FC255715 /* Keychain.swift in Sources */,
+				7B90C6569595024145A5E38E /* Prefs.swift in Sources */,
+				51E5DD1759C920A01F212A04 /* Theme.swift in Sources */,
+				3CA0977D6EAE8F11DCBB4FAA /* VaultStore.swift in Sources */,
+				A3A29F1F2E60DD11E6C82657 /* VaultViews.swift in Sources */,
+				E622D4656CB2A4A936D6528E /* vault_ffi.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B47A3CC375640FD181F9CB06 /* Sources */ = {
+		25244EC0ED5A841F201B7AC4 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				86E711172A75D10FEEE227BA /* AuthViews.swift in Sources */,
-				CDE5A132B5785C0CC4323A1A /* AutoFillPicker.swift in Sources */,
-				6D9CF394503879A31EF81C12 /* Clipboard.swift in Sources */,
-				4D4799CB7B5EE035E983BA09 /* CredentialProviderViewController.swift in Sources */,
-				B9891621D3EC39543EA8D951 /* EditView.swift in Sources */,
-				F58B5D3840E668E3B680C26C /* Keychain.swift in Sources */,
-				7008512F1F25C8D7B190DE61 /* Prefs.swift in Sources */,
-				643850C6FE0F0172F3A7A366 /* Theme.swift in Sources */,
-				ABFC4A32F5D2F0B1313E53B5 /* VaultStore.swift in Sources */,
-				09DEA1CD8657E1F92627A1A3 /* VaultViews.swift in Sources */,
-				65772B10391C673B7B1C9F3D /* vault_ffi.swift in Sources */,
+				0AF3C83206493522B03D2DFB /* KeepveilTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D4D5DD79F82F974A9142B711 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				13F98C41EB5B1757C0FE39B6 /* KeepveilUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ECB12B524C3EC540987A410E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3CBFF078CA4CECF5A927CDFE /* AuthViews.swift in Sources */,
+				88B961B13F0804BA4098C6DD /* Clipboard.swift in Sources */,
+				99C2C0B5E3D5097DD5BFBEF4 /* EditView.swift in Sources */,
+				011D436CABD48984A2A807D2 /* KeepveilApp.swift in Sources */,
+				D3C6BB100A55E9488CCA7F53 /* Keychain.swift in Sources */,
+				3642F9B218A1EB437D275CCD /* Prefs.swift in Sources */,
+				D4320302113FED071B959900 /* Theme.swift in Sources */,
+				EB23075D95BBA0CF31852F75 /* VaultStore.swift in Sources */,
+				F635E8CF31439578E9F8D499 /* VaultViews.swift in Sources */,
+				F440793F04B3AD9E30987E67 /* vault_ffi.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		7DD193D266F79C528798CD82 /* PBXTargetDependency */ = {
+		4DBD0895658389D8C29D8B15 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 2C699C315D8645D30967FDF7 /* KeepveilAutoFill */;
-			targetProxy = 540ED2FB18A22FCF420CE3A9 /* PBXContainerItemProxy */;
+			target = 6BAD491F9FB2389636252176 /* Keepveil */;
+			targetProxy = CB2BF62164FDAF3395AC1DE1 /* PBXContainerItemProxy */;
+		};
+		B36DCC0E550A5C68D436D54B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6BAD491F9FB2389636252176 /* Keepveil */;
+			targetProxy = F2DD44CC75B5B11AC7B0821D /* PBXContainerItemProxy */;
+		};
+		E25909308FC2B63728FCD0C6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C674CFFCCFA70705EACCB636 /* KeepveilAutoFill */;
+			targetProxy = 9D95A707846C913BDDB12525 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
-		DC34419233588A934EE1EB17 /* Localizable.strings */ = {
+		AA1015B5B283609440EDCC49 /* Localizable.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
-				36491C7F8C67BE90C79B01C0 /* en */,
-				59D2DE3A07A72E22F7F25493 /* zh-Hans */,
-				E10510CA1000000000000001 /* zh-Hant */,
-				E10510CA1000000000000002 /* ja */,
-				E10510CA1000000000000003 /* ko */,
-				E10510CA1000000000000004 /* de */,
-				E10510CA1000000000000005 /* es */,
-				E10510CA1000000000000006 /* fr */,
+				E0108364624C0511817DA9EE /* de */,
+				A152BA66D8D5B845B697E3D6 /* en */,
+				7301406DCB0E11246AB13F1D /* es */,
+				BE9441E5A9A34A05DA04AED2 /* fr */,
+				E60B9B130800D9084C27607B /* ja */,
+				4717258F202486386E998585 /* ko */,
+				36ABA896613016A9AE720B96 /* zh-Hans */,
+				D3DC88C91B71B614970DD11E /* zh-Hant */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";
@@ -392,52 +511,41 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
-		99D9B19999DFA0BBFD7FCFC8 /* Debug */ = {
+		07D0F36782905E0147A6BDC3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = KeepveilAutoFill/KeepveilAutoFill.entitlements;
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(inherited)",
-					"\"Frameworks\"",
-				);
-				INFOPLIST_FILE = KeepveilAutoFill/Info.plist;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
+					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.keepveil.ios.autofill;
-				PRODUCT_NAME = KeepveilAutoFill;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		B1038E8C46469C01890AD96E /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Keepveil/Keepveil.entitlements;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(inherited)",
-					"\"Frameworks\"",
-				);
-				INFOPLIST_FILE = Keepveil/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.keepveil.ios;
-				PRODUCT_NAME = Keepveil;
+				PRODUCT_BUNDLE_IDENTIFIER = com.paxboon.keepveil.uitests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Keepveil;
 			};
 			name = Release;
 		};
-		C0AB539149A23444E29DEDB4 /* Debug */ = {
+		1F9CEED55926918CFB9F4FCF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.paxboon.keepveil.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Keepveil;
+			};
+			name = Debug;
+		};
+		3605729991EA05558D5CCCAF /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -472,9 +580,9 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = PH8B54SSXZ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -493,7 +601,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.1.4;
+				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -508,29 +616,7 @@
 			};
 			name = Debug;
 		};
-		C6FED15C683BF20DDD905AAE /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = KeepveilAutoFill/KeepveilAutoFill.entitlements;
-				FRAMEWORK_SEARCH_PATHS = (
-					"$(inherited)",
-					"\"Frameworks\"",
-				);
-				INFOPLIST_FILE = KeepveilAutoFill/Info.plist;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.keepveil.ios.autofill;
-				PRODUCT_NAME = KeepveilAutoFill;
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
-		E0460F3776440B7A02FDF4BD /* Debug */ = {
+		41CB5F2B275168F9488538D2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -546,14 +632,31 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.keepveil.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.paxboon.keepveil;
 				PRODUCT_NAME = Keepveil;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		E5A6ED6B993AD885B0C200C8 /* Release */ = {
+		891983AC88B207CBA153883A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.paxboon.keepveil.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Keepveil.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Keepveil";
+			};
+			name = Debug;
+		};
+		99ABAED92DAC9F237C3C0CB0 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -588,9 +691,9 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = PH8B54SSXZ;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -603,7 +706,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.1.4;
+				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -617,37 +720,139 @@
 			};
 			name = Release;
 		};
+		99DC96B6024922B25E34CCD2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.paxboon.keepveil.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Keepveil.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Keepveil";
+			};
+			name = Release;
+		};
+		BEFAA5BAE0A223E870DAEEFA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KeepveilAutoFill/KeepveilAutoFill.entitlements;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Frameworks\"",
+				);
+				INFOPLIST_FILE = KeepveilAutoFill/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.paxboon.keepveil.autofill;
+				PRODUCT_NAME = KeepveilAutoFill;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		E0AF18AB831D93733739B250 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Keepveil/Keepveil.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Frameworks\"",
+				);
+				INFOPLIST_FILE = Keepveil/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.paxboon.keepveil;
+				PRODUCT_NAME = Keepveil;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		FAE06871BB4A802A7953B9F3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KeepveilAutoFill/KeepveilAutoFill.entitlements;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"Frameworks\"",
+				);
+				INFOPLIST_FILE = KeepveilAutoFill/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.paxboon.keepveil.autofill;
+				PRODUCT_NAME = KeepveilAutoFill;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		4E2B7637B3DB11D5B2B730D4 /* Build configuration list for PBXNativeTarget "Keepveil" */ = {
+		0676557A616AA1A1E1982B5A /* Build configuration list for PBXNativeTarget "KeepveilAutoFill" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				E0460F3776440B7A02FDF4BD /* Debug */,
-				B1038E8C46469C01890AD96E /* Release */,
+				FAE06871BB4A802A7953B9F3 /* Debug */,
+				BEFAA5BAE0A223E870DAEEFA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		BE30C344E233427692A8755A /* Build configuration list for PBXNativeTarget "KeepveilAutoFill" */ = {
+		248E2DF132563653B316C4BF /* Build configuration list for PBXNativeTarget "Keepveil" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				99D9B19999DFA0BBFD7FCFC8 /* Debug */,
-				C6FED15C683BF20DDD905AAE /* Release */,
+				41CB5F2B275168F9488538D2 /* Debug */,
+				E0AF18AB831D93733739B250 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
-		D3032B8699C70F300C2FACE7 /* Build configuration list for PBXProject "Keepveil" */ = {
+		52B65000C3BFDA5F9C0EEA3F /* Build configuration list for PBXProject "Keepveil" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C0AB539149A23444E29DEDB4 /* Debug */,
-				E5A6ED6B993AD885B0C200C8 /* Release */,
+				3605729991EA05558D5CCCAF /* Debug */,
+				99ABAED92DAC9F237C3C0CB0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5777A5BF3C3522371AED47E9 /* Build configuration list for PBXNativeTarget "KeepveilUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1F9CEED55926918CFB9F4FCF /* Debug */,
+				07D0F36782905E0147A6BDC3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9BA07414F03806C27C28CF5C /* Build configuration list for PBXNativeTarget "KeepveilTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				891983AC88B207CBA153883A /* Debug */,
+				99DC96B6024922B25E34CCD2 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = FD325F341E1AA4FDB6166F47 /* Project object */;
+	rootObject = B2999A645228451E679CC010 /* Project object */;
 }

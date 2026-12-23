@@ -8,20 +8,28 @@ enum VaultSource: Equatable {
     /// A .kdbx chosen in the Files app (iCloud Drive, another provider, or on this device),
     /// kept as a security-scoped bookmark.
     case file(bookmark: Data, name: String)
+    /// A .kdbx created locally on this device (stored in the app group cache).
+    case local(name: String)
 
     /// File name shown on the unlock screen.
     var displayName: String {
         switch self {
         case let .webdav(_, _, remotePath): return remotePath.split(separator: "/").last.map(String.init) ?? remotePath
         case let .file(_, name): return name
+        case let .local(name): return name
         }
+    }
+
+    var isLocal: Bool {
+        if case .local = self { return true }
+        return false
     }
 }
 
 /// What the app remembers about the vault, shared with the AutoFill extension through the app
 /// group. Secrets go to the keychain (`Keychain`), never to user defaults.
 final class Prefs {
-    static let appGroup = "group.com.keepveil.ios"
+    static let appGroup = "group.com.paxboon.keepveil"
 
     /// Container shared with the AutoFill extension; nil when the app-group entitlement is
     /// missing (unsigned development builds), in which case each process keeps its own copy.
@@ -50,6 +58,8 @@ final class Prefs {
             case "file":
                 guard let bookmark = d.data(forKey: "file_bookmark") else { return nil }
                 return .file(bookmark: bookmark, name: d.string(forKey: "file_name") ?? "Keepveil.kdbx")
+            case "local":
+                return .local(name: d.string(forKey: "file_name") ?? "Keepveil.kdbx")
             default:
                 return nil
             }
@@ -65,6 +75,9 @@ final class Prefs {
             case let .file(bookmark, name):
                 d.set("file", forKey: "source_kind")
                 d.set(bookmark, forKey: "file_bookmark")
+                d.set(name, forKey: "file_name")
+            case let .local(name):
+                d.set("local", forKey: "source_kind")
                 d.set(name, forKey: "file_name")
             case nil:
                 break
@@ -108,7 +121,7 @@ final class Prefs {
         set { d.set(newValue, forKey: "biometric") }
     }
 
-    /// Lock after this many minutes in the background; 0 = never.
+    /// Lock after this many minutes in the background; 0 = immediately, -1 = never.
     var autoLockMinutes: Int {
         get { d.object(forKey: "auto_lock_minutes") as? Int ?? 5 }
         set { d.set(newValue, forKey: "auto_lock_minutes") }

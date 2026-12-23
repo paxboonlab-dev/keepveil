@@ -15,7 +15,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "04D613969358692B2F2839BB"
+               BlueprintIdentifier = "6BAD491F9FB2389636252176"
                BuildableName = "Keepveil.app"
                BlueprintName = "Keepveil"
                ReferencedContainer = "container:Keepveil.xcodeproj">
@@ -32,13 +32,35 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "04D613969358692B2F2839BB"
+            BlueprintIdentifier = "6BAD491F9FB2389636252176"
             BuildableName = "Keepveil.app"
             BlueprintName = "Keepveil"
             ReferencedContainer = "container:Keepveil.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A547EDB8161811982F9243E9"
+               BuildableName = "KeepveilTests.xctest"
+               BlueprintName = "KeepveilTests"
+               ReferencedContainer = "container:Keepveil.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "DE4A216DDA27E7DAB9645419"
+               BuildableName = "KeepveilUITests.xctest"
+               BlueprintName = "KeepveilUITests"
+               ReferencedContainer = "container:Keepveil.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>
@@ -57,7 +79,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "04D613969358692B2F2839BB"
+            BlueprintIdentifier = "6BAD491F9FB2389636252176"
             BuildableName = "Keepveil.app"
             BlueprintName = "Keepveil"
             ReferencedContainer = "container:Keepveil.xcodeproj">
@@ -76,7 +98,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "04D613969358692B2F2839BB"
+            BlueprintIdentifier = "6BAD491F9FB2389636252176"
             BuildableName = "Keepveil.app"
             BlueprintName = "Keepveil"
             ReferencedContainer = "container:Keepveil.xcodeproj">

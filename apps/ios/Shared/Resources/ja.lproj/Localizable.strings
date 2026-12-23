@@ -109,3 +109,13 @@
 "autofill_choose" = "ログインを選択";
 "autofill_for" = "%@ に入力";
 "autofill_suggested" = "候補";
+
+/* local vault & api */
+"setup_create" = "新しい保管庫を作成";
+"setup_create_body" = "この端末に暗号化された KDBX 保管庫を新規作成します。";
+"vault_name" = "保管庫の名前";
+"confirm_password" = "マスターパスワード（確認）";
+"create" = "作成";
+"err_password_mismatch" = "パスワードが一致しません。";
+"saved_on_device" = "この端末に保存済み";
+"kind_api" = "API 認証情報";

@@ -109,3 +109,13 @@
 "autofill_choose" = "选择登录信息";
 "autofill_for" = "填充到 %@";
 "autofill_suggested" = "推荐";
+
+/* local vault & api */
+"setup_create" = "新建密码库";
+"setup_create_body" = "在此设备上创建一个全新的加密 KDBX 密码库。";
+"vault_name" = "密码库名称";
+"confirm_password" = "确认主密码";
+"create" = "创建";
+"err_password_mismatch" = "两次输入的主密码不一致。";
+"saved_on_device" = "已保存在本机";
+"kind_api" = "API 凭证";

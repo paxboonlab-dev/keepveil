@@ -109,3 +109,13 @@
 "autofill_choose" = "選擇登入項目";
 "autofill_for" = "填寫至 %@";
 "autofill_suggested" = "建議";
+
+/* local vault & api */
+"setup_create" = "建立新密碼庫";
+"setup_create_body" = "在這部裝置上建立全新的加密 KDBX 密碼庫。";
+"vault_name" = "密碼庫名稱";
+"confirm_password" = "確認主密碼";
+"create" = "建立";
+"err_password_mismatch" = "兩次輸入的主密碼不一致。";
+"saved_on_device" = "已儲存在這部裝置";
+"kind_api" = "API 憑證";

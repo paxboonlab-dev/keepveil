@@ -27,5 +27,6 @@ apps/extension/keys/key.pem
 /apps/ios/Generated/
 /apps/ios/Frameworks/
 /apps/ios/XCODEGEN_NEEDED.txt
+xcshareddata/xcodecloud/
 xcuserdata/
 *.xcworkspace/xcshareddata/swiftpm/

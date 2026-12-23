@@ -11,7 +11,7 @@ struct AutoFillPicker: View {
 
     var body: some View {
         NavigationStack {
-            AuthFlow(allowSetup: false) { vault in
+            AuthFlow(allowSetup: false, offerBiometric: wanted == nil) { vault in
                 PickerList(vault: vault, services: services, wanted: wanted, onPick: onPick)
             }
             .toolbar {

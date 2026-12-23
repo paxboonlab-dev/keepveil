@@ -88,6 +88,66 @@ final class VaultStore: ObservableObject {
         opened(vault)
     }
 
+    /// First run creating a brand-new local vault on this device.
+    func createLocalVault(name: String, masterPassword: String) async throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanName = trimmed.isEmpty ? "Keepveil" : trimmed
+        let (vault, bytes) = try await offMain {
+            let v = try createVault(name: cleanName, password: masterPassword)
+            let bytes = try v.serialize()
+            return (v, bytes)
+        }
+        try writeCache(bytes)
+        let fileName = cleanName.hasSuffix(".kdbx") ? cleanName : "\(cleanName).kdbx"
+        prefs.source = .local(name: fileName)
+        prefs.etag = nil
+        prefs.pendingUpload = false
+        vault.markUploaded()
+        opened(vault)
+    }
+
+    #if DEBUG
+    /// Seeds a local demo vault for automated App Store screenshot capture (`--appstore-demo`).
+    func seedAppStoreDemo() {
+        prefs.clear()
+        try? FileManager.default.removeItem(at: cache)
+        let vault: Vault
+        do {
+            vault = try createVault(name: "Keepveil", password: "DemoPassword123!")
+        } catch {
+            fatalError("seedAppStoreDemo createVault failed: \(error)")
+        }
+        let samples: [ItemInput] = [
+            ItemInput(id: nil, title: "GitHub", username: "alex@paxboon.com", password: "K9!mR4#vT2xL8qP@zN6w", urls: ["https://github.com"], notes: "Main developer account", favorite: true, totp: "JBSWY3DPEHPK3PXP"),
+            ItemInput(id: nil, title: "Apple Account", username: "alex@icloud.com", password: "H7@pX3!nW9kB5vQ#mR2d", urls: ["https://appleid.apple.com"], notes: "", favorite: true, totp: nil),
+            ItemInput(id: nil, title: "Stripe", username: "billing@paxboon.com", password: "T4#wQ8!fM2cY6zK@pL9n", urls: ["https://dashboard.stripe.com"], notes: "", favorite: false, totp: nil),
+            ItemInput(id: nil, title: "Cloudflare", username: "ops@paxboon.com", password: "D6!jN3@rB8vS4xH#kP5m", urls: ["https://dash.cloudflare.com"], notes: "", favorite: false, totp: nil),
+            ItemInput(id: nil, title: "Linear", username: "alex@paxboon.com", password: "P2@gK9#tV5mR7wQ!cZ4x", urls: ["https://linear.app"], notes: "", favorite: false, totp: nil),
+            ItemInput(id: nil, title: "Figma", username: "design@paxboon.com", password: "W8#bM4!qL6xT2nF@rK3p", urls: ["https://figma.com"], notes: "", favorite: false, totp: nil),
+        ]
+        for input in samples {
+            do {
+                _ = try vault.saveItem(input: input)
+            } catch {
+                fatalError("seedAppStoreDemo saveItem(\(input.title)) failed: \(error)")
+            }
+        }
+        let bytes: Data
+        do {
+            bytes = try vault.serialize()
+        } catch {
+            fatalError("seedAppStoreDemo serialize failed: \(error)")
+        }
+        try? writeCache(bytes)
+        prefs.source = .local(name: "Keepveil.kdbx")
+        prefs.etag = nil
+        prefs.pendingUpload = false
+        vault.markUploaded()
+        opened(vault)
+        NSLog("Keepveil seedAppStoreDemo OK: \(vault.items().count) items, state=\(state)")
+    }
+    #endif
+
     // MARK: - Lock / unlock
 
     /// Unlock from the local cache (offline), or fetch the vault first if there is none yet.
@@ -107,6 +167,8 @@ final class VaultStore: ObservableObject {
                 bytes = download.bytes
             case let .file(bookmark, _):
                 bytes = try await offMain { try VaultFile.read(bookmark: bookmark) }
+            case .local:
+                throw VaultError.Failed(code: "not-found", detail: "local vault missing")
             }
             try writeCache(bytes)
         }
@@ -173,6 +235,11 @@ final class VaultStore: ObservableObject {
     /// the Rust core only locks it to snapshot and merge, never while waiting on the network.
     func syncNow() async {
         guard canSync, let vault, let source = prefs.source else { return }
+        if source.isLocal {
+            prefs.pendingUpload = false
+            sync = .idle
+            return
+        }
         if syncing {
             syncRequested = true
             return
@@ -198,6 +265,8 @@ final class VaultStore: ObservableObject {
                     prefs.pendingUpload = vault.pendingUpload()
                     if r.changedLocally { revision += 1 }
                 }
+            case .local:
+                break
             }
             if self.vault === vault && publishesIdentities { CredentialIdentities.publish(from: vault) }
             sync = .idle
@@ -307,7 +376,11 @@ enum CredentialIdentities {
             var identities: [any ASCredentialIdentity] = []
             for login in logins {
                 for raw in login.urls {
-                    guard let url = URL(string: raw), let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+                    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !trimmed.isEmpty else { continue }
+                    let normalized = trimmed.contains("://") ? trimmed : "https://\(trimmed)"
+                    guard let url = URL(string: normalized),
+                          let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
                           let host = url.host, !host.isEmpty else { continue }
                     let service = ASCredentialServiceIdentifier(identifier: host, type: .domain)
                     identities.append(ASPasswordCredentialIdentity(serviceIdentifier: service, user: login.username, recordIdentifier: login.id))

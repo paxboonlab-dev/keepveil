@@ -33,15 +33,15 @@ struct VaultView: View {
                 .navigationSplitViewStyle(.balanced)
             } else {
                 NavigationStack(path: $path) {
-                    ItemListView(vault: vault, selection: .constant(nil), onNew: { editing = EditTarget(itemId: nil) })
+                    ItemListView(vault: vault, selection: nil, onNew: { editing = EditTarget(itemId: nil) })
                         .navigationDestination(for: String.self) { id in
                             ItemDetailView(vault: vault, id: id, onEdit: { editing = EditTarget(itemId: id) }, onGone: { path = [] })
                         }
                 }
             }
         }
-        .environmentObject(toaster)
         .toastOverlay()
+        .environmentObject(toaster)
         .sheet(item: $editing) { target in
             EditView(vault: vault, id: target.itemId, onSaved: { id in
                 editing = nil
@@ -86,55 +86,84 @@ struct ItemListView: View {
     @Environment(\.palette) private var p
     @EnvironmentObject private var store: VaultStore
     let vault: Vault
-    @Binding var selection: String?
+    let selection: Binding<String?>?
     let onNew: () -> Void
     @State private var query = ""
     @State private var items: [ItemSummary] = []
     @State private var confirmSignOut = false
 
     private var favorites: [ItemSummary] { query.isEmpty ? items.filter(\.favorite) : [] }
+    private var regularItems: [ItemSummary] { query.isEmpty ? items.filter { !$0.favorite } : items }
+    private var isLocal: Bool { store.prefs.source?.isLocal == true }
 
-    var body: some View {
-        List(selection: $selection) {
+    @ViewBuilder
+    private var listContent: some View {
+        if items.isEmpty {
             Section {
-                SyncLine(status: store.sync)
+                EmptyState(text: L(query.isEmpty ? "empty_vault" : "no_results"))
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 8, trailing: 4))
                     .listRowSeparator(.hidden)
             }
-            if items.isEmpty {
+        } else {
+            if !favorites.isEmpty {
                 Section {
-                    EmptyState(text: L(query.isEmpty ? "empty_vault" : "no_results"))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
-            } else {
-                if !favorites.isEmpty {
-                    Section {
-                        ForEach(favorites) { item in row(item) }
-                    } header: {
-                        SectionHeader(text: L("favorites"), count: favorites.count)
-                    }
-                }
-                Section {
-                    ForEach(items) { item in row(item) }
+                    ForEach(favorites) { item in row(item) }
                 } header: {
-                    SectionHeader(text: L(query.isEmpty ? "all_items" : "results"), count: items.count)
+                    SectionHeader(text: L("favorites"), count: favorites.count)
+                }
+            }
+            if !regularItems.isEmpty {
+                Section {
+                    ForEach(regularItems) { item in row(item) }
+                } header: {
+                    SectionHeader(text: L(query.isEmpty ? "all_items" : "results"), count: regularItems.count)
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var listView: some View {
+        if let selection {
+            List(selection: selection) { listContent }
+        } else {
+            List { listContent }
+        }
+    }
+
+    var body: some View {
+        listView
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(p.bg)
+        .contentMargins(.top, 8, for: .scrollContent)
+        .listSectionSpacing(12)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack {
+                SyncLine(status: store.sync, isLocal: isLocal)
+                Spacer()
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+            .background(p.bg.opacity(0.95))
+            .overlay(alignment: .top) {
+                Rectangle().fill(p.hairline).frame(height: 0.5)
+            }
+        }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: L("search"))
         .navigationTitle(vault.name())
+        .navigationBarTitleDisplayMode(selection != nil ? .inline : .automatic)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button { store.lock() } label: { Image(systemName: "lock") }.accessibilityLabel(L("lock"))
+                Button { store.lock() } label: { Image(systemName: "lock") }
+                    .accessibilityLabel(L("lock"))
+                    .accessibilityIdentifier("vault-lock")
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Menu {
-                    Button { store.syncInBackground() } label: { Label(L("sync_now"), systemImage: "arrow.triangle.2.circlepath") }
+                    if !isLocal {
+                        Button { store.syncInBackground() } label: { Label(L("sync_now"), systemImage: "arrow.triangle.2.circlepath") }
+                    }
                     if store.prefs.biometricEnabled, let name = Biometrics.name {
                         Button {
                             store.prefs.biometricEnabled = false
@@ -156,7 +185,10 @@ struct ItemListView: View {
                     Image(systemName: "ellipsis.circle")
                 }
                 .accessibilityLabel(L("more"))
-                Button(action: onNew) { Image(systemName: "plus") }.accessibilityLabel(L("new_login"))
+                .accessibilityIdentifier("vault-more")
+                Button(action: onNew) { Image(systemName: "plus") }
+                    .accessibilityLabel(L("new_login"))
+                    .accessibilityIdentifier("vault-new")
             }
         }
         .confirmationDialog(L("sign_out_confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
@@ -171,8 +203,10 @@ struct ItemListView: View {
     }
 
     private func row(_ item: ItemSummary) -> some View {
-        NavigationLink(value: item.id) { ItemRow(item: item) }
-            .surfaceRow(p)
+        let isSelected = selection?.wrappedValue == item.id
+        return NavigationLink(value: item.id) { ItemRow(item: item) }
+            .listRowBackground(isSelected ? p.accentSoft : p.surface)
+            .listRowSeparatorTint(p.hairline)
             .listRowInsets(EdgeInsets(top: 9, leading: 14, bottom: 9, trailing: 14))
     }
 }
@@ -197,13 +231,14 @@ struct SectionHeader: View {
 struct SyncLine: View {
     @Environment(\.palette) private var p
     let status: VaultStore.SyncStatus
+    var isLocal = false
 
     var body: some View {
         HStack(spacing: 6) {
             switch status {
             case .idle:
                 Circle().fill(p.success).frame(width: 7, height: 7)
-                Text(L("synced")).foregroundStyle(p.muted)
+                Text(L(isLocal ? "saved_on_device" : "synced")).foregroundStyle(p.muted)
             case .syncing:
                 ProgressView().controlSize(.mini)
                 Text(L("syncing")).foregroundStyle(p.muted)
@@ -212,7 +247,7 @@ struct SyncLine: View {
                 Text(L("sync_failed", message)).foregroundStyle(p.danger).lineLimit(2)
             }
         }
-        .font(.subheadline)
+        .font(.footnote)
     }
 }
 
@@ -270,6 +305,7 @@ struct ItemDetailView: View {
     let onGone: () -> Void
     @State private var item: ItemDetail?
     @State private var passwordShown = false
+    @State private var revealedFields: Set<Int> = []
 
     var body: some View {
         Group {
@@ -284,13 +320,18 @@ struct ItemDetailView: View {
         .toolbar {
             if item?.kind == "login" {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Pill(title: L("edit"), icon: "pencil", filled: true, action: onEdit)
+                    Button(action: onEdit) {
+                        Label(L("edit"), systemImage: "pencil")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .accessibilityIdentifier("detail-edit")
                 }
             }
         }
         .onChange(of: store.revision, initial: true) { _, _ in reload() }
         .onChange(of: id, initial: false) { _, _ in
             passwordShown = false
+            revealedFields = []
             reload()
         }
     }
@@ -330,30 +371,38 @@ struct ItemDetailView: View {
                 .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 8, trailing: 4))
             }
 
-            Section {
-                FieldRow(label: L("username")) {
-                    Text(i.username.isEmpty ? L("no_username") : i.username).font(.body).foregroundStyle(i.username.isEmpty ? p.faint : p.text).textSelection(.enabled)
-                } trailing: {
-                    if !i.username.isEmpty { IconAction(icon: "doc.on.doc", label: L("copy")) { copy(L("username"), i.username, secret: false) } }
-                }
-                .surfaceRow(p)
-                if !i.password.isEmpty {
-                    FieldRow(label: L("password")) {
-                        Text(passwordShown ? i.password : "••••••••••••")
-                            .font(passwordShown ? .system(.body, design: .monospaced) : .body)
-                            .foregroundStyle(p.text)
-                            .textSelection(.enabled)
-                    } trailing: {
-                        IconAction(icon: passwordShown ? "eye.slash" : "eye", label: L(passwordShown ? "hide" : "show")) { passwordShown.toggle() }
-                        IconAction(icon: "doc.on.doc", label: L("copy")) { copy(L("password"), i.password, secret: true) }
+            if i.kind == "login" || !i.username.isEmpty || !i.password.isEmpty || i.hasTotp {
+                Section {
+                    if i.kind == "login" || !i.username.isEmpty {
+                        FieldRow(label: L("username")) {
+                            Text(i.username.isEmpty ? L("no_username") : i.username).font(.body).foregroundStyle(i.username.isEmpty ? p.faint : p.text).textSelection(.enabled)
+                        } trailing: {
+                            if !i.username.isEmpty { IconAction(icon: "doc.on.doc", label: L("copy")) { copy(L("username"), i.username, secret: false) } }
+                        }
+                        .surfaceRow(p)
                     }
-                    .surfaceRow(p)
+                    if !i.password.isEmpty {
+                        FieldRow(label: L("password")) {
+                            Text(passwordShown ? i.password : "••••••••••••")
+                                .font(passwordShown ? .system(.body, design: .monospaced) : .body)
+                                .foregroundStyle(p.text)
+                                .textSelection(.enabled)
+                        } trailing: {
+                            IconAction(icon: passwordShown ? "eye.slash" : "eye", label: L(passwordShown ? "hide" : "show")) { passwordShown.toggle() }
+                                .accessibilityIdentifier("detail-toggle-password")
+                            IconAction(icon: "doc.on.doc", label: L("copy")) { copy(L("password"), i.password, secret: true) }
+                                .accessibilityIdentifier("detail-copy-password")
+                        }
+                        .surfaceRow(p)
+                    }
+                    if i.hasTotp {
+                        TotpRow(vault: vault, id: id) { code in copy(L("totp"), code, secret: true) }
+                            .accessibilityIdentifier("detail-totp")
+                            .surfaceRow(p)
+                    }
+                } header: {
+                    SectionHeader(text: L("account"))
                 }
-                if i.hasTotp {
-                    TotpRow(vault: vault, id: id) { code in copy(L("totp"), code, secret: true) }.surfaceRow(p)
-                }
-            } header: {
-                SectionHeader(text: L("account"))
             }
 
             if !i.urls.isEmpty {
@@ -386,10 +435,20 @@ struct ItemDetailView: View {
 
             if !i.fields.isEmpty {
                 Section {
-                    ForEach(Array(i.fields.enumerated()), id: \.offset) { _, f in
+                    ForEach(Array(i.fields.enumerated()), id: \.offset) { idx, f in
+                        let shown = !f.protected || revealedFields.contains(idx)
                         FieldRow(label: f.name) {
-                            Text(f.protected ? "••••••••" : f.value).font(.body).foregroundStyle(p.text).lineLimit(3)
+                            Text(shown ? f.value : "••••••••")
+                                .font(f.protected && shown ? .system(.body, design: .monospaced) : .body)
+                                .foregroundStyle(p.text)
+                                .lineLimit(shown ? 6 : 1)
+                                .textSelection(.enabled)
                         } trailing: {
+                            if f.protected {
+                                IconAction(icon: shown ? "eye.slash" : "eye", label: L(shown ? "hide" : "show")) {
+                                    if shown { revealedFields.remove(idx) } else { revealedFields.insert(idx) }
+                                }
+                            }
                             IconAction(icon: "doc.on.doc", label: L("copy")) { copy(f.name, f.value, secret: f.protected) }
                         }
                         .surfaceRow(p)
@@ -407,6 +466,8 @@ struct ItemDetailView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        .contentMargins(.top, 8, for: .scrollContent)
+        .listSectionSpacing(14)
     }
 }
 

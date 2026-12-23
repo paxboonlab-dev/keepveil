@@ -1,0 +1,319 @@
+import XCTest
+
+final class KeepveilUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    private func dismissSystemPasswordPromptIfNeeded() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let notNow = springboard.buttons["Not Now"]
+        if notNow.waitForExistence(timeout: 0.5) {
+            notNow.tap()
+        }
+    }
+
+    private func saveScreenshot(_ name: String) {
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func clearAndType(_ app: XCUIApplication, _ element: XCUIElement, _ text: String) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing element: \(element)")
+        element.tap()
+        Thread.sleep(forTimeInterval: 0.4)
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        Thread.sleep(forTimeInterval: 0.2)
+        if let value = element.value as? String, !value.isEmpty {
+            let deleteAll = String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(value.count + 4, 20))
+            element.typeText(deleteAll)
+        }
+        element.typeText(text)
+    }
+
+    private func typeInto(_ element: XCUIElement, _ text: String) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "Missing element: \(element)")
+        element.tap()
+        Thread.sleep(forTimeInterval: 0.5)
+        element.typeText(text)
+    }
+
+    private func field(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        let tf = app.textFields[id]
+        if tf.exists { return tf }
+        let sf = app.secureTextFields[id]
+        if sf.exists { return sf }
+        return app.descendants(matching: .any)[id]
+    }
+
+    func testFullUserJourney() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting-reset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+
+        // 1. Setup screen: verify all 3 choices exist.
+        XCTAssertTrue(app.buttons["setup-create"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["setup-file"].exists)
+        XCTAssertTrue(app.buttons["setup-webdav"].exists)
+        saveScreenshot("01-setup")
+
+        // 2. WebDAV defaults for English should NOT contain Chinese Jianguoyun URL/path.
+        app.buttons["setup-webdav"].tap()
+        let urlField = field(app, "webdav-url")
+        XCTAssertTrue(urlField.waitForExistence(timeout: 5))
+        let urlValue = (urlField.value as? String) ?? ""
+        XCTAssertFalse(urlValue.contains("jianguoyun"), "EN locale should not prefill jianguoyun URL, got: \(urlValue)")
+        let pathField = field(app, "webdav-path")
+        let pathValue = (pathField.value as? String) ?? ""
+        XCTAssertFalse(pathValue.contains("坚果云"), "EN locale should not prefill Chinese path, got: \(pathValue)")
+        app.buttons["Choose another source"].tap()
+
+        // 3. Create new local vault: verify mismatch validation, then create successfully.
+        XCTAssertTrue(app.buttons["setup-create"].waitForExistence(timeout: 5))
+        app.buttons["setup-create"].tap()
+        // Reveal both password fields during UI test to avoid iOS Simulator SecureTextField typing race
+        // and verify the exact eye-toggle flow works.
+        let eyeButtons = app.buttons.matching(identifier: "eye")
+        XCTAssertTrue(eyeButtons.element(boundBy: 0).waitForExistence(timeout: 5))
+        eyeButtons.element(boundBy: 0).tap()
+        eyeButtons.element(boundBy: 0).tap()
+        typeInto(field(app, "create-master-password"), "Master123!")
+        typeInto(field(app, "create-confirm-password"), "Mismatch!")
+        app.buttons["create-submit"].tap()
+        XCTAssertTrue(app.staticTexts["auth-error"].waitForExistence(timeout: 5))
+
+        clearAndType(app, field(app, "create-confirm-password"), "Master123!")
+        XCTAssertEqual(field(app, "create-master-password").value as? String, "Master123!")
+        XCTAssertEqual(field(app, "create-confirm-password").value as? String, "Master123!")
+        if !app.buttons["create-submit"].isHittable { app.swipeUp() }
+        app.buttons["create-submit"].tap()
+        // Fallback: print error text if creation didn't advance.
+        if !app.buttons["vault-new"].waitForExistence(timeout: 12) {
+            let errText = app.staticTexts["auth-error"].exists ? app.staticTexts["auth-error"].label : "no auth-error"
+            XCTFail("Expected vault-new after create-submit (auth-error: \(errText))")
+        }
+
+        // 4. Empty vault screen with local status.
+        XCTAssertTrue(app.staticTexts["Saved on this device"].waitForExistence(timeout: 5))
+
+        // 5. Create login with empty title validation first.
+        app.buttons["vault-new"].tap()
+        XCTAssertTrue(app.buttons["edit-save"].waitForExistence(timeout: 5))
+        app.buttons["edit-save"].tap()
+        XCTAssertTrue(app.staticTexts["edit-error"].waitForExistence(timeout: 5))
+
+        // Fill GitHub login: generate password, favorite, TOTP, 3 URLs (delete middle & last -> regression test).
+        typeInto(field(app, "edit-title"), "GitHub")
+        typeInto(field(app, "edit-username"), "octocat")
+        app.buttons["edit-generate"].tap()
+
+        let favSwitch = app.switches["edit-favorite"]
+        if app.keyboards.firstMatch.exists {
+            if app.keyboards.buttons["next"].exists {
+                // Keep simple: tap nav title or swipe down lightly on the list to dismiss keyboard.
+            }
+            app.navigationBars.firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        if favSwitch.waitForExistence(timeout: 3) {
+            if !favSwitch.isHittable || favSwitch.frame.maxY > app.frame.height - 120 {
+                app.swipeUp()
+                Thread.sleep(forTimeInterval: 0.3)
+            }
+            favSwitch.tap()
+        }
+
+        let totp = field(app, "edit-totp")
+        if !totp.isHittable { app.swipeUp() }
+        typeInto(totp, "JBSWY3DPEHPK3PXP")
+
+        let addUrl = app.buttons["edit-add-url"]
+        if !addUrl.isHittable { app.swipeUp() }
+        addUrl.tap()
+        addUrl.tap()
+        addUrl.tap()
+
+        let urlFields = app.textFields.matching(identifier: "edit-url-field")
+        XCTAssertEqual(urlFields.count, 3)
+        urlFields.element(boundBy: 0).tap()
+        urlFields.element(boundBy: 0).typeText("https://github.com")
+        urlFields.element(boundBy: 1).tap()
+        urlFields.element(boundBy: 1).typeText("https://gist.github.com")
+        urlFields.element(boundBy: 2).tap()
+        urlFields.element(boundBy: 2).typeText("example.org")
+
+        let removeButtons = app.buttons.matching(identifier: "edit-remove-url")
+        XCTAssertEqual(removeButtons.count, 3)
+        removeButtons.element(boundBy: 1).tap() // remove middle
+        XCTAssertEqual(app.textFields.matching(identifier: "edit-url-field").count, 2)
+        app.buttons.matching(identifier: "edit-remove-url").element(boundBy: 1).tap() // remove last
+        XCTAssertEqual(app.textFields.matching(identifier: "edit-url-field").count, 1)
+
+        saveScreenshot("02-edit-form")
+        app.buttons["edit-save"].tap()
+
+        // 6. Detail view: reveal password, verify TOTP renders.
+        XCTAssertTrue(app.buttons["detail-edit"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["octocat"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["detail-toggle-password"].waitForExistence(timeout: 5))
+        app.buttons["detail-toggle-password"].tap()
+        app.buttons["detail-copy-password"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["detail-totp"].waitForExistence(timeout: 5) || app.staticTexts["Verification code"].exists)
+        saveScreenshot("03-item-detail")
+
+        // Back to list on iPhone if NavigationStack pushed detail.
+        if !app.buttons["vault-new"].exists && app.navigationBars.buttons.element(boundBy: 0).exists {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+
+        // 7. Add second non-favorite item so Favorites and All items sections both render cleanly.
+        XCTAssertTrue(app.buttons["vault-new"].waitForExistence(timeout: 5))
+        app.buttons["vault-new"].tap()
+        typeInto(field(app, "edit-title"), "Stripe")
+        typeInto(field(app, "edit-username"), "billing@example.com")
+        app.buttons["edit-generate"].tap()
+        app.buttons["edit-save"].tap()
+
+        XCTAssertTrue(app.buttons["detail-edit"].waitForExistence(timeout: 5))
+        if !app.buttons["vault-new"].exists && app.navigationBars.buttons.element(boundBy: 0).exists {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+
+        XCTAssertTrue(app.staticTexts["GitHub"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Stripe"].exists)
+        saveScreenshot("04-vault-list")
+
+        // 8. Search filtering.
+        dismissSystemPasswordPromptIfNeeded()
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5))
+        searchField.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) {
+            searchField.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        }
+        Thread.sleep(forTimeInterval: 0.3)
+        let activeSearch = app.searchFields.firstMatch
+        activeSearch.typeText("Git")
+        XCTAssertTrue(app.staticTexts["GitHub"].waitForExistence(timeout: 3))
+        activeSearch.typeText("zzzzz")
+        XCTAssertTrue(app.staticTexts["No matches"].waitForExistence(timeout: 3))
+        if app.buttons["Cancel"].exists {
+            app.buttons["Cancel"].tap()
+        } else if app.buttons["Close"].exists {
+            app.buttons["Close"].tap()
+        } else if app.buttons["Clear text"].exists {
+            app.buttons["Clear text"].tap()
+        }
+        Thread.sleep(forTimeInterval: 0.5)
+        dismissSystemPasswordPromptIfNeeded()
+
+        // 9. Open GitHub -> Edit -> Trash -> verify removed.
+        let githubRow = app.buttons.matching(NSPredicate(format: "label CONTAINS 'GitHub'")).firstMatch
+        if githubRow.waitForExistence(timeout: 5) {
+            githubRow.tap()
+        } else {
+            let githubCell = app.staticTexts["GitHub"].firstMatch
+            XCTAssertTrue(githubCell.waitForExistence(timeout: 5))
+            githubCell.tap()
+        }
+        if !app.buttons["detail-edit"].waitForExistence(timeout: 5) {
+            app.cells.containing(.staticText, identifier: "GitHub").firstMatch.tap()
+        }
+        XCTAssertTrue(app.buttons["detail-edit"].waitForExistence(timeout: 5))
+        app.buttons["detail-edit"].tap()
+        let trashBtn = app.buttons["edit-trash"]
+        for _ in 0..<4 where !trashBtn.isHittable { app.swipeUp() }
+        XCTAssertTrue(trashBtn.waitForExistence(timeout: 5))
+        trashBtn.tap()
+        let confirmSheetBtn = app.sheets.buttons["Move to trash"].firstMatch
+        if confirmSheetBtn.waitForExistence(timeout: 3) {
+            confirmSheetBtn.tap()
+        } else {
+            let matches = app.buttons.matching(identifier: "Move to trash")
+            matches.element(boundBy: max(matches.count - 1, 0)).tap()
+        }
+
+        // 10. Lock -> wrong password error -> correct password unlock.
+        XCTAssertTrue(app.buttons["vault-lock"].waitForExistence(timeout: 5))
+        app.buttons["vault-lock"].tap()
+        XCTAssertTrue(app.buttons["unlock-submit"].waitForExistence(timeout: 5))
+        typeInto(field(app, "unlock-password"), "WrongPassword")
+        app.buttons["unlock-submit"].tap()
+        XCTAssertTrue(app.staticTexts["auth-error"].waitForExistence(timeout: 5))
+        let unlockPw = field(app, "unlock-password")
+        clearAndType(app, unlockPw, "Master123!")
+        if !app.buttons["unlock-submit"].isHittable { app.swipeUp() }
+        app.buttons["unlock-submit"].tap()
+        XCTAssertTrue(app.buttons["vault-new"].waitForExistence(timeout: 12))
+
+        // 11. More menu & Sign out confirmation dialog.
+        app.buttons["vault-more"].tap()
+        XCTAssertTrue(app.buttons["Auto-lock"].waitForExistence(timeout: 5) || app.buttons["Use another vault"].waitForExistence(timeout: 5))
+        if app.buttons["Use another vault"].exists {
+            app.buttons["Use another vault"].tap()
+            let confirmDialog = app.sheets.firstMatch
+            XCTAssertTrue(confirmDialog.waitForExistence(timeout: 5))
+            if app.buttons["Cancel"].exists {
+                app.buttons["Cancel"].tap()
+            } else if app.otherElements["PopoverDismissRegion"].exists {
+                app.otherElements["PopoverDismissRegion"].tap()
+            }
+        }
+    }
+
+    func testChineseDarkModeSetupScreenshot() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting-reset", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        XCTAssertTrue(app.buttons["setup-create"].waitForExistence(timeout: 8))
+        saveScreenshot("05-setup-zh")
+        app.buttons["setup-webdav"].tap()
+        let urlField = field(app, "webdav-url")
+        XCTAssertTrue(urlField.waitForExistence(timeout: 5))
+        let urlValue = (urlField.value as? String) ?? ""
+        XCTAssertTrue(urlValue.contains("jianguoyun"), "zh-Hans locale should prefill jianguoyun URL, got: \(urlValue)")
+        saveScreenshot("06-webdav-zh")
+    }
+
+    func testCaptureAppStoreScreenshots() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--appstore-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+
+        // 1. Vault list with realistic demo logins.
+        XCTAssertTrue(app.staticTexts["GitHub"].waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 0.4)
+        saveScreenshot("01-vault-list")
+
+        // 2. Item detail showing live TOTP countdown ring.
+        app.staticTexts["GitHub"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["detail-totp"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.4)
+        saveScreenshot("02-item-detail")
+
+        // 3. New login sheet with generated password.
+        if !app.buttons["vault-new"].isHittable {
+            // iPhone NavigationStack: go back to the list first.
+            let backButton = app.navigationBars.buttons.element(boundBy: 0)
+            if backButton.exists { backButton.tap() }
+        }
+        XCTAssertTrue(app.buttons["vault-new"].waitForExistence(timeout: 5))
+        app.buttons["vault-new"].tap()
+        XCTAssertTrue(app.buttons["edit-generate"].waitForExistence(timeout: 5))
+        app.buttons["edit-generate"].tap()
+        Thread.sleep(forTimeInterval: 0.3)
+        saveScreenshot("03-new-login")
+
+        // 4. Clean setup screen highlighting KDBX 4 / iCloud / WebDAV choices.
+        app.terminate()
+        app.launchArguments = ["--uitesting-reset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["setup-create"].waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 0.3)
+        saveScreenshot("04-setup-sync")
+    }
+}

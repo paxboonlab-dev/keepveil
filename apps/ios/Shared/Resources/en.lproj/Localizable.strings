@@ -4,13 +4,13 @@
 "setup_file" = "iCloud Drive / Files";
 "setup_file_body" = "Pick the .kdbx file from the Files app. Changes merge into the same file.";
 "setup_webdav" = "WebDAV server";
-"setup_webdav_body" = "坚果云 (Nutstore) or any other WebDAV server.";
+"setup_webdav_body" = "Nextcloud, OwnCloud, or any other WebDAV server.";
 "setup_webdav_hint" = "Your vault stays encrypted on the server and on this device.";
 "setup_footer" = "The vault is only ever decrypted on this device.";
 "setup_url" = "Server URL";
 "setup_user" = "Username";
 "setup_app_password" = "App password";
-"setup_app_password_hint" = "For 坚果云: an app password from Account → Security, not your login password.";
+"setup_app_password_hint" = "Use an app-specific password if your server requires one.";
 "setup_path" = "Vault file on the server";
 "setup_connect" = "Connect";
 "choose_another" = "Choose another source";
@@ -109,3 +109,13 @@
 "autofill_choose" = "Choose a login";
 "autofill_for" = "Fill in %@";
 "autofill_suggested" = "Suggested";
+
+/* local vault & api */
+"setup_create" = "Create new vault";
+"setup_create_body" = "Start fresh with an encrypted KDBX vault stored on this device.";
+"vault_name" = "Vault name";
+"confirm_password" = "Confirm master password";
+"create" = "Create";
+"err_password_mismatch" = "Passwords do not match.";
+"saved_on_device" = "Saved on this device";
+"kind_api" = "API credential";

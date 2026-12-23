@@ -2,9 +2,27 @@ import SwiftUI
 
 @main
 struct KeepveilApp: App {
-    @StateObject private var store = VaultStore()
+    @StateObject private var store: VaultStore
     @Environment(\.scenePhase) private var phase
     @State private var backgroundSince: Date?
+
+    init() {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("--appstore-demo") {
+            let demoStore = VaultStore()
+            demoStore.seedAppStoreDemo()
+            _store = StateObject(wrappedValue: demoStore)
+            return
+        }
+        if args.contains("--uitesting-reset") {
+            Prefs().clear()
+            let cache = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+            try? FileManager.default.removeItem(at: cache)
+        }
+        #endif
+        _store = StateObject(wrappedValue: VaultStore())
+    }
 
     var body: some Scene {
         WindowGroup {

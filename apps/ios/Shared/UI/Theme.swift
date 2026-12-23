@@ -168,6 +168,7 @@ struct FilledField: View {
     var multiline = false
     var keyboard: UIKeyboardType = .default
     var submitLabel: SubmitLabel = .done
+    var identifier: String? = nil
     var onSubmit: (() -> Void)? = nil
     @State private var visible = false
 
@@ -202,12 +203,19 @@ struct FilledField: View {
     }
 
     @ViewBuilder private var input: some View {
-        if secret && !visible {
-            SecureField(placeholder, text: $text)
-        } else if multiline {
-            TextField(placeholder, text: $text, axis: .vertical).lineLimit(3...8)
+        let base = Group {
+            if secret && !visible {
+                SecureField(placeholder, text: $text)
+            } else if multiline {
+                TextField(placeholder, text: $text, axis: .vertical).lineLimit(3...8)
+            } else {
+                TextField(placeholder, text: $text)
+            }
+        }
+        if let identifier {
+            base.accessibilityIdentifier(identifier)
         } else {
-            TextField(placeholder, text: $text)
+            base
         }
     }
 }
@@ -403,6 +411,7 @@ func kindIcon(_ kind: String) -> String? {
     case "card": return "creditcard"
     case "note": return "note.text"
     case "identity": return "person"
+    case "api": return "terminal"
     default: return nil
     }
 }
@@ -412,6 +421,7 @@ func kindLabel(_ kind: String) -> String {
     case "card": return L("kind_card")
     case "note": return L("kind_note")
     case "identity": return L("kind_identity")
+    case "api": return L("kind_api")
     default: return L("kind_login")
     }
 }

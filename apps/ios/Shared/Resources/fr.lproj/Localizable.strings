@@ -109,3 +109,13 @@
 "autofill_choose" = "Choisir un identifiant";
 "autofill_for" = "Remplir sur %@";
 "autofill_suggested" = "Suggéré";
+
+/* local vault & api */
+"setup_create" = "Créer un nouveau coffre";
+"setup_create_body" = "Commencez avec un nouveau coffre KDBX chiffré sur cet appareil.";
+"vault_name" = "Nom du coffre";
+"confirm_password" = "Confirmer le mot de passe principal";
+"create" = "Créer";
+"err_password_mismatch" = "Les mots de passe ne correspondent pas.";
+"saved_on_device" = "Enregistré sur cet appareil";
+"kind_api" = "Identifiant API";
