@@ -66,6 +66,24 @@ pub async fn update_check<R: Runtime>(app: AppHandle<R>, state: State<'_, AppSta
     Ok(Some(info))
 }
 
+#[cfg(target_os = "windows")]
+fn stop_windows_sidecars() {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    for image in ["keepveil-cli.exe", "keepveil-host.exe"] {
+        let _ = Command::new("taskkill")
+            .args(["/IM", image, "/F"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .status();
+    }
+    std::thread::sleep(std::time::Duration::from_millis(200));
+}
+
 /// Download, signature-verify, and install the previously checked update.
 #[tauri::command]
 pub async fn update_install<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>) -> Result<()> {
@@ -116,6 +134,11 @@ pub async fn update_install<R: Runtime>(app: AppHandle<R>, state: State<'_, AppS
     // Lock the vault and revoke active agent leases only after signature verification succeeds,
     // right before the installer swaps or restarts the executable.
     autolock::lock(&app).await;
+
+    // On Windows, running sidecars (MCP `keepveil-cli.exe`, browser native-messaging host
+    // `keepveil-host.exe`) hold file locks that make the NSIS updater abort with "Can't write".
+    #[cfg(target_os = "windows")]
+    stop_windows_sidecars();
 
     if let Err(e) = update.install(bytes) {
         *state.pending_update.lock().await = Some(update);
