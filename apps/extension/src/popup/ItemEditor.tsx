@@ -292,7 +292,7 @@ export function ItemEditor({
 
             <Label text={t('item.notes')}>
               <textarea
-                className="input min-h-[64px] resize-y py-2 leading-5"
+                className="input h-auto min-h-[64px] resize-y py-2 leading-5"
                 value={form.notes}
                 onChange={(e) => set('notes', e.target.value)}
                 rows={3}

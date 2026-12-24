@@ -275,7 +275,9 @@ export function ItemDetail({ item, onEdit, onDelete, onRestore, onPurge, onToggl
                       </IconButton>
                     }
                   >
-                    <pre className="selectable font-sans text-[13px] leading-relaxed whitespace-pre-wrap">{item.notes}</pre>
+                    <pre className="selectable m-0 font-sans text-[13px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                      {item.notes}
+                    </pre>
                   </GroupRow>
                 </Group>
               </section>

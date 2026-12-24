@@ -96,7 +96,7 @@ export function ActionApprovalDialog() {
           </span>
         </div>
         {current.bodyPreview && (
-          <pre className="max-h-32 overflow-auto rounded-lg bg-surface p-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-muted">
+          <pre className="max-h-32 overflow-auto rounded-lg bg-surface p-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-muted">
             {current.bodyPreview}
           </pre>
         )}
