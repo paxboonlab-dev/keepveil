@@ -43,7 +43,12 @@
     ],
     "category": "Utility",
     "shortDescription": "Local-first password manager",
-    "longDescription": "Keepveil keeps your passwords in a standard KDBX file that syncs through your own cloud drive."
+    "longDescription": "Keepveil keeps your passwords in a standard KDBX file that syncs through your own cloud drive.",
+    "windows": {
+      "nsis": {
+        "installerHooks": "./windows/hooks.nsh"
+      }
+    }
   },
   "plugins": {
     "updater": {
