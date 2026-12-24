@@ -9,7 +9,7 @@ const common = {
   manifest_version: 3,
   name: 'Keepveil',
   version: VERSION,
-  description: 'Autofill logins from the Keepveil desktop app (local-first password manager).',
+  description: 'Autofill logins, TOTP codes, and passkeys from the local-first Keepveil desktop app.',
   icons: { 16: 'icons/icon16.png', 32: 'icons/icon32.png', 48: 'icons/icon48.png', 128: 'icons/icon128.png' },
   action: {
     default_title: 'Keepveil',
@@ -18,7 +18,7 @@ const common = {
   },
   options_ui: { page: 'options/index.html', open_in_tab: true },
   permissions: ['nativeMessaging', 'storage', 'activeTab', 'tabs', 'scripting', 'clipboardWrite', 'contextMenus'],
-  host_permissions: ['<all_urls>'],
+  host_permissions: ['http://*/*', 'https://*/*'],
   commands: {
     'fill-login': {
       suggested_key: { default: 'Ctrl+Shift+L', mac: 'Command+Shift+L' },
@@ -59,13 +59,25 @@ export function chromeManifest() {
   };
 }
 
+export function chromeStoreManifest() {
+  return {
+    ...common,
+    background: { service_worker: 'background.js' },
+    minimum_chrome_version: '116',
+  };
+}
+
 export function firefoxManifest() {
   return {
     ...common,
     background: { scripts: ['background.js'] },
     browser_specific_settings: {
       // 128: content scripts in the page's world (passkeys)
-      gecko: { id: 'keepveil@keepveil.app', strict_min_version: '128.0' },
+      gecko: {
+        id: 'keepveil@keepveil.app',
+        strict_min_version: '128.0',
+        data_collection_permissions: { required: ['none'] },
+      },
     },
   };
 }

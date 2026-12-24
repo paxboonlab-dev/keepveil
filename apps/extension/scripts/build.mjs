@@ -9,7 +9,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { cpSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromeManifest, firefoxManifest } from './manifest.mjs';
+import { chromeManifest, chromeStoreManifest, firefoxManifest } from './manifest.mjs';
 import { extensionIdFromDer, readPublicKeyDer } from './extension-id.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -96,6 +96,7 @@ if (existsSync(resolve(root, 'icons'))) cpSync(resolve(root, 'icons'), resolve(s
 // Per-browser output dirs
 for (const [name, manifest] of [
   ['chrome', chromeManifest()],
+  ['chrome-store', chromeStoreManifest()],
   ['firefox', firefoxManifest()],
 ]) {
   const out = resolve(dist, name);
@@ -106,4 +107,4 @@ rmSync(stage, { recursive: true, force: true });
 
 const id = extensionIdFromDer(readPublicKeyDer());
 writeFileSync(resolve(root, 'EXTENSION_ID'), id + '\n');
-console.log(`\nBuilt dist/chrome and dist/firefox. Chrome extension id: ${id}`);
+console.log(`\nBuilt dist/chrome, dist/chrome-store, and dist/firefox. Chrome dev extension id: ${id}`);
