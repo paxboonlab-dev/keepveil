@@ -158,7 +158,7 @@ export function ItemView({
 
         {d.notes && (
           <Block title={t('item.notes')}>
-            <p className="px-3 py-2.5 text-[13px] leading-5 whitespace-pre-wrap break-words select-text">{d.notes}</p>
+            <p className="px-3 py-2.5 text-[13px] leading-5 whitespace-pre-wrap break-words [overflow-wrap:anywhere] select-text">{d.notes}</p>
           </Block>
         )}
       </div>

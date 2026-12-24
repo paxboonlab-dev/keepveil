@@ -94,10 +94,11 @@ export function IconButton({ label, active, size = 'md', tone = 'ghost', classNa
 }
 
 /** Filled input. `inset` flips to the surface tone for use inside a surface-2 block. */
-export const inputCls =
-  'tr h-8 w-full rounded-lg bg-surface-2 px-3 text-[13px] text-text ' +
+const inputBaseCls =
+  'tr w-full rounded-lg bg-surface-2 px-3 text-[13px] text-text ' +
   'placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-ring ' +
   'disabled:opacity-50 [&:is(input,textarea):read-only]:text-muted';
+export const inputCls = `${inputBaseCls} h-8`;
 export const inputInsetCls = 'bg-surface shadow-[inset_0_0_0_1px_var(--c-hairline)]';
 
 type InsetProp = { inset?: boolean };
@@ -114,7 +115,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
     return (
       <textarea
         ref={ref}
-        className={cx(inputCls, inset && inputInsetCls, 'h-auto min-h-[76px] resize-y py-2 leading-relaxed', className)}
+        className={cx(inputBaseCls, inset && inputInsetCls, 'min-h-[76px] resize-y py-2 leading-relaxed', className)}
         {...rest}
       />
     );
