@@ -501,7 +501,7 @@ export const mockApi: Api = {
     await delay(40);
   },
   async appVersion() {
-    return '0.1.4';
+    return '0.2.0';
   },
   async updateCheck() {
     await delay(250);
