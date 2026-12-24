@@ -67,7 +67,7 @@
   <main>
     <p style="margin:0 0 18px;font-size:14px;"><a href="./">&larr; Back to Keepveil</a></p>
     <h1>Privacy Policy</h1>
-    <p class="meta">Keepveil (iOS, iPadOS &amp; companion apps) · Last updated: December 22, 2026</p>
+    <p class="meta">Keepveil (iOS, iPadOS, Desktop &amp; Browser Extension) · Last updated: December 24, 2026</p>
 
     <p><strong>Short version: Keepveil does not collect, sell, track, or transmit your personal data or vault contents to us.</strong></p>
 
@@ -93,10 +93,19 @@
     <h2>4. AutoFill Extension</h2>
     <p>The iOS Password AutoFill extension runs locally inside Apple's system sandbox and reads only the encrypted vault cache stored in the local App Group container shared with the Keepveil app. It makes zero network requests.</p>
 
-    <h2>5. Changes to This Policy</h2>
+    <h2>5. Browser Extension (Chrome, Edge &amp; Firefox)</h2>
+    <p>The Keepveil browser extension communicates <strong>exclusively</strong> with the Keepveil desktop app installed on your computer via the browser's Native Messaging API (<code>com.keepveil.host</code>), encrypted end-to-end with NaCl box (<code>X25519 + XSalsa20-Poly1305</code>).</p>
+    <ul>
+      <li><strong>Zero network requests:</strong> The extension makes no HTTP, HTTPS, or WebSocket requests to Paxboon or any third party, includes no analytics or telemetry, and fetches site icons only from the local desktop app.</li>
+      <li><strong>No passwords stored on disk:</strong> Local extension storage (<code>chrome.storage.local</code>) holds only your pairing client ID, the extension's pairing key pair, the desktop app's public key, your optional "never save for this site" origin list, and a bounded cache of site icons supplied by the desktop app (&le; 2 MB).</li>
+      <li><strong>Ephemeral save prompts:</strong> Credentials from a submitted login form offered for saving are held strictly in memory (<code>chrome.storage.session</code>) for at most 60 seconds and cleared immediately when saved, dismissed, or when the tab closes.</li>
+      <li><strong>Local page inspection only:</strong> Active tab URLs and login form inputs are inspected locally solely to match logins, perform autofill, or bridge local WebAuthn passkeys on your action. Browsing history and page contents are never logged, stored, or transmitted.</li>
+    </ul>
+
+    <h2>6. Changes to This Policy</h2>
     <p>If our privacy practices ever change, we will update this page and revise the date above.</p>
 
-    <h2>6. Contact</h2>
+    <h2>7. Contact</h2>
     <p>If you have any questions about this policy, email <a href="mailto:support@paxboon.com">support@paxboon.com</a> or visit <a href="./support.html">Keepveil Support</a>.</p>
   </main>
   <footer>

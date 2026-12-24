@@ -7,6 +7,7 @@
   "description": "Keepveil browser extension (MV3, Chrome/Edge/Brave/Chromium + Firefox)",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "pack:store": "node scripts/pack-store.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "gen-id": "node scripts/extension-id.mjs"

@@ -297,16 +297,14 @@ jobs:
         working-directory: apps/extension
         run: |
           pnpm install --frozen-lockfile
+          pnpm typecheck
           pnpm test
-          pnpm build
-          version=$(node -p "require('./dist/chrome/manifest.json').version")
-          (cd dist/chrome && zip -qr "../../keepveil-extension-chrome-$version.zip" .)
-          (cd dist/firefox && zip -qr "../../keepveil-extension-firefox-$version.zip" .)
+          pnpm pack:store -- --out dist/store
       - uses: actions/upload-artifact@v4
         with:
           name: extension
           if-no-files-found: error
-          path: apps/extension/keepveil-extension-*.zip
+          path: apps/extension/dist/store/keepveil-extension-*.zip
 
   publish:
     name: Draft GitHub release
