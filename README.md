@@ -83,8 +83,7 @@ English | [简体中文](README.zh-CN.md)
 
 ### 1. Install Keepveil
 
-- **Windows (x64) & Linux (x64):** Download prebuilt installers from [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases).
-- **macOS Desktop:** Build from source below (unsigned macOS packages are no longer attached to GitHub Releases).
+- **macOS (Apple Silicon & Intel, signed & notarized), Windows (x64) & Linux (x64):** Download prebuilt installers from [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases).
 - **iOS (iPhone & iPad):** Distributed via the Apple App Store (source remains open under GPL-3.0 to build yourself).
 - **Android & Browser Extensions:** Will be distributed through official app and extension stores (Google Play, Chrome Web Store, Firefox Add-ons, Edge Add-ons); you can also build from source below.
 
