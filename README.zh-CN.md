@@ -83,8 +83,7 @@
 
 ### 1. 安装 Keepveil
 
-- **Windows (x64) 与 Linux (x64)：** 前往 [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases) 下载预编译安装包。
-- **macOS 桌面端：** 请按下方步骤从源码构建（GitHub Releases 不再提供未签名 macOS 包）。
+- **macOS（Apple Silicon 与 Intel，已签名并公证）、Windows (x64) 与 Linux (x64)：** 前往 [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases) 下载预编译安装包。
 - **iOS（iPhone 与 iPad）：** 通过 Apple App Store 分发（源码保持 GPL-3.0 开源，可自行编译）。
 - **Android 与浏览器插件：** 后续通过官方应用 / 扩展商店分发（Google Play、Chrome Web Store、Firefox Add-ons、Edge Add-ons），也可按下方步骤从源码构建。
 

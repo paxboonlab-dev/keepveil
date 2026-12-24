@@ -1,11 +1,12 @@
 name: Release
 
 # Push a tag like v0.1.5 to build the desktop installers distributed on GitHub Releases
-# (Windows x64 and Linux x64), or run manually (workflow_dispatch) to pick targets.
+# (Windows x64, Linux x64, and signed & notarized macOS Apple Silicon + Intel), or run
+# manually (workflow_dispatch) to pick targets.
 #
-# Mobile apps (iOS App Store, Google Play), signed macOS builds, and browser extensions
-# (Chrome Web Store / Firefox Add-ons / Edge Add-ons) are distributed via their official
-# stores or built from source; unsigned mobile/macOS artifacts are no longer published here.
+# Mobile apps (iOS App Store, Google Play) and browser extensions (Chrome Web Store /
+# Firefox Add-ons / Edge Add-ons) are distributed via their official stores or built
+# from source; unsigned mobile/macOS artifacts are never published here.
 on:
   push:
     tags: ['v*']
@@ -26,7 +27,7 @@ on:
         default: ''
         type: string
       desktop:
-        description: "[custom] Build Desktop (Linux x64, Windows x64)"
+        description: "[custom] Build Desktop (Linux x64, Windows x64, signed macOS arm64 & x64)"
         required: false
         default: true
         type: boolean
@@ -109,6 +110,11 @@ jobs:
             os: ubuntu-22.04
           - name: windows-x64
             os: windows-latest
+          - name: macos-arm64
+            os: macos-15
+          - name: macos-x64
+            os: macos-15
+            target: x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
     env:
       CARGO_HOME: ${{ github.workspace }}/.cargo-home
@@ -122,7 +128,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 
+      - name: Disable Spotlight indexing
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off || true
+
       - uses: dtolnay/rust-toolchain@stable
+
+      - name: Add cross-compilation target
+        if: matrix.target != ''
+        run: rustup target add ${{ matrix.target }}
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -142,13 +156,108 @@ jobs:
         working-directory: apps/desktop
         run: pnpm install --frozen-lockfile
 
+      - name: Prepare Apple signing & notarization credentials
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+        run: |
+          for var in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_BASE64; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required secret: $var (refusing to build unsigned macOS release)"
+              exit 1
+            fi
+          done
+          printf '%s' "$APPLE_API_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/AuthKey.p8"
+          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+
       # tauri:build runs scripts/build-release.mjs (sidecar + path remapping + updater signing when secret is set).
       - name: Build installers
+        if: matrix.target == ''
         working-directory: apps/desktop
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: pnpm tauri:build
+
+      - name: Build cross-compiled installers (${{ matrix.target }})
+        if: matrix.target != ''
+        working-directory: apps/desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: pnpm tauri:build -- --target ${{ matrix.target }}
+
+      - name: Sign, notarize, and staple macOS DMG
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          if [ -n "${{ matrix.target }}" ]; then
+            dmg=$(ls "target/${{ matrix.target }}/release/bundle/dmg/"*.dmg | head -1)
+          else
+            dmg=$(ls "target/release/bundle/dmg/"*.dmg | head -1)
+          fi
+          if ! xcrun stapler validate "$dmg"; then
+            kc="$RUNNER_TEMP/dmg-sign.keychain-db"
+            kc_pass=$(openssl rand -base64 24)
+            printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security create-keychain -p "$kc_pass" "$kc"
+            security set-keychain-settings -lut 21600 "$kc"
+            security unlock-keychain -p "$kc_pass" "$kc"
+            security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+            security set-key-partition-list -S apple-tool:,apple: -s -k "$kc_pass" "$kc"
+            existing=$(security list-keychains -d user | tr -d '"' | tr '\n' ' ')
+            security list-keychains -d user -s "$kc" $existing
+            codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$dmg"
+            xcrun notarytool submit "$dmg" --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait
+            xcrun stapler staple "$dmg"
+            xcrun stapler validate "$dmg"
+          fi
+
+      - name: Stage macOS updater artifacts
+        if: runner.os == 'macOS'
+        run: |
+          out="target/release/bundle/updater"
+          mkdir -p "$out"
+          if [ "${{ matrix.name }}" = "macos-arm64" ]; then
+            arm_tar=$(ls target/release/bundle/macos/*.app.tar.gz 2>/dev/null | head -1 || true)
+            if [ -n "$arm_tar" ] && [ -f "$arm_tar.sig" ]; then
+              cp "$arm_tar" "$out/Keepveil_aarch64.app.tar.gz"
+              cp "$arm_tar.sig" "$out/Keepveil_aarch64.app.tar.gz.sig"
+            fi
+          elif [ "${{ matrix.name }}" = "macos-x64" ]; then
+            x64_tar=$(ls target/x86_64-apple-darwin/release/bundle/macos/*.app.tar.gz 2>/dev/null | head -1 || true)
+            if [ -n "$x64_tar" ] && [ -f "$x64_tar.sig" ]; then
+              cp "$x64_tar" "$out/Keepveil_x64.app.tar.gz"
+              cp "$x64_tar.sig" "$out/Keepveil_x64.app.tar.gz.sig"
+            fi
+          fi
+
+      - name: Cleanup Apple credentials
+        if: always() && runner.os == 'macOS'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/dmg-sign.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/AuthKey.p8"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -159,6 +268,9 @@ jobs:
             target/release/bundle/msi/*.msi.sig
             target/release/bundle/nsis/*.exe
             target/release/bundle/nsis/*.exe.sig
+            target/release/bundle/dmg/*.dmg
+            target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
+            target/release/bundle/updater/*
             target/release/bundle/deb/*.deb
             target/release/bundle/rpm/*.rpm
             target/release/bundle/appimage/*.AppImage
