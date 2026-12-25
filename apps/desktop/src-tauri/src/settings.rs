@@ -47,6 +47,8 @@ pub struct SecuritySettings {
     pub clear_clipboard_seconds: u32,
     #[serde(default = "d_true")]
     pub lock_on_sleep: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub biometric_vault_key: Option<String>,
 }
 
 fn d_auto_lock() -> u32 {
@@ -61,7 +63,12 @@ fn d_true() -> bool {
 
 impl Default for SecuritySettings {
     fn default() -> Self {
-        SecuritySettings { auto_lock_minutes: 15, clear_clipboard_seconds: 30, lock_on_sleep: true }
+        SecuritySettings {
+            auto_lock_minutes: 15,
+            clear_clipboard_seconds: 30,
+            lock_on_sleep: true,
+            biometric_vault_key: None,
+        }
     }
 }
 

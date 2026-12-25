@@ -3,6 +3,7 @@
 pub mod agent;
 pub mod agent_clients;
 pub mod autolock;
+pub mod biometric;
 pub mod browser;
 pub mod commands;
 pub mod icons;
@@ -116,8 +117,12 @@ pub fn configure<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
             commands::vault_status,
             commands::vault_create,
             commands::vault_unlock,
+            commands::vault_unlock_biometric,
             commands::vault_lock,
             commands::vault_change_password,
+            commands::biometric_status,
+            commands::biometric_enable,
+            commands::biometric_disable,
             commands::items_list,
             commands::item_get,
             commands::item_save,

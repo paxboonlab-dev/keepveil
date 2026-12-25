@@ -558,6 +558,13 @@ fn backend_end_to_end() {
         assert_eq!(reply["code"], "key-mismatch");
     });
 
+    // --- biometric status / disable ---------------------------------------------------------
+    let bio = ok(inv("biometric_status", json!({})));
+    assert_eq!(bio["supported"], cfg!(target_os = "macos"));
+    assert_eq!(bio["enabled"], false);
+    let bio_off = ok(inv("biometric_disable", json!({})));
+    assert_eq!(bio_off["enabled"], false);
+
     // --- change master password ---------------------------------------------------------------
     assert_eq!(inv("vault_change_password", json!({ "current": "bad", "next": "pw2" })).unwrap_err()["code"], "invalid-key");
     ok(inv("vault_change_password", json!({ "current": "pw", "next": "pw2" })));

@@ -1,5 +1,6 @@
 import { Inbox } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { suppressNextAutoBiometric } from '../lib/biometric';
 import { api } from '../api';
 import { ItemDetail } from '../components/ItemDetail';
 import { ItemEditor } from '../components/ItemEditor';
@@ -144,6 +145,7 @@ export function MainScreen({ initialSettingsTab }: { initialSettingsTab?: Settin
 
   const lock = async () => {
     try {
+      suppressNextAutoBiometric();
       await api.vaultLock();
       await refreshStatus();
     } catch (e) {

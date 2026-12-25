@@ -9,8 +9,10 @@ use uuid::Uuid;
 use vault_core::import::{self, BitwardenSource};
 use vault_core::sync::detect_cloud_folders;
 use vault_core::{Credentials, Error, Folder, Item, ItemSummary, Result, Vault};
+use zeroize::Zeroizing;
 
 use crate::autolock;
+use crate::biometric::{self, BiometricError, BiometricStatus};
 use crate::settings::{Settings, SyncMode};
 use crate::state::{AppState, PairedBrowserInfo, PushEvent, SyncStatus, Unlocked};
 use crate::store;
@@ -150,6 +152,14 @@ pub async fn vault_create<R: Runtime>(app: AppHandle<R>, state: State<'_, AppSta
         if mode == SyncMode::Folder {
             s.vault.path = Some(file.to_string_lossy().into_owned());
         }
+        let new_key = biometric::vault_key(&s);
+        if let Some(ref k) = new_key {
+            let k_clone = k.clone();
+            let _ = tokio::task::spawn_blocking(move || biometric::delete(&k_clone)).await;
+        }
+        if s.security.biometric_vault_key.is_some() && s.security.biometric_vault_key == new_key {
+            s.security.biometric_vault_key = None;
+        }
         s.save(&state.paths.config_dir)?;
     }
     autolock::lock(&app).await;
@@ -191,6 +201,240 @@ pub async fn vault_unlock<R: Runtime>(app: AppHandle<R>, state: State<'_, AppSta
     unlock_with(&app, &state, file, vault, creds).await
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BiometricEnableResult {
+    pub outcome: &'static str,
+    pub status: BiometricStatus,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BiometricUnlockResult {
+    pub outcome: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}
+
+async fn resolve_biometric_status(state: &AppState) -> BiometricStatus {
+    let settings = state.settings.lock().await.clone();
+    let account = biometric::vault_key(&settings);
+    let account_for_probe = account.clone();
+    let probe = tokio::task::spawn_blocking(move || biometric::probe(account_for_probe.as_deref()))
+        .await
+        .unwrap_or(biometric::ProbeResult {
+            supported: false,
+            hardware_available: false,
+            biometry_name: None,
+            entitled: false,
+            has_item: false,
+        });
+
+    let invalidated = account.is_some()
+        && settings.security.biometric_vault_key == account
+        && probe.entitled
+        && !probe.has_item;
+
+    if invalidated {
+        let mut s = state.settings.lock().await;
+        if s.security.biometric_vault_key == account {
+            s.security.biometric_vault_key = None;
+            if let Err(e) = s.save(&state.paths.config_dir) {
+                tracing::warn!("failed to clear invalidated biometric vault key: {e}");
+            }
+        }
+    }
+
+    BiometricStatus {
+        supported: probe.supported,
+        available: probe.hardware_available && probe.entitled,
+        needs_signing: probe.supported && probe.hardware_available && !probe.entitled,
+        enabled: probe.hardware_available && probe.entitled && probe.has_item,
+        invalidated,
+        biometry_name: probe.biometry_name,
+    }
+}
+
+async fn clear_biometric_key(state: &AppState, account: Option<String>) {
+    let stored_key = {
+        let mut s = state.settings.lock().await;
+        let prev = s.security.biometric_vault_key.clone();
+        if account.is_none() || s.security.biometric_vault_key == account {
+            s.security.biometric_vault_key = None;
+            if let Err(e) = s.save(&state.paths.config_dir) {
+                tracing::warn!("failed to clear biometric vault key: {e}");
+            }
+        }
+        prev
+    };
+    let mut keys = Vec::new();
+    if let Some(k) = account {
+        keys.push(k);
+    }
+    if let Some(k) = stored_key {
+        if !keys.contains(&k) {
+            keys.push(k);
+        }
+    }
+    if !keys.is_empty() {
+        let _ = tokio::task::spawn_blocking(move || {
+            for k in keys {
+                let _ = biometric::delete(&k);
+            }
+        })
+        .await;
+    }
+}
+
+#[tauri::command]
+pub async fn biometric_status(state: State<'_, AppState>) -> Res<BiometricStatus> {
+    Ok(resolve_biometric_status(&state).await)
+}
+
+#[tauri::command]
+pub async fn biometric_enable(state: State<'_, AppState>, reason: Option<String>) -> Res<BiometricEnableResult> {
+    let password: Zeroizing<String> = {
+        let guard = state.vault.lock().await;
+        let u = guard.as_ref().ok_or_else(locked)?;
+        if u.creds.keyfile.is_some() {
+            return Err(Error::InvalidArgument(
+                "biometric unlock is not supported for vaults that use a key file".into(),
+            ));
+        }
+        let pw = u
+            .creds
+            .password
+            .as_deref()
+            .filter(|p| !p.is_empty())
+            .ok_or_else(|| Error::InvalidArgument("vault has no master password".into()))?;
+        Zeroizing::new(pw.to_owned())
+    };
+
+    let settings = state.settings.lock().await.clone();
+    let account = biometric::vault_key(&settings)
+        .ok_or_else(|| Error::InvalidArgument("no vault configured".into()))?;
+    let prompt = reason
+        .filter(|r| !r.trim().is_empty())
+        .unwrap_or_else(|| "Enable biometric unlock for Keepveil".into());
+
+    let account_clone = account.clone();
+    let res = tokio::task::spawn_blocking(move || {
+        biometric::authenticate_and_store(&account_clone, &password, &prompt)
+    })
+    .await
+    .map_err(|e| Error::Other(format!("biometric task failed: {e}")))?;
+
+    match res {
+        Ok(()) => {
+            {
+                let mut s = state.settings.lock().await;
+                s.security.biometric_vault_key = Some(account);
+                s.save(&state.paths.config_dir)?;
+            }
+            let status = resolve_biometric_status(&state).await;
+            Ok(BiometricEnableResult { outcome: "enabled", status })
+        }
+        Err(BiometricError::Cancelled) => {
+            let status = resolve_biometric_status(&state).await;
+            Ok(BiometricEnableResult { outcome: "cancelled", status })
+        }
+        Err(e) => Err(Error::Other(e.to_string())),
+    }
+}
+
+#[tauri::command]
+pub async fn biometric_disable(state: State<'_, AppState>) -> Res<BiometricStatus> {
+    let settings = state.settings.lock().await.clone();
+    let current = biometric::vault_key(&settings);
+    let stored = settings.security.biometric_vault_key.clone();
+
+    let mut keys = Vec::new();
+    if let Some(k) = current {
+        keys.push(k);
+    }
+    if let Some(k) = stored {
+        if !keys.contains(&k) {
+            keys.push(k);
+        }
+    }
+    let _ = tokio::task::spawn_blocking(move || {
+        for k in keys {
+            if let Err(e) = biometric::delete(&k) {
+                tracing::warn!("failed to delete biometric keychain item: {e}");
+            }
+        }
+    })
+    .await;
+
+    {
+        let mut s = state.settings.lock().await;
+        if s.security.biometric_vault_key.is_some() {
+            s.security.biometric_vault_key = None;
+            s.save(&state.paths.config_dir)?;
+        }
+    }
+
+    Ok(resolve_biometric_status(&state).await)
+}
+
+#[tauri::command]
+pub async fn vault_unlock_biometric<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    reason: Option<String>,
+) -> Res<BiometricUnlockResult> {
+    let settings = state.settings.lock().await.clone();
+    let file = settings
+        .vault_file(&state.paths.data_dir)
+        .ok_or_else(|| Error::InvalidArgument("no vault configured".into()))?;
+    let account = biometric::vault_key(&settings)
+        .ok_or_else(|| Error::InvalidArgument("no vault configured".into()))?;
+    let prompt = reason
+        .filter(|r| !r.trim().is_empty())
+        .unwrap_or_else(|| "Unlock Keepveil vault".into());
+
+    let account_clone = account.clone();
+    let retrieved = tokio::task::spawn_blocking(move || biometric::retrieve(&account_clone, &prompt))
+        .await
+        .map_err(|e| Error::Other(format!("biometric task failed: {e}")))?;
+
+    let password = match retrieved {
+        Ok(pw) => pw,
+        Err(BiometricError::Cancelled) => {
+            return Ok(BiometricUnlockResult { outcome: "cancelled", message: None });
+        }
+        Err(BiometricError::NotFound | BiometricError::AuthFailed(_)) => {
+            clear_biometric_key(&state, Some(account)).await;
+            return Ok(BiometricUnlockResult { outcome: "invalidated", message: None });
+        }
+        Err(e) => return Err(Error::Other(e.to_string())),
+    };
+
+    if settings.vault.mode == SyncMode::Webdav {
+        match store::webdav_fetch_to_cache(&app).await {
+            Ok(true) => {}
+            Ok(false) => return Err(Error::NotFound("remote vault".into())),
+            Err(e) if file.exists() => tracing::warn!("WebDAV fetch failed, using cache: {e}"),
+            Err(e) => return Err(e),
+        }
+    }
+    if !file.exists() {
+        return Err(Error::NotFound(file.to_string_lossy().into_owned()));
+    }
+
+    let creds = Credentials::password(password.as_str());
+    let vault = match store::open_file(&file, &creds).await {
+        Ok(v) => v,
+        Err(Error::InvalidKey) => {
+            clear_biometric_key(&state, Some(account)).await;
+            return Ok(BiometricUnlockResult { outcome: "wrong-password", message: None });
+        }
+        Err(e) => return Err(e),
+    };
+    unlock_with(&app, &state, file, vault, creds).await?;
+    Ok(BiometricUnlockResult { outcome: "unlocked", message: None })
+}
+
 #[tauri::command]
 pub async fn vault_lock<R: Runtime>(app: AppHandle<R>) -> Res<()> {
     autolock::lock(&app).await;
@@ -202,6 +446,7 @@ pub async fn vault_change_password<R: Runtime>(app: AppHandle<R>, state: State<'
     if next.is_empty() {
         return Err(Error::InvalidArgument("new password is empty".into()));
     }
+    let next_pw = Zeroizing::new(next.clone());
     state.touch_activity().await;
     {
         let mut guard = state.vault.lock().await;
@@ -214,6 +459,25 @@ pub async fn vault_change_password<R: Runtime>(app: AppHandle<R>, state: State<'
         u.creds = Credentials { password: Some(next), keyfile: u.creds.keyfile.clone() };
         u.vault.change_key(vault_core::vault::KdfParams::default());
         store::write_vault(u).await?;
+    }
+    let settings = state.settings.lock().await.clone();
+    if let Some(account) = biometric::vault_key(&settings) {
+        let should_update = if settings.security.biometric_vault_key.as_deref() == Some(account.as_str()) {
+            true
+        } else {
+            let a = account.clone();
+            tokio::task::spawn_blocking(move || biometric::probe(Some(&a)).has_item)
+                .await
+                .unwrap_or(false)
+        };
+        if should_update {
+            let a = account.clone();
+            let res = tokio::task::spawn_blocking(move || biometric::store(&a, &next_pw)).await;
+            if !matches!(res, Ok(Ok(()))) {
+                tracing::warn!("failed to update biometric keychain item after password change; clearing");
+                clear_biometric_key(&state, Some(account)).await;
+            }
+        }
     }
     if state.settings.lock().await.vault.mode == SyncMode::Webdav {
         store::sync_in_background(&app);
@@ -373,9 +637,11 @@ pub async fn settings_set<R: Runtime>(app: AppHandle<R>, state: State<'_, AppSta
     let (old_file, new_file, mode_changed, agent_changed) = {
         let mut s = state.settings.lock().await;
         let old_file = s.vault_file(&state.paths.data_dir);
+        let prev_bio_key = s.security.biometric_vault_key.clone();
         let mode_changed = s.vault.mode != settings.vault.mode;
         let agent_changed = s.agent != settings.agent;
         *s = settings;
+        s.security.biometric_vault_key = prev_bio_key;
         s.save(&state.paths.config_dir)?;
         (old_file, s.vault_file(&state.paths.data_dir), mode_changed, agent_changed)
     };

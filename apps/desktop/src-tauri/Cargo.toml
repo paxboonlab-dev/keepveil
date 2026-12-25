@@ -42,6 +42,8 @@ thiserror = { workspace = true }
 url = "2"
 psl = "2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "webpki-roots"] }
+sha2 = "0.10"
+zeroize = "1"
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
@@ -49,9 +51,10 @@ tempfile = "3"
 p256 = { version = "0.13", features = ["ecdsa", "pkcs8", "pem"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", features = ["NSWindow", "NSButton", "NSView", "NSResponder", "NSControl"] }
-objc2-foundation = { version = "0.3", features = ["NSGeometry"] }
+objc2-foundation = { version = "0.3", features = ["NSGeometry", "NSString"] }
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"

@@ -7,6 +7,9 @@ import type {
   AgentClientApplyResult,
   AgentLeaseInfo,
   AgentStatus,
+  BiometricEnableResult,
+  BiometricStatus,
+  BiometricUnlockResult,
   BrowserApplyResult,
   CloudFolder,
   EventMap,
@@ -33,8 +36,12 @@ export interface Api {
   vaultStatus(): Promise<VaultStatus>;
   vaultCreate(args: { path: string; password: string; name: string }): Promise<void>;
   vaultUnlock(args: { password: string; keyfile?: string }): Promise<void>;
+  vaultUnlockBiometric(reason?: string): Promise<BiometricUnlockResult>;
   vaultLock(): Promise<void>;
   vaultChangePassword(args: { current: string; next: string }): Promise<void>;
+  biometricStatus(): Promise<BiometricStatus>;
+  biometricEnable(reason?: string): Promise<BiometricEnableResult>;
+  biometricDisable(): Promise<BiometricStatus>;
   // items
   itemsList(): Promise<ItemSummary[]>;
   itemGet(id: string): Promise<Item>;
@@ -111,8 +118,12 @@ function createTauriApi(): Api {
     vaultStatus: () => inv('vault_status'),
     vaultCreate: (a) => inv('vault_create', a),
     vaultUnlock: (a) => inv('vault_unlock', a),
+    vaultUnlockBiometric: (reason) => inv('vault_unlock_biometric', { reason }),
     vaultLock: () => inv('vault_lock'),
     vaultChangePassword: (a) => inv('vault_change_password', a),
+    biometricStatus: () => inv('biometric_status'),
+    biometricEnable: (reason) => inv('biometric_enable', { reason }),
+    biometricDisable: () => inv('biometric_disable'),
 
     itemsList: () => inv('items_list'),
     itemGet: (id) => inv('item_get', { id }),

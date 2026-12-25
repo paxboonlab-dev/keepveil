@@ -259,8 +259,9 @@ jobs:
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
         run: |
-          for var in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_BASE64; do
+          for var in APPLE_SIGNING_IDENTITY APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_BASE64; do
             if [ -z "${!var}" ]; then
               echo "::error::Missing required secret: $var (refusing to build unsigned macOS release)"
               exit 1
@@ -269,14 +270,44 @@ jobs:
           printf '%s' "$APPLE_API_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
           chmod 600 "$RUNNER_TEMP/AuthKey.p8"
           echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+          # Reuse the existing signing identity on self-hosted Macs to avoid duplicate keychain
+          # collisions ("ambiguous identity"); otherwise import the certificate into a temp keychain.
+          if security find-identity -v -p codesigning | grep -Fq "$APPLE_SIGNING_IDENTITY"; then
+            echo "Using existing codesigning identity from local keychain"
+          else
+            for var in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD; do
+              if [ -z "${!var}" ]; then
+                echo "::error::Missing required secret: $var (signing identity not found in local keychain)"
+                exit 1
+              fi
+            done
+            kc="$RUNNER_TEMP/signing.keychain-db"
+            kc_pass=$(openssl rand -base64 24)
+            printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security create-keychain -p "$kc_pass" "$kc"
+            security set-keychain-settings -lut 21600 "$kc"
+            security unlock-keychain -p "$kc_pass" "$kc"
+            security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+            security set-key-partition-list -S apple-tool:,apple: -s -k "$kc_pass" "$kc"
+            existing=$(security list-keychains -d user | tr -d '"' | tr '\n' ' ')
+            security list-keychains -d user -s "$kc" $existing
+          fi
+          if [ -n "$APPLE_PROVISIONING_PROFILE_BASE64" ]; then
+            printf '%s' "$APPLE_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/keepveil.provisionprofile"
+            chmod 600 "$RUNNER_TEMP/keepveil.provisionprofile"
+            echo "APPLE_PROVISIONING_PROFILE_PATH=$RUNNER_TEMP/keepveil.provisionprofile" >> "$GITHUB_ENV"
+          else
+            echo "::warning::APPLE_PROVISIONING_PROFILE_BASE64 is not set; macOS Touch ID (Data Protection Keychain) will be unavailable in this build"
+          fi
+
+      - name: Clean stale macOS bundle outputs
+        run: rm -rf target/release/bundle target/${{ steps.arch.outputs.cross_target }}/release/bundle
 
       - name: Build native macOS installers (${{ steps.arch.outputs.native_arch }})
         working-directory: apps/desktop
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
@@ -287,8 +318,6 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
@@ -296,30 +325,14 @@ jobs:
 
       - name: Sign, notarize, and staple macOS DMGs
         env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           native_dmg=$(ls target/release/bundle/dmg/*.dmg | head -1)
           cross_dmg=$(ls target/${{ steps.arch.outputs.cross_target }}/release/bundle/dmg/*.dmg | head -1)
-          kc_ready=0
           for dmg in "$native_dmg" "$cross_dmg"; do
             if ! xcrun stapler validate "$dmg"; then
-              if [ "$kc_ready" -eq 0 ]; then
-                kc="$RUNNER_TEMP/dmg-sign.keychain-db"
-                kc_pass=$(openssl rand -base64 24)
-                printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-                security create-keychain -p "$kc_pass" "$kc"
-                security set-keychain-settings -lut 21600 "$kc"
-                security unlock-keychain -p "$kc_pass" "$kc"
-                security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
-                security set-key-partition-list -S apple-tool:,apple: -s -k "$kc_pass" "$kc"
-                existing=$(security list-keychains -d user | tr -d '"' | tr '\n' ' ')
-                security list-keychains -d user -s "$kc" $existing
-                kc_ready=1
-              fi
               codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$dmg"
               xcrun notarytool submit "$dmg" --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait
               xcrun stapler staple "$dmg"
@@ -358,8 +371,10 @@ jobs:
       - name: Cleanup Apple credentials
         if: always()
         run: |
-          security delete-keychain "$RUNNER_TEMP/dmg-sign.keychain-db" 2>/dev/null || true
-          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/AuthKey.p8"
+          if [ -f "$RUNNER_TEMP/signing.keychain-db" ]; then
+            security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          fi
+          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/keepveil.provisionprofile"
 
       - uses: actions/upload-artifact@v4
         with:

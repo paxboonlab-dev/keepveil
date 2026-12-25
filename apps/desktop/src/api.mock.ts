@@ -111,6 +111,7 @@ const state = {
     },
   ] as AgentAuditEvent[],
   webdavPassword: '' as string,
+  biometricEnabled: false,
   sync: {
     mode: 'folder',
     state: 'idle',
@@ -163,6 +164,13 @@ export const mockApi: Api = {
     if (!password || password === 'wrong') throw err('bad-credentials', 'Incorrect master password');
     state.vault = 'unlocked';
   },
+  async vaultUnlockBiometric() {
+    await delay(400);
+    if (state.vault === 'no-vault') throw err('no-vault', 'No vault configured');
+    if (!state.biometricEnabled) return { outcome: 'invalidated' };
+    state.vault = 'unlocked';
+    return { outcome: 'unlocked' };
+  },
   async vaultLock() {
     await delay(80);
     state.vault = 'locked';
@@ -172,6 +180,45 @@ export const mockApi: Api = {
     requireUnlocked();
     if (!current || current === 'wrong') throw err('bad-credentials', 'Current password is incorrect');
     if (next.length < 8) throw err('weak', 'New password too short');
+  },
+  async biometricStatus() {
+    await delay(40);
+    return {
+      supported: true,
+      available: true,
+      needsSigning: false,
+      enabled: state.biometricEnabled,
+      invalidated: false,
+      biometryName: 'Touch ID',
+    };
+  },
+  async biometricEnable() {
+    await delay(300);
+    requireUnlocked();
+    state.biometricEnabled = true;
+    return {
+      outcome: 'enabled',
+      status: {
+        supported: true,
+        available: true,
+        needsSigning: false,
+        enabled: true,
+        invalidated: false,
+        biometryName: 'Touch ID',
+      },
+    };
+  },
+  async biometricDisable() {
+    await delay(100);
+    state.biometricEnabled = false;
+    return {
+      supported: true,
+      available: true,
+      needsSigning: false,
+      enabled: false,
+      invalidated: false,
+      biometryName: 'Touch ID',
+    };
   },
 
   async itemsList() {

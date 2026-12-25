@@ -132,6 +132,7 @@ export interface Settings {
     autoLockMinutes: number;
     clearClipboardSeconds: number;
     lockOnSleep: boolean;
+    biometricVaultKey?: string | null;
   };
   browserIntegration: {
     chrome: boolean;
@@ -160,6 +161,25 @@ export interface VaultStatus {
   path?: string;
   mode: SyncMode;
   name?: string;
+}
+
+export interface BiometricStatus {
+  supported: boolean;
+  available: boolean;
+  needsSigning: boolean;
+  enabled: boolean;
+  invalidated: boolean;
+  biometryName?: string;
+}
+
+export interface BiometricEnableResult {
+  outcome: 'enabled' | 'cancelled';
+  status: BiometricStatus;
+}
+
+export interface BiometricUnlockResult {
+  outcome: 'unlocked' | 'cancelled' | 'invalidated' | 'wrong-password';
+  message?: string;
 }
 
 export type SyncState = 'idle' | 'syncing' | 'error' | 'conflict';

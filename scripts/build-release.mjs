@@ -5,7 +5,8 @@
 // builder's user name and checkout location, e.g. C:\Users\<name>\.cargo\registry\... .
 // Remap them to neutral prefixes before building.
 import { execFileSync } from 'node:child_process';
-import { homedir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -66,21 +67,201 @@ execFileSync(
 const updaterConfig = process.env.TAURI_SIGNING_PRIVATE_KEY
   ? ['--config', 'src-tauri/tauri.updater.conf.json']
   : [];
-execFileSync(
-  'pnpm',
-  [
-    'tauri',
-    'build',
-    '--config',
-    'src-tauri/tauri.bundle.conf.json',
-    ...updaterConfig,
-    ...(target ? ['--target', target] : []),
-    ...extraArgs,
-  ],
-  {
-    cwd: join(root, 'apps/desktop'),
-    env,
-    stdio: 'inherit',
-    shell: process.platform === 'win32',
-  },
-);
+
+const hasMacProfile = process.platform === 'darwin' && Boolean(process.env.APPLE_PROVISIONING_PROFILE_PATH);
+let macProfileConfigPath = '';
+const macProfileConfig = [];
+let tauriExtraArgs = extraArgs;
+let appOnly = false;
+let buildEnv = env;
+
+if (hasMacProfile) {
+  const signingIdentity = process.env.APPLE_SIGNING_IDENTITY;
+  if (!signingIdentity) {
+    console.error('APPLE_SIGNING_IDENTITY is required when APPLE_PROVISIONING_PROFILE_PATH is set');
+    process.exit(1);
+  }
+  const profilePath = resolve(process.env.APPLE_PROVISIONING_PROFILE_PATH);
+  if (!existsSync(profilePath)) {
+    console.error(`APPLE_PROVISIONING_PROFILE_PATH does not exist: ${profilePath}`);
+    process.exit(1);
+  }
+
+  // Strip caller --bundles/-b args and build only Keepveil.app first so we can re-sign sidecars
+  // without restricted entitlements before notarization, updater archiving, and DMG creation.
+  const filtered = [];
+  let requestedBundles = null;
+  for (let i = 0; i < extraArgs.length; i += 1) {
+    const arg = extraArgs[i];
+    if (arg === '--bundles' || arg === '-b') {
+      const val = extraArgs[i + 1];
+      if (!val || val.startsWith('-')) {
+        console.error(`Missing value for ${arg}`);
+        process.exit(1);
+      }
+      requestedBundles = val;
+      i += 1;
+    } else if (arg.startsWith('--bundles=')) {
+      requestedBundles = arg.slice('--bundles='.length);
+    } else if (arg.startsWith('-b=')) {
+      requestedBundles = arg.slice('-b='.length);
+    } else {
+      filtered.push(arg);
+    }
+  }
+  appOnly = requestedBundles !== null && requestedBundles.split(',').map((s) => s.trim()).filter(Boolean).every((b) => b === 'app');
+  tauriExtraArgs = [...filtered, '--bundles', 'app'];
+
+  // Defer notarization until after sidecars have been re-signed without Entitlements.plist.
+  buildEnv = { ...env };
+  for (const key of ['APPLE_API_KEY', 'APPLE_API_KEY_PATH', 'APPLE_API_ISSUER', 'APPLE_ID', 'APPLE_PASSWORD', 'APPLE_TEAM_ID']) {
+    delete buildEnv[key];
+  }
+
+  macProfileConfigPath = join(tmpdir(), `keepveil-macos-profile-${process.pid}.json`);
+  writeFileSync(
+    macProfileConfigPath,
+    JSON.stringify({
+      bundle: {
+        macOS: {
+          entitlements: 'Entitlements.plist',
+          files: {
+            'embedded.provisionprofile': profilePath,
+          },
+        },
+      },
+    }),
+    'utf8',
+  );
+  macProfileConfig.push('--config', macProfileConfigPath);
+}
+
+try {
+  execFileSync(
+    'pnpm',
+    [
+      'tauri',
+      'build',
+      '--config',
+      'src-tauri/tauri.bundle.conf.json',
+      ...updaterConfig,
+      ...macProfileConfig,
+      ...(target ? ['--target', target] : []),
+      ...tauriExtraArgs,
+    ],
+    {
+      cwd: join(root, 'apps/desktop'),
+      env: buildEnv,
+      stdio: 'inherit',
+      shell: process.platform === 'win32',
+    },
+  );
+
+  if (hasMacProfile) {
+    const signingIdentity = process.env.APPLE_SIGNING_IDENTITY;
+    const entitlementsPath = join(root, 'apps/desktop/src-tauri/Entitlements.plist');
+    const macosBundleDir = target
+      ? join(root, 'target', target, 'release', 'bundle', 'macos')
+      : join(root, 'target', 'release', 'bundle', 'macos');
+    const appPath = join(macosBundleDir, 'Keepveil.app');
+    if (!existsSync(appPath)) {
+      throw new Error(`Expected macOS app bundle at ${appPath}`);
+    }
+
+    // Re-sign standalone sidecars WITHOUT Entitlements.plist: macOS AMFI SIGKILLs (137)
+    // executables in Contents/MacOS/ that claim application-identifier / keychain-access-groups
+    // because embedded.provisionprofile only covers the outer app bundle.
+    for (const sidecar of ['keepveil-host', 'keepveil-cli']) {
+      const sidecarPath = join(appPath, 'Contents', 'MacOS', sidecar);
+      if (existsSync(sidecarPath)) {
+        execFileSync(
+          'codesign',
+          ['--force', '--options', 'runtime', '--timestamp', '--sign', signingIdentity, sidecarPath],
+          { stdio: 'inherit' },
+        );
+      }
+    }
+
+    // Re-sign the main executable and outer .app bundle WITH Entitlements.plist.
+    execFileSync(
+      'codesign',
+      ['--force', '--options', 'runtime', '--timestamp', '--entitlements', entitlementsPath, '--sign', signingIdentity, join(appPath, 'Contents', 'MacOS', 'keepveil')],
+      { stdio: 'inherit' },
+    );
+    execFileSync(
+      'codesign',
+      ['--force', '--options', 'runtime', '--timestamp', '--entitlements', entitlementsPath, '--sign', signingIdentity, appPath],
+      { stdio: 'inherit' },
+    );
+    execFileSync('codesign', ['--verify', '--deep', '--strict', '--verbose=2', appPath], { stdio: 'inherit' });
+
+    if (!appOnly) {
+      if (process.env.APPLE_API_KEY && process.env.APPLE_API_ISSUER && process.env.APPLE_API_KEY_PATH) {
+        const tmpZip = join(tmpdir(), `keepveil-notarize-${process.pid}.zip`);
+        try {
+          execFileSync('ditto', ['-c', '-k', '--keepParent', appPath, tmpZip], { stdio: 'inherit' });
+          execFileSync(
+            'xcrun',
+            [
+              'notarytool',
+              'submit',
+              tmpZip,
+              '--key',
+              process.env.APPLE_API_KEY_PATH,
+              '--key-id',
+              process.env.APPLE_API_KEY,
+              '--issuer',
+              process.env.APPLE_API_ISSUER,
+              '--wait',
+            ],
+            { stdio: 'inherit' },
+          );
+          execFileSync('xcrun', ['stapler', 'staple', appPath], { stdio: 'inherit' });
+        } finally {
+          rmSync(tmpZip, { force: true });
+        }
+      }
+
+      if (process.env.TAURI_SIGNING_PRIVATE_KEY) {
+        const tarPath = join(macosBundleDir, 'Keepveil.app.tar.gz');
+        execFileSync('tar', ['-czf', tarPath, '-C', macosBundleDir, 'Keepveil.app'], { stdio: 'inherit' });
+        execFileSync('pnpm', ['tauri', 'signer', 'sign', tarPath], {
+          cwd: join(root, 'apps/desktop'),
+          env,
+          stdio: 'inherit',
+        });
+      }
+
+      const tauriConf = JSON.parse(readFileSync(join(root, 'apps/desktop/src-tauri/tauri.conf.json'), 'utf8'));
+      const version = tauriConf.version;
+      const archLabel = target.startsWith('x86_64')
+        ? 'x64'
+        : target.startsWith('aarch64')
+          ? 'aarch64'
+          : process.arch === 'arm64'
+            ? 'aarch64'
+            : 'x64';
+      const dmgDir = target
+        ? join(root, 'target', target, 'release', 'bundle', 'dmg')
+        : join(root, 'target', 'release', 'bundle', 'dmg');
+      mkdirSync(dmgDir, { recursive: true });
+      const dmgPath = join(dmgDir, `Keepveil_${version}_${archLabel}.dmg`);
+      const stage = mkdtempSync(join(tmpdir(), 'keepveil-dmg-'));
+      try {
+        execFileSync('ditto', [appPath, join(stage, 'Keepveil.app')], { stdio: 'inherit' });
+        symlinkSync('/Applications', join(stage, 'Applications'));
+        execFileSync(
+          'hdiutil',
+          ['create', '-volname', 'Keepveil', '-srcfolder', stage, '-ov', '-format', 'UDZO', dmgPath],
+          { stdio: 'inherit' },
+        );
+      } finally {
+        rmSync(stage, { recursive: true, force: true });
+      }
+    }
+  }
+} finally {
+  if (macProfileConfigPath) {
+    rmSync(macProfileConfigPath, { force: true });
+  }
+}
