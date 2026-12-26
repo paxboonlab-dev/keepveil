@@ -119,3 +119,20 @@
 "err_password_mismatch" = "Die Passwörter stimmen nicht überein.";
 "saved_on_device" = "Auf diesem Gerät gespeichert";
 "kind_api" = "API-Zugangsdaten";
+
+/* settings */
+"settings" = "Einstellungen";
+"done" = "Fertig";
+"settings_sync" = "Tresor & Synchronisierung";
+"settings_security" = "Sicherheit";
+"settings_storage" = "Speicherort";
+"source_icloud" = "iCloud Drive / Dateien";
+"source_webdav" = "WebDAV";
+"source_local" = "Auf diesem Gerät";
+"settings_save_icloud" = "In iCloud Drive speichern & synchronisieren…";
+"settings_save_icloud_hint" = "Speichere deinen aktuellen Tresor in iCloud Drive oder Dateien, um mit dieser .kdbx-Datei weiter zu synchronisieren. Die vorherige Serverkopie bleibt erhalten.";
+"settings_open_icloud" = "Anderen iCloud-/Dateien-Tresor öffnen…";
+"settings_setup_webdav" = "WebDAV-Server konfigurieren…";
+"settings_switched_icloud" = "Synchronisierung auf iCloud Drive / Dateien umgestellt";
+"settings_biometric_prompt" = "Gib einmal dein Master-Passwort ein, um die %@-Entsperrung zu aktivieren.";
+"settings_version" = "Version %@ (%@)";

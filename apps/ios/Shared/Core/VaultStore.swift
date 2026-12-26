@@ -43,6 +43,7 @@ final class VaultStore: ObservableObject {
 
     private var syncing = false
     private var syncRequested = false
+    private(set) var suppressAutoBiometric = false
 
     init(canSync: Bool = true, publishesIdentities: Bool = true) {
         self.canSync = canSync
@@ -67,9 +68,14 @@ final class VaultStore: ObservableObject {
         let download = try await offMain { try webdavFetch(config: config) }
         let vault = try await offMain { try openVault(bytes: download.bytes, password: masterPassword) }
         try writeCache(download.bytes)
+        if prefs.source != nil {
+            prefs.biometricEnabled = false
+            Keychain.delete(.masterPassword)
+        }
         try prefs.setWebdav(config)
         prefs.etag = download.etag
         prefs.pendingUpload = false
+        sync = .idle
         vault.setSyncState(etag: download.etag, pendingUpload: false)
         opened(vault)
     }
@@ -82,9 +88,15 @@ final class VaultStore: ObservableObject {
         let vault = try await offMain { try openVault(bytes: bytes, password: masterPassword) }
         let bookmark = try url.bookmarkData()
         try writeCache(bytes)
+        if prefs.source != nil {
+            prefs.biometricEnabled = false
+            Keychain.delete(.masterPassword)
+        }
+        Keychain.delete(.webdavPassword)
         prefs.source = .file(bookmark: bookmark, name: url.lastPathComponent)
         prefs.etag = nil
         prefs.pendingUpload = false
+        sync = .idle
         opened(vault)
     }
 
@@ -181,24 +193,88 @@ final class VaultStore: ObservableObject {
     }
 
     private func opened(_ vault: Vault) {
+        suppressAutoBiometric = false
         state = .unlocked(vault)
         revision += 1
         if publishesIdentities { CredentialIdentities.publish(from: vault) }
     }
 
     /// Drops the decrypted vault (the Rust object is freed with the last Swift reference).
-    func lock() {
+    func lock(manual: Bool = false) {
         guard isUnlocked else { return }
+        suppressAutoBiometric = manual
         state = .locked
+    }
+
+    /// Returns whether the most recent lock was manual, and resets the flag.
+    func consumeSuppressAutoBiometric() -> Bool {
+        let suppressed = suppressAutoBiometric
+        suppressAutoBiometric = false
+        return suppressed
     }
 
     /// Forget the vault on this device; the server copy / the file is untouched.
     func signOut() {
         lock()
+        suppressAutoBiometric = false
         try? FileManager.default.removeItem(at: cache)
         prefs.clear()
         if publishesIdentities { CredentialIdentities.removeAll() }
         state = .notConfigured
+    }
+
+    // MARK: - Settings
+
+    func setAutoLockMinutes(_ minutes: Int) {
+        prefs.autoLockMinutes = minutes
+        objectWillChange.send()
+    }
+
+    func saveBiometricPassword(_ masterPassword: String) throws {
+        try Keychain.set(Data(masterPassword.utf8), .masterPassword, biometric: true)
+        prefs.biometricEnabled = true
+        objectWillChange.send()
+    }
+
+    /// Verifies the master password against the current encrypted cache before sealing it behind biometrics.
+    func enableBiometric(masterPassword: String) async throws {
+        let bytes: Data
+        if let cached = try? Data(contentsOf: cache) {
+            bytes = cached
+        } else {
+            bytes = try await serializeCurrentVault()
+        }
+        _ = try await offMain { try openVault(bytes: bytes, password: masterPassword) }
+        try saveBiometricPassword(masterPassword)
+    }
+
+    func disableBiometric() {
+        prefs.biometricEnabled = false
+        Keychain.delete(.masterPassword)
+        objectWillChange.send()
+    }
+
+    func serializeCurrentVault() async throws -> Data {
+        guard let vault else { throw VaultError.Failed(code: "locked", detail: "the vault is locked") }
+        return try await offMain { try vault.serialize() }
+    }
+
+    /// Switches sync to a newly exported `.kdbx` file (for example in iCloud Drive / Files).
+    func switchToExportedFile(_ url: URL) async throws {
+        guard let vault else { throw VaultError.Failed(code: "locked", detail: "the vault is locked") }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let bookmark = try url.bookmarkData()
+        let bytes = try await offMain { try VaultFile.read(url) }
+        try writeCache(bytes)
+        Keychain.delete(.webdavPassword)
+        prefs.source = .file(bookmark: bookmark, name: url.lastPathComponent)
+        prefs.etag = nil
+        prefs.pendingUpload = false
+        vault.setSyncState(etag: nil, pendingUpload: false)
+        sync = .idle
+        revision += 1
+        objectWillChange.send()
     }
 
     // MARK: - Edits

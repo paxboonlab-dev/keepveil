@@ -119,3 +119,20 @@
 "err_password_mismatch" = "兩次輸入的主密碼不一致。";
 "saved_on_device" = "已儲存在這部裝置";
 "kind_api" = "API 憑證";
+
+/* settings */
+"settings" = "設定";
+"done" = "完成";
+"settings_sync" = "密碼庫與同步";
+"settings_security" = "安全";
+"settings_storage" = "儲存位置";
+"source_icloud" = "iCloud 雲碟 / 檔案";
+"source_webdav" = "WebDAV";
+"source_local" = "僅限本機";
+"settings_save_icloud" = "儲存到 iCloud 雲碟並同步…";
+"settings_save_icloud_hint" = "將目前的密碼庫另存到 iCloud 雲碟或「檔案」中，並切換為與該 .kdbx 檔案同步。原伺服器上的副本不會被刪除。";
+"settings_open_icloud" = "開啟其他 iCloud / 檔案密碼庫…";
+"settings_setup_webdav" = "設定 WebDAV 伺服器…";
+"settings_switched_icloud" = "已切換到 iCloud 雲碟 / 檔案同步";
+"settings_biometric_prompt" = "請輸入一次主密碼以開啟%@解鎖。";
+"settings_version" = "版本 %@ (%@)";

@@ -119,3 +119,20 @@
 "err_password_mismatch" = "Passwords do not match.";
 "saved_on_device" = "Saved on this device";
 "kind_api" = "API credential";
+
+/* settings */
+"settings" = "Settings";
+"done" = "Done";
+"settings_sync" = "Vault & sync";
+"settings_security" = "Security";
+"settings_storage" = "Storage";
+"source_icloud" = "iCloud Drive / Files";
+"source_webdav" = "WebDAV";
+"source_local" = "On this device";
+"settings_save_icloud" = "Save & sync with iCloud Drive…";
+"settings_save_icloud_hint" = "Save your current vault to iCloud Drive or Files to keep syncing with that .kdbx file. The previous server copy is not removed.";
+"settings_open_icloud" = "Open another iCloud / Files vault…";
+"settings_setup_webdav" = "Configure WebDAV server…";
+"settings_switched_icloud" = "Switched sync to iCloud Drive / Files";
+"settings_biometric_prompt" = "Enter your master password once to turn on %@ unlock.";
+"settings_version" = "Version %@ (%@)";

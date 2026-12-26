@@ -25,8 +25,8 @@ struct AuthFlow<Unlocked: View>: View {
         }
         .alert(L("biometric_enable_title", Biometrics.name ?? ""), isPresented: Binding(get: { biometricOffer != nil }, set: { if !$0 { biometricOffer = nil } })) {
             Button(L("biometric_enable")) {
-                if let password = biometricOffer, (try? Keychain.set(Data(password.utf8), .masterPassword, biometric: true)) != nil {
-                    store.prefs.biometricEnabled = true
+                if let password = biometricOffer {
+                    _ = try? store.saveBiometricPassword(password)
                 }
                 biometricOffer = nil
             }
@@ -169,11 +169,13 @@ private struct SourceChoice: View {
     }
 }
 
-private struct FileSetupView: View {
+struct FileSetupView: View {
     @Environment(\.palette) private var p
     @EnvironmentObject private var store: VaultStore
     let url: URL
+    var dismissLabel: String = L("choose_another")
     let onBack: () -> Void
+    var onSuccess: (() -> Void)? = nil
     @State private var master = ""
     @State private var busy = false
     @State private var error: String?
@@ -184,7 +186,7 @@ private struct FileSetupView: View {
             ErrorText(text: error)
             PrimaryButton(title: L("open"), enabled: !master.isEmpty, busy: busy) { open() }
         } footer: {
-            Button(L("choose_another")) { onBack() }.font(.subheadline).foregroundStyle(p.muted).padding(8)
+            Button(dismissLabel) { onBack() }.font(.subheadline).foregroundStyle(p.muted).padding(8)
         }
     }
 
@@ -193,7 +195,12 @@ private struct FileSetupView: View {
         busy = true
         error = nil
         Task {
-            do { try await store.setUpFile(url, masterPassword: master) } catch { self.error = error.vaultMessage }
+            do {
+                try await store.setUpFile(url, masterPassword: master)
+                onSuccess?()
+            } catch {
+                self.error = error.vaultMessage
+            }
             busy = false
         }
     }
@@ -240,18 +247,36 @@ private struct CreateVaultView: View {
     }
 }
 
-private struct WebDavSetupView: View {
+struct WebDavSetupView: View {
     @Environment(\.palette) private var p
     @EnvironmentObject private var store: VaultStore
+    let dismissLabel: String
     let onBack: () -> Void
+    let onSuccess: (() -> Void)?
     private static let isChinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
-    @State private var url = Self.isChinese ? "https://dav.jianguoyun.com/dav/" : ""
-    @State private var user = ""
+    @State private var url: String
+    @State private var user: String
     @State private var appPassword = ""
-    @State private var path = Self.isChinese ? "/我的坚果云/Keepveil/Keepveil.kdbx" : "/Keepveil/Keepveil.kdbx"
+    @State private var path: String
     @State private var master = ""
     @State private var busy = false
     @State private var error: String?
+
+    init(
+        initialURL: String? = nil,
+        initialUser: String? = nil,
+        initialPath: String? = nil,
+        dismissLabel: String = L("choose_another"),
+        onBack: @escaping () -> Void,
+        onSuccess: (() -> Void)? = nil
+    ) {
+        self.dismissLabel = dismissLabel
+        self.onBack = onBack
+        self.onSuccess = onSuccess
+        _url = State(initialValue: initialURL ?? (Self.isChinese ? "https://dav.jianguoyun.com/dav/" : ""))
+        _user = State(initialValue: initialUser ?? "")
+        _path = State(initialValue: initialPath ?? (Self.isChinese ? "/我的坚果云/Keepveil/Keepveil.kdbx" : "/Keepveil/Keepveil.kdbx"))
+    }
 
     private var ready: Bool {
         !url.trimmingCharacters(in: .whitespaces).isEmpty
@@ -274,7 +299,7 @@ private struct WebDavSetupView: View {
             ErrorText(text: error)
             PrimaryButton(title: L("setup_connect"), enabled: ready, busy: busy) { connect() }
         } footer: {
-            Button(L("choose_another")) { onBack() }.font(.subheadline).foregroundStyle(p.muted).padding(8)
+            Button(dismissLabel) { onBack() }.font(.subheadline).foregroundStyle(p.muted).padding(8)
         }
     }
 
@@ -284,7 +309,12 @@ private struct WebDavSetupView: View {
         error = nil
         let config = WebDavConfig(url: url.trimmingCharacters(in: .whitespaces), username: user.trimmingCharacters(in: .whitespaces), password: appPassword, remotePath: path.trimmingCharacters(in: .whitespaces))
         Task {
-            do { try await store.setUpWebDav(config, masterPassword: master) } catch { self.error = error.vaultMessage }
+            do {
+                try await store.setUpWebDav(config, masterPassword: master)
+                onSuccess?()
+            } catch {
+                self.error = error.vaultMessage
+            }
             busy = false
         }
     }
@@ -294,6 +324,7 @@ private struct WebDavSetupView: View {
 
 struct UnlockView: View {
     @Environment(\.palette) private var p
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var store: VaultStore
     /// Called with the password after a successful typed unlock, to offer Face ID.
     let onOfferBiometric: (String) -> Void
@@ -305,6 +336,7 @@ struct UnlockView: View {
 
     private var biometricName: String? { Biometrics.name }
     private var hasBiometric: Bool { biometricName != nil && store.prefs.biometricEnabled }
+    private var isForeground: Bool { !store.canSync || scenePhase == .active }
 
     var body: some View {
         AuthShell(title: L("unlock_title"), subtitle: store.prefs.source?.displayName) {
@@ -319,16 +351,27 @@ struct UnlockView: View {
             Button(L("sign_out")) { confirmSignOut = true }.font(.subheadline).foregroundStyle(p.muted).padding(8)
         }
         .onAppear {
-            // Offer Face ID right away when it is set up.
-            if hasBiometric && !triedBiometric {
+            if store.consumeSuppressAutoBiometric() {
                 triedBiometric = true
-                unlockWithBiometric()
+                return
+            }
+            maybeAutoUnlock()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                maybeAutoUnlock()
             }
         }
         .confirmationDialog(L("sign_out_confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button(L("sign_out"), role: .destructive) { store.signOut() }
             Button(L("cancel"), role: .cancel) {}
         }
+    }
+
+    private func maybeAutoUnlock() {
+        guard hasBiometric, !triedBiometric, isForeground else { return }
+        triedBiometric = true
+        unlockWithBiometric()
     }
 
     private func unlock(_ password: String, offerBiometric: Bool) {
@@ -362,8 +405,7 @@ struct UnlockView: View {
                     break
                 case .notFound:
                     // Biometrics changed on this device: the stored password is gone for good.
-                    store.prefs.biometricEnabled = false
-                    Keychain.delete(.masterPassword)
+                    store.disableBiometric()
                     error = L("biometric_invalidated")
                 case .authFailed:
                     error = L("biometric_failed")

@@ -119,3 +119,20 @@
 "err_password_mismatch" = "비밀번호가 일치하지 않습니다.";
 "saved_on_device" = "이 기기에 저장됨";
 "kind_api" = "API 자격 증명";
+
+/* settings */
+"settings" = "설정";
+"done" = "완료";
+"settings_sync" = "금고 및 동기화";
+"settings_security" = "보안";
+"settings_storage" = "저장 위치";
+"source_icloud" = "iCloud Drive / 파일";
+"source_webdav" = "WebDAV";
+"source_local" = "이 기기에만";
+"settings_save_icloud" = "iCloud Drive에 저장 및 동기화…";
+"settings_save_icloud_hint" = "현재 금고를 iCloud Drive 또는 파일 앱에 저장하고 해당 .kdbx 파일과 동기화하도록 전환합니다. 기존 서버 사본은 삭제되지 않습니다.";
+"settings_open_icloud" = "다른 iCloud / 파일 금고 열기…";
+"settings_setup_webdav" = "WebDAV 서버 설정…";
+"settings_switched_icloud" = "iCloud Drive / 파일 동기화로 전환됨";
+"settings_biometric_prompt" = "%@ 잠금 해제를 켜려면 마스터 비밀번호를 한 번 입력하세요.";
+"settings_version" = "버전 %@ (%@)";

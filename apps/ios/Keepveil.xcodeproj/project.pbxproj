@@ -12,6 +12,7 @@
 		0AF3C83206493522B03D2DFB /* KeepveilTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B570669D679EE81604913E99 /* KeepveilTests.swift */; };
 		13F98C41EB5B1757C0FE39B6 /* KeepveilUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D802877028B8832E61CEDF54 /* KeepveilUITests.swift */; };
 		2AEF9794AAF1B617FC255715 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = B29E92BFC0E2442BF5AF20A0 /* Keychain.swift */; };
+		306A324D815FC3E0D4FB5DAF /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F76CA19FE02DC8C43AF6289 /* SettingsView.swift */; };
 		307C487AACA530D8C78622D2 /* VaultFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 33921B1A0E0992D248C13DA9 /* VaultFFI.xcframework */; };
 		35EC4CAA3DDFEC495688EB89 /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 173B05021D8BEEA8BD831D82 /* Clipboard.swift */; };
 		3642F9B218A1EB437D275CCD /* Prefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1104610CA88397C08728E6A3 /* Prefs.swift */; };
@@ -22,6 +23,7 @@
 		688A97E9D93DAD51E66BBA49 /* KeepveilAutoFill.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D676A848B7899E8AADFF7087 /* KeepveilAutoFill.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7B90C6569595024145A5E38E /* Prefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1104610CA88397C08728E6A3 /* Prefs.swift */; };
 		839ECD5CF2BDE895C0936837 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2E3AC237A7C7F5C77D9AB79E /* PrivacyInfo.xcprivacy */; };
+		8750E21818BC5381D3C5E9C2 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F76CA19FE02DC8C43AF6289 /* SettingsView.swift */; };
 		88B961B13F0804BA4098C6DD /* Clipboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 173B05021D8BEEA8BD831D82 /* Clipboard.swift */; };
 		99C2C0B5E3D5097DD5BFBEF4 /* EditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F04FEAFB33B84D46971C69C4 /* EditView.swift */; };
 		A3A29F1F2E60DD11E6C82657 /* VaultViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62B50C5D098623F6B897F10C /* VaultViews.swift */; };
@@ -92,6 +94,7 @@
 		62278BEF52D7161C6009A39F /* CredentialProviderViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialProviderViewController.swift; sourceTree = "<group>"; };
 		62B50C5D098623F6B897F10C /* VaultViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultViews.swift; sourceTree = "<group>"; };
 		7301406DCB0E11246AB13F1D /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		7F76CA19FE02DC8C43AF6289 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		86A09970BB887314AA1CDBD7 /* KeepveilTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KeepveilTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		93C45AA76BCEA8F505B63D9A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A152BA66D8D5B845B697E3D6 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -218,6 +221,7 @@
 			children = (
 				E4312A12A6B771D1E96FDBAF /* AuthViews.swift */,
 				F04FEAFB33B84D46971C69C4 /* EditView.swift */,
+				7F76CA19FE02DC8C43AF6289 /* SettingsView.swift */,
 				93C45AA76BCEA8F505B63D9A /* Theme.swift */,
 				62B50C5D098623F6B897F10C /* VaultViews.swift */,
 			);
@@ -432,6 +436,7 @@
 				4239B55F19092D64FD759F39 /* EditView.swift in Sources */,
 				2AEF9794AAF1B617FC255715 /* Keychain.swift in Sources */,
 				7B90C6569595024145A5E38E /* Prefs.swift in Sources */,
+				306A324D815FC3E0D4FB5DAF /* SettingsView.swift in Sources */,
 				51E5DD1759C920A01F212A04 /* Theme.swift in Sources */,
 				3CA0977D6EAE8F11DCBB4FAA /* VaultStore.swift in Sources */,
 				A3A29F1F2E60DD11E6C82657 /* VaultViews.swift in Sources */,
@@ -465,6 +470,7 @@
 				011D436CABD48984A2A807D2 /* KeepveilApp.swift in Sources */,
 				D3C6BB100A55E9488CCA7F53 /* Keychain.swift in Sources */,
 				3642F9B218A1EB437D275CCD /* Prefs.swift in Sources */,
+				8750E21818BC5381D3C5E9C2 /* SettingsView.swift in Sources */,
 				D4320302113FED071B959900 /* Theme.swift in Sources */,
 				EB23075D95BBA0CF31852F75 /* VaultStore.swift in Sources */,
 				F635E8CF31439578E9F8D499 /* VaultViews.swift in Sources */,

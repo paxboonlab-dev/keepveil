@@ -211,6 +211,91 @@ final class KeepveilTests: XCTestCase {
             .appendingPathComponent("PlugIns/KeepveilAutoFill.appex/PrivacyInfo.xcprivacy")
         XCTAssertTrue(FileManager.default.fileExists(atPath: autoFillManifest.path))
     }
+
+    func testManualLockSuppressesAutoBiometric() async throws {
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        try await store.createLocalVault(name: "Bio Lock Test", masterPassword: "master-pw")
+
+        store.lock()
+        XCTAssertFalse(store.suppressAutoBiometric)
+        XCTAssertFalse(store.consumeSuppressAutoBiometric())
+
+        try await store.unlock(masterPassword: "master-pw")
+        store.lock(manual: true)
+        XCTAssertTrue(store.suppressAutoBiometric)
+        XCTAssertTrue(store.consumeSuppressAutoBiometric())
+        XCTAssertFalse(store.consumeSuppressAutoBiometric())
+
+        try await store.unlock(masterPassword: "master-pw")
+        XCTAssertFalse(store.suppressAutoBiometric)
+    }
+
+    func testSwitchToExportedFileMigratesFromLocalAndWebDav() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-export-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        try await store.createLocalVault(name: "Export Vault", masterPassword: "pw")
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "Initial", username: "u1", password: "p1",
+            urls: ["https://initial.example"], notes: "", favorite: false, totp: nil
+        ))
+
+        let localExportURL = dir.appendingPathComponent("Exported.kdbx")
+        let exportedBytes = try await store.serializeCurrentVault()
+        try VaultFile.write(exportedBytes, to: localExportURL)
+        try await store.switchToExportedFile(localExportURL)
+
+        if case let .file(_, name) = store.prefs.source {
+            XCTAssertEqual(name, "Exported.kdbx")
+        } else {
+            XCTFail("Expected .file source after switchToExportedFile")
+        }
+        XCTAssertNil(store.prefs.etag)
+        XCTAssertFalse(store.prefs.pendingUpload)
+        XCTAssertEqual(store.sync, .idle)
+
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "After Export", username: "u2", password: "p2",
+            urls: ["https://after.example"], notes: "", favorite: false, totp: nil
+        ))
+        await store.syncNow()
+        XCTAssertEqual(store.sync, .idle)
+        let onDisk = try openVault(bytes: try VaultFile.read(localExportURL), password: "pw")
+        XCTAssertEqual(Set(onDisk.items().map(\.title)), ["Initial", "After Export"])
+
+        // Wrong master password rejected when enabling biometrics.
+        do {
+            try await store.enableBiometric(masterPassword: "wrong")
+            XCTFail("Expected enableBiometric to fail with wrong password")
+        } catch {
+            XCTAssertEqual(error.vaultMessage, L("err_wrong_password"))
+        }
+        XCTAssertFalse(store.prefs.biometricEnabled)
+
+        // Also verify migrating from WebDAV clears etag and stored WebDAV password.
+        let server = try MockWebDavServer(expectedUser: "alice", expectedPass: "app-secret")
+        let port = try await server.start()
+        defer { server.stop() }
+        server.seed(path: "/Keepveil/Keepveil.kdbx", data: try VaultFile.read(localExportURL))
+        let config = WebDavConfig(url: "http://127.0.0.1:\(port)/dav/", username: "alice", password: "app-secret", remotePath: "/Keepveil/Keepveil.kdbx")
+        try await store.setUpWebDav(config, masterPassword: "pw")
+        XCTAssertNotNil(store.prefs.etag)
+        XCTAssertNoThrow(try Keychain.get(.webdavPassword))
+
+        let davExportURL = dir.appendingPathComponent("MigratedFromDav.kdbx")
+        try VaultFile.write(try await store.serializeCurrentVault(), to: davExportURL)
+        try await store.switchToExportedFile(davExportURL)
+        if case let .file(_, name) = store.prefs.source {
+            XCTAssertEqual(name, "MigratedFromDav.kdbx")
+        } else {
+            XCTFail("Expected .file source after migrating from WebDAV")
+        }
+        XCTAssertNil(store.prefs.etag)
+        XCTAssertFalse(store.prefs.pendingUpload)
+        XCTAssertThrowsError(try Keychain.get(.webdavPassword))
+    }
 }
 
 /// Minimal in-process HTTP/1.1 WebDAV mock server using Network.framework (`127.0.0.1:0`).

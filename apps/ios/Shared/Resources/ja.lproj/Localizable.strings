@@ -119,3 +119,20 @@
 "err_password_mismatch" = "パスワードが一致しません。";
 "saved_on_device" = "この端末に保存済み";
 "kind_api" = "API 認証情報";
+
+/* settings */
+"settings" = "設定";
+"done" = "完了";
+"settings_sync" = "保管庫と同期";
+"settings_security" = "セキュリティ";
+"settings_storage" = "保存先";
+"source_icloud" = "iCloud Drive / ファイル";
+"source_webdav" = "WebDAV";
+"source_local" = "この端末のみ";
+"settings_save_icloud" = "iCloud Drive に保存して同期…";
+"settings_save_icloud_hint" = "現在の保管庫を iCloud Drive または「ファイル」に保存し、その .kdbx ファイルとの同期に切り替えます。元のサーバー上のコピーは削除されません。";
+"settings_open_icloud" = "別の iCloud / ファイルの保管庫を開く…";
+"settings_setup_webdav" = "WebDAV サーバーを設定…";
+"settings_switched_icloud" = "iCloud Drive / ファイル同期に切り替えました";
+"settings_biometric_prompt" = "%@ロック解除を有効にするには、マスターパスワードを一度入力してください。";
+"settings_version" = "バージョン %@ (%@)";

@@ -85,16 +85,24 @@ private struct NoSelection: View {
 struct ItemListView: View {
     @Environment(\.palette) private var p
     @EnvironmentObject private var store: VaultStore
+    @EnvironmentObject private var toaster: Toaster
     let vault: Vault
     let selection: Binding<String?>?
     let onNew: () -> Void
     @State private var query = ""
     @State private var items: [ItemSummary] = []
-    @State private var confirmSignOut = false
+    @State private var showSettings = false
 
     private var favorites: [ItemSummary] { query.isEmpty ? items.filter(\.favorite) : [] }
     private var regularItems: [ItemSummary] { query.isEmpty ? items.filter { !$0.favorite } : items }
     private var isLocal: Bool { store.prefs.source?.isLocal == true }
+    private var sourceLabel: String? {
+        switch store.prefs.source {
+        case .file: return L("source_icloud")
+        case .webdav: return L("source_webdav")
+        case .local, nil: return nil
+        }
+    }
 
     @ViewBuilder
     private var listContent: some View {
@@ -139,12 +147,29 @@ struct ItemListView: View {
         .contentMargins(.top, 8, for: .scrollContent)
         .listSectionSpacing(12)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            HStack {
-                SyncLine(status: store.sync, isLocal: isLocal)
-                Spacer()
+            Button {
+                showSettings = true
+            } label: {
+                HStack(spacing: 6) {
+                    if let sourceLabel {
+                        Text(sourceLabel)
+                            .font(.footnote)
+                            .foregroundStyle(p.muted)
+                        Text("·")
+                            .font(.footnote)
+                            .foregroundStyle(p.faint)
+                    }
+                    SyncLine(status: store.sync, isLocal: isLocal)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(p.faint)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .buttonStyle(.plain)
             .background(p.bg.opacity(0.95))
             .overlay(alignment: .top) {
                 Rectangle().fill(p.hairline).frame(height: 0.5)
@@ -155,45 +180,23 @@ struct ItemListView: View {
         .navigationBarTitleDisplayMode(selection != nil ? .inline : .automatic)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button { store.lock() } label: { Image(systemName: "lock") }
+                Button { store.lock(manual: true) } label: { Image(systemName: "lock") }
                     .accessibilityLabel(L("lock"))
                     .accessibilityIdentifier("vault-lock")
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu {
-                    if !isLocal {
-                        Button { store.syncInBackground() } label: { Label(L("sync_now"), systemImage: "arrow.triangle.2.circlepath") }
-                    }
-                    if store.prefs.biometricEnabled, let name = Biometrics.name {
-                        Button {
-                            store.prefs.biometricEnabled = false
-                            Keychain.delete(.masterPassword)
-                        } label: { Label(L("biometric_off", name), systemImage: name == "Touch ID" ? "touchid" : "faceid") }
-                    }
-                    Picker(L("auto_lock"), selection: Binding(get: { store.prefs.autoLockMinutes }, set: { store.prefs.autoLockMinutes = $0 })) {
-                        Text(L("auto_lock_immediately")).tag(0)
-                        Text(L("auto_lock_minutes", 1)).tag(1)
-                        Text(L("auto_lock_minutes", 5)).tag(5)
-                        Text(L("auto_lock_minutes", 15)).tag(15)
-                        Text(L("auto_lock_minutes", 60)).tag(60)
-                        Text(L("auto_lock_never")).tag(-1)
-                    }
-                    .pickerStyle(.menu)
-                    Divider()
-                    Button(role: .destructive) { confirmSignOut = true } label: { Label(L("sign_out"), systemImage: "rectangle.portrait.and.arrow.right") }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .accessibilityLabel(L("more"))
-                .accessibilityIdentifier("vault-more")
+                Button { showSettings = true } label: { Image(systemName: "gearshape") }
+                    .accessibilityLabel(L("settings"))
+                    .accessibilityIdentifier("vault-more")
                 Button(action: onNew) { Image(systemName: "plus") }
                     .accessibilityLabel(L("new_login"))
                     .accessibilityIdentifier("vault-new")
             }
         }
-        .confirmationDialog(L("sign_out_confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button(L("sign_out"), role: .destructive) { store.signOut() }
-            Button(L("cancel"), role: .cancel) {}
+        .sheet(isPresented: $showSettings) {
+            SettingsView(vault: vault)
+                .environmentObject(store)
+                .environmentObject(toaster)
         }
         .task(id: "\(query)\u{0}\(store.revision)") {
             let q = query

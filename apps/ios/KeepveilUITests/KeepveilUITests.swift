@@ -316,4 +316,37 @@ final class KeepveilUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.3)
         saveScreenshot("04-setup-sync")
     }
+
+    func testSettingsSheetAndManualLock() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--appstore-demo", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+
+        XCTAssertTrue(app.buttons["vault-more"].waitForExistence(timeout: 8))
+        app.buttons["vault-more"].tap()
+
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings-save-icloud"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Use another vault"].waitForExistence(timeout: 5))
+
+        app.buttons["Use another vault"].tap()
+        XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 5) || app.buttons["Cancel"].waitForExistence(timeout: 5))
+        if app.buttons["Cancel"].exists {
+            app.buttons["Cancel"].tap()
+        } else {
+            let dismissRegions = app.otherElements.matching(identifier: "PopoverDismissRegion")
+            if let topRegion = dismissRegions.allElementsBoundByIndex.last(where: { $0.isHittable }) {
+                topRegion.tap()
+            } else if dismissRegions.firstMatch.exists {
+                dismissRegions.firstMatch.tap()
+            }
+        }
+
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+
+        XCTAssertTrue(app.buttons["vault-lock"].waitForExistence(timeout: 5))
+        app.buttons["vault-lock"].tap()
+        XCTAssertTrue(app.buttons["unlock-submit"].waitForExistence(timeout: 5))
+    }
 }

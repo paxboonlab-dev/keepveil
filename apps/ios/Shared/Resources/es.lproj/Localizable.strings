@@ -119,3 +119,20 @@
 "err_password_mismatch" = "Las contraseñas no coinciden.";
 "saved_on_device" = "Guardado en este dispositivo";
 "kind_api" = "Credencial de API";
+
+/* settings */
+"settings" = "Ajustes";
+"done" = "Listo";
+"settings_sync" = "Bóveda y sincronización";
+"settings_security" = "Seguridad";
+"settings_storage" = "Almacenamiento";
+"source_icloud" = "iCloud Drive / Archivos";
+"source_webdav" = "WebDAV";
+"source_local" = "En este dispositivo";
+"settings_save_icloud" = "Guardar y sincronizar con iCloud Drive…";
+"settings_save_icloud_hint" = "Guarda tu bóveda actual en iCloud Drive o Archivos para seguir sincronizando con ese archivo .kdbx. La copia anterior del servidor no se elimina.";
+"settings_open_icloud" = "Abrir otra bóveda de iCloud / Archivos…";
+"settings_setup_webdav" = "Configurar servidor WebDAV…";
+"settings_switched_icloud" = "Sincronización cambiada a iCloud Drive / Archivos";
+"settings_biometric_prompt" = "Introduce tu contraseña maestra una vez para activar el desbloqueo con %@.";
+"settings_version" = "Versión %@ (%@)";

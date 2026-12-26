@@ -119,3 +119,20 @@
 "err_password_mismatch" = "Les mots de passe ne correspondent pas.";
 "saved_on_device" = "Enregistré sur cet appareil";
 "kind_api" = "Identifiant API";
+
+/* settings */
+"settings" = "Réglages";
+"done" = "Terminé";
+"settings_sync" = "Coffre et synchronisation";
+"settings_security" = "Sécurité";
+"settings_storage" = "Stockage";
+"source_icloud" = "iCloud Drive / Fichiers";
+"source_webdav" = "WebDAV";
+"source_local" = "Sur cet appareil";
+"settings_save_icloud" = "Enregistrer et synchroniser sur iCloud Drive…";
+"settings_save_icloud_hint" = "Enregistrez votre coffre actuel dans iCloud Drive ou Fichiers pour continuer la synchronisation avec ce fichier .kdbx. La copie précédente sur le serveur n’est pas supprimée.";
+"settings_open_icloud" = "Ouvrir un autre coffre iCloud / Fichiers…";
+"settings_setup_webdav" = "Configurer un serveur WebDAV…";
+"settings_switched_icloud" = "Synchronisation basculée vers iCloud Drive / Fichiers";
+"settings_biometric_prompt" = "Saisissez votre mot de passe principal une fois pour activer le déverrouillage avec %@.";
+"settings_version" = "Version %@ (%@)";
