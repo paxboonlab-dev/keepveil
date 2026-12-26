@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Keepveil Guides — AI Agent Secret Security, WebDAV Sync &amp; Migration</title>
+  <meta name="description" content="Practical guides for keeping API keys out of AI coding agents, syncing KeePass KDBX 4 vaults to iPhone via WebDAV or iCloud, and migrating from Bitwarden." />
+  <link rel="canonical" href="https://keepveil.paxboon.com/guides/" />
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="../assets/article.css" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Keepveil Guides — AI Agent Security &amp; KDBX Sync" />
+  <meta property="og:description" content="Step-by-step technical guides for local-first password management and blind-proxy API credentials for AI agents." />
+  <meta property="og:url" content="https://keepveil.paxboon.com/guides/" />
+  <meta property="og:image" content="https://keepveil.paxboon.com/assets/og-preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Keepveil", "item": "https://keepveil.paxboon.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://keepveil.paxboon.com/guides/" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="../">
+        <img src="../assets/icon.svg" alt="Keepveil icon" width="28" height="28" />
+        <span>Keepveil</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../compare/">Compare</a>
+        <a href="./" aria-current="page">Guides</a>
+        <a class="nav-hide-sm" href="../#download">Download</a>
+        <a class="nav-hide-sm" href="../support.html">Support</a>
+        <a class="nav-gh" href="https://github.com/paxboonlab-dev/keepveil">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="hub-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../">Home</a>
+      <span aria-hidden="true">/</span>
+      <span>Guides</span>
+    </nav>
+
+    <header class="article-header">
+      <div class="eyebrow-pill">Technical Guides</div>
+      <h1>Guides for local-first vaults &amp; AI agent security</h1>
+      <p class="lead">Concrete configs, CLI workflows, and real threat-model trade-offs for developers and self-hosters using standard KDBX 4 vaults.</p>
+    </header>
+
+    <div class="hub-grid">
+      <a class="hub-card" href="./ai-agent-api-key-security/">
+        <span class="hub-tag">AI Agents &middot; Blind Proxy</span>
+        <h2>Keep API keys out of Claude Code, Cursor &amp; LLM context</h2>
+        <p>Why <code>.env</code> and <code>op run</code> leak tokens on <code>printenv</code> or prompt injection, and how to use revocable <code>kvp_...</code> phantom tokens with MCP and desktop approvals.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+
+      <a class="hub-card" href="./keepass-webdav-iphone/">
+        <span class="hub-tag">iOS &middot; Sync</span>
+        <h2>Sync a KeePass (.kdbx) vault to iPhone with WebDAV or iCloud</h2>
+        <p>Connect Nextcloud, Synology NAS, Nutstore (坚果云), or iCloud Drive with offline encrypted caching, timestamp merging, and Safari AutoFill.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+
+      <a class="hub-card" href="./migrate-bitwarden-to-keepass/">
+        <span class="hub-tag">Migration &middot; TOTP</span>
+        <h2>Migrate from Bitwarden to KeePass (KDBX 4) without losing TOTP</h2>
+        <p>Export JSON or CSV from Bitwarden, import cleanly via Desktop or CLI, verify 2FA codes, and sync across desktop and iPhone.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+
+      <a class="hub-card" href="../compare/">
+        <span class="hub-tag">Comparisons</span>
+        <h2>Compare Keepveil vs Strongbox, KeePassium &amp; 1Password</h2>
+        <p>See pricing, open-source transparency, telemetry policy, and AI agent capabilities side by side.</p>
+        <span class="hub-more">View comparisons &rarr;</span>
+      </a>
+    </div>
+
+    <section class="cta-card">
+      <h2>Ready to try Keepveil?</h2>
+      <p>Free and open source (GPL-3.0) on macOS, Windows, and Linux. One-time purchase on iPhone and iPad with zero subscriptions.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="../#download">Download Keepveil</a>
+        <a class="btn" href="https://github.com/paxboonlab-dev/keepveil">View Source on GitHub</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>&copy; 2026 Paxboon</span>
+      <div class="footer-links">
+        <a href="../">Home</a>
+        <a href="../compare/">Compare</a>
+        <a href="./">Guides</a>
+        <a href="../privacy.html">Privacy Policy</a>
+        <a href="../support.html">Support &amp; FAQ</a>
+        <a href="https://github.com/paxboonlab-dev/keepveil">GitHub (GPL-3.0)</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

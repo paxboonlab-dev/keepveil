@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sync KeePass (.kdbx) to iPhone via WebDAV or iCloud Drive</title>
+  <meta name="description" content="Step-by-step guide to syncing a KeePass KDBX 4 vault between desktop and iPhone/iPad using iCloud Drive or WebDAV (Nextcloud, NAS, Nutstore) with offline Face ID AutoFill." />
+  <link rel="canonical" href="https://keepveil.paxboon.com/guides/keepass-webdav-iphone/" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="../../assets/article.css" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Sync KeePass (.kdbx) to iPhone via WebDAV or iCloud Drive" />
+  <meta property="og:description" content="Serverless multi-device KDBX 4 sync with entry-level timestamp merging, encrypted offline cache, and native Safari AutoFill." />
+  <meta property="og:url" content="https://keepveil.paxboon.com/guides/keepass-webdav-iphone/" />
+  <meta property="og:image" content="https://keepveil.paxboon.com/assets/og-preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Keepveil", "item": "https://keepveil.paxboon.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://keepveil.paxboon.com/guides/" },
+        { "@type": "ListItem", "position": 3, "name": "Sync KeePass to iPhone", "item": "https://keepveil.paxboon.com/guides/keepass-webdav-iphone/" }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "How to Sync a KeePass (.kdbx) Vault to iPhone with WebDAV or iCloud Drive",
+      "description": "Configure serverless iCloud Drive or WebDAV synchronization for KDBX 4 vaults across desktop, iPhone, and iPad with conflict merging and offline unlocking.",
+      "datePublished": "2026-12-25",
+      "dateModified": "2026-12-25",
+      "author": { "@type": "Organization", "name": "Paxboon", "url": "https://keepveil.paxboon.com/" },
+      "publisher": { "@type": "Organization", "name": "Paxboon", "url": "https://keepveil.paxboon.com/" },
+      "mainEntityOfPage": "https://keepveil.paxboon.com/guides/keepass-webdav-iphone/"
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does Keepveil work offline on iPhone if my WebDAV server or NAS is unreachable?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Keepveil stores an encrypted local cache inside its sandboxed App Group container, so unlocking, searching, copying passwords, generating TOTP codes, and AutoFill continue working 100% offline."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens if I edit the vault on both iPhone and Mac before syncing?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Keepveil performs entry-level timestamp conflict merging automatically when syncing, keeping edits made on both devices instead of silently overwriting the entire .kdbx file."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does Nutstore (坚果云) reject my login password for WebDAV?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nutstore requires a dedicated WebDAV app password generated under Account Information → Security Settings. Your regular account login password will not work over WebDAV."
+          }
+        }
+      ]
+    }
+  ]
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="../../">
+        <img src="../../assets/icon.svg" alt="Keepveil icon" width="28" height="28" />
+        <span>Keepveil</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../compare/">Compare</a>
+        <a href="../" aria-current="page">Guides</a>
+        <a class="nav-hide-sm" href="../../#download">Download</a>
+        <a class="nav-hide-sm" href="../../support.html">Support</a>
+        <a class="nav-gh" href="https://github.com/paxboonlab-dev/keepveil">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="../">Guides</a>
+      <span aria-hidden="true">/</span>
+      <span>Sync KeePass to iPhone</span>
+    </nav>
+
+    <header class="article-header">
+      <div class="eyebrow-pill">iOS &middot; WebDAV &amp; iCloud Sync</div>
+      <h1>How to sync a KeePass (.kdbx) vault to iPhone with WebDAV or iCloud Drive</h1>
+      <p class="lead">You do not need a proprietary cloud account to sync passwords between your computer, iPhone, and iPad. Here are the two cleanest serverless setups using standard KDBX 4 files.</p>
+      <div class="meta-line">Updated December 25, 2026 &middot; 5 min read</div>
+    </header>
+
+    <div class="callout">
+      <p class="callout-title">Two Serverless Options</p>
+      <p><strong>Option A (Easiest for Apple devices):</strong> Place your <code>.kdbx</code> file in <strong>iCloud Drive</strong> and open it via the Files app.<br />
+      <strong>Option B (Best cross-platform / self-hosted):</strong> Connect directly to <strong>WebDAV</strong> (Nextcloud, ownCloud, Synology NAS, or Nutstore / 坚果云)&mdash;works identically across macOS, Windows, Linux, iOS, and Android.</p>
+    </div>
+
+    <article class="prose">
+      <h2>Option A: Sync with iCloud Drive (via Apple Files)</h2>
+      <ol>
+        <li><strong>On desktop:</strong> In Keepveil Desktop (<strong>Settings &rarr; Vault &amp; Sync</strong>), select your auto-detected <strong>iCloud Drive</strong> folder (or Dropbox / OneDrive) to store your <code>Keepveil.kdbx</code> file.</li>
+        <li><strong>Wait for upload:</strong> Confirm the file appears inside iCloud Drive on your iPhone&rsquo;s <strong>Files</strong> app.</li>
+        <li><strong>On iPhone or iPad:</strong> Open Keepveil, tap to open an existing vault, and select the <code>.kdbx</code> file from iCloud Drive in the system document picker.</li>
+        <li><strong>Unlock with Face ID:</strong> Enter your master password once and opt in to biometric unlock. Your password is stored exclusively in the iOS system Keychain protected by Face ID or Touch ID.</li>
+      </ol>
+
+      <h2>Option B: Sync with WebDAV (Nextcloud, NAS, or Nutstore)</h2>
+      <p>Direct WebDAV sync avoids desktop cloud-client quirks and keeps every request strictly between your device and your server over HTTPS&mdash;your vault never passes through Keepveil or Paxboon servers.</p>
+      <ol>
+        <li><strong>Gather your WebDAV details:</strong>
+          <ul>
+            <li><strong>Nextcloud / ownCloud:</strong> Copy your WebDAV endpoint (typically <code>https://your-domain/remote.php/dav/files/USERNAME/</code>) and create a dedicated <strong>App Password</strong> under Security settings.</li>
+            <li><strong>Nutstore (坚果云):</strong> Use the built-in preset URL <code>https://dav.jianguoyun.com/dav/</code>, your account email, and an <strong>App Password</strong> generated at <em>Account &rarr; Security Settings</em> (your normal login password will fail).</li>
+            <li><strong>Synology / private NAS:</strong> Enable WebDAV Server over HTTPS and point to your vault path (e.g. <code>/Keepveil/Keepveil.kdbx</code>).</li>
+          </ul>
+        </li>
+        <li><strong>Configure Desktop:</strong> Open <strong>Settings &rarr; Vault &amp; Sync &rarr; WebDAV</strong>, enter the URL, username, remote path, and app password, then click <strong>Test connection</strong> and <strong>Save</strong>.</li>
+        <li><strong>Configure iPhone / iPad:</strong> Choose WebDAV during onboarding (or vault setup) with the exact same URL, username, app password, and remote path.</li>
+      </ol>
+
+      <h2>How offline caching &amp; conflict merging work</h2>
+      <p>Two common fears with file-based KeePass sync are losing access on a flight and overwriting edits made on another device. Keepveil handles both natively:</p>
+      <ul>
+        <li><strong>100% offline unlock:</strong> Keepveil keeps an encrypted local cache of your vault inside the app&rsquo;s sandboxed container (shared with the iOS AutoFill extension via App Group). Even in Airplane Mode, unlocking, searching, copying passwords, and TOTP 2FA codes keep working.</li>
+        <li><strong>Entry-level timestamp merging:</strong> When both desktop and iPhone edit different entries before syncing, Keepveil merges changes per entry using modification timestamps rather than clobbering the whole database.</li>
+      </ul>
+
+      <h2>Enable Safari &amp; app Password AutoFill on iOS</h2>
+      <ol>
+        <li>Open iOS/iPadOS <strong>Settings &rarr; General &rarr; AutoFill &amp; Passwords</strong>.</li>
+        <li>Toggle on <strong>Keepveil</strong> (you can disable other password managers if you want Keepveil as your default suggestion).</li>
+        <li>Visit any login form in Safari or an app&mdash;tap the QuickType credential suggestion above the keyboard, authenticate with Face ID or Touch ID, and fill your login.</li>
+      </ol>
+
+      <h2>Troubleshooting checklist</h2>
+      <ul>
+        <li><strong><code>401 Unauthorized</code> on WebDAV:</strong> Double-check that you used an <em>app password</em> rather than your account login password (required by Nutstore, Nextcloud with 2FA, and Fastmail).</li>
+        <li><strong><code>404 Not Found</code> on remote path:</strong> Make sure the parent folder (for example <code>/Keepveil/</code>) exists or check trailing slashes in your server URL.</li>
+        <li><strong>Self-signed NAS certificate rejected on iOS:</strong> iOS ATS requires a valid TLS certificate (e.g. Let&rsquo;s Encrypt or a trusted local CA installed in iOS Settings) for HTTPS WebDAV endpoints.</li>
+      </ul>
+
+      <h2>Frequently asked questions</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>Does Keepveil work offline on iPhone if my WebDAV server or NAS is unreachable?</h3>
+          <p>Yes. Keepveil stores an encrypted local cache inside its sandboxed App Group container, so unlocking, searching, copying passwords, generating TOTP codes, and AutoFill continue working 100% offline.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What happens if I edit the vault on both iPhone and Mac before syncing?</h3>
+          <p>Keepveil performs entry-level timestamp conflict merging automatically when syncing, keeping edits made on both devices instead of silently overwriting the entire <code>.kdbx</code> file.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Why does Nutstore (坚果云) reject my login password for WebDAV?</h3>
+          <p>Nutstore requires a dedicated WebDAV app password generated under Account Information &rarr; Security Settings. Your regular account login password will not work over WebDAV.</p>
+        </div>
+      </div>
+    </article>
+
+    <section class="cta-card">
+      <h2>Sync your .kdbx vault everywhere, with zero vendor cloud</h2>
+      <p>Free GPL-3.0 desktop apps (macOS, Windows, Linux) and a native one-time-purchase iPhone &amp; iPad client with zero subscriptions.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="../../#download">Download Keepveil</a>
+        <a class="btn" href="../../compare/strongbox/">Compare vs Strongbox</a>
+      </div>
+    </section>
+
+    <div class="hub-grid">
+      <a class="hub-card" href="../migrate-bitwarden-to-keepass/">
+        <span class="hub-tag">Guide</span>
+        <h3>Migrate from Bitwarden to KDBX 4</h3>
+        <p>Import logins, folders, and TOTP secrets cleanly with Desktop or CLI.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+      <a class="hub-card" href="../ai-agent-api-key-security/">
+        <span class="hub-tag">Guide</span>
+        <h3>Keep API keys out of AI agents</h3>
+        <p>Turn the same .kdbx vault into a local blind proxy for Claude Code &amp; Cursor.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>&copy; 2026 Paxboon</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../../compare/">Compare</a>
+        <a href="../">Guides</a>
+        <a href="../../privacy.html">Privacy Policy</a>
+        <a href="../../support.html">Support &amp; FAQ</a>
+        <a href="https://github.com/paxboonlab-dev/keepveil">GitHub (GPL-3.0)</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

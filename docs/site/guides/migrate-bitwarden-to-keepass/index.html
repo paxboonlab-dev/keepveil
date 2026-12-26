@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Migrate from Bitwarden to KeePass (KDBX 4) With TOTP Intact</title>
+  <meta name="description" content="Complete guide to migrating from Bitwarden to a local-first KeePass KDBX 4 vault in Keepveil without losing TOTP 2FA codes, folders, notes, or custom fields." />
+  <link rel="canonical" href="https://keepveil.paxboon.com/guides/migrate-bitwarden-to-keepass/" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="../../assets/article.css" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Migrate from Bitwarden to KeePass (KDBX 4) Without Losing TOTP" />
+  <meta property="og:description" content="Export from Bitwarden, import cleanly via Keepveil Desktop or CLI, verify your 2FA codes, and sync with iCloud Drive or WebDAV." />
+  <meta property="og:url" content="https://keepveil.paxboon.com/guides/migrate-bitwarden-to-keepass/" />
+  <meta property="og:image" content="https://keepveil.paxboon.com/assets/og-preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Keepveil", "item": "https://keepveil.paxboon.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://keepveil.paxboon.com/guides/" },
+        { "@type": "ListItem", "position": 3, "name": "Migrate from Bitwarden to KeePass", "item": "https://keepveil.paxboon.com/guides/migrate-bitwarden-to-keepass/" }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "How to Migrate from Bitwarden to KeePass (KDBX 4) Without Losing TOTP",
+      "description": "Step-by-step migration from Bitwarden JSON, password-protected JSON, or CSV exports into a standard KDBX 4 vault with TOTP codes preserved.",
+      "datePublished": "2026-12-25",
+      "dateModified": "2026-12-25",
+      "author": { "@type": "Organization", "name": "Paxboon", "url": "https://keepveil.paxboon.com/" },
+      "publisher": { "@type": "Organization", "name": "Paxboon", "url": "https://keepveil.paxboon.com/" },
+      "mainEntityOfPage": "https://keepveil.paxboon.com/guides/migrate-bitwarden-to-keepass/"
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Which Bitwarden export format preserves the most data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Prefer Bitwarden's .json or password-protected .json export over .csv. JSON preserves folders, cards, identities, custom fields, URIs, and TOTP 2FA secrets cleanly."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Keepveil support password-protected Bitwarden JSON exports?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Keepveil accepts .json, .csv, and password-protected .json exports (using a file password). Make sure you do not choose the account-restricted encrypted format, which cannot be decrypted outside your Bitwarden account."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I keep opening my migrated vault in KeePassXC, Strongbox, or KeePassium?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Keepveil writes standard KDBX 4 files (Argon2id + AES-256), so any KeePass-compatible client can open the migrated vault immediately."
+          }
+        }
+      ]
+    }
+  ]
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="../../">
+        <img src="../../assets/icon.svg" alt="Keepveil icon" width="28" height="28" />
+        <span>Keepveil</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../compare/">Compare</a>
+        <a href="../" aria-current="page">Guides</a>
+        <a class="nav-hide-sm" href="../../#download">Download</a>
+        <a class="nav-hide-sm" href="../../support.html">Support</a>
+        <a class="nav-gh" href="https://github.com/paxboonlab-dev/keepveil">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="../">Guides</a>
+      <span aria-hidden="true">/</span>
+      <span>Migrate from Bitwarden to KeePass</span>
+    </nav>
+
+    <header class="article-header">
+      <div class="eyebrow-pill">Migration Guide &middot; KDBX 4</div>
+      <h1>How to migrate from Bitwarden to KeePass (KDBX 4) without losing TOTP</h1>
+      <p class="lead">Move your entire Bitwarden vault&mdash;logins, folders, notes, cards, identities, custom fields, and TOTP 2FA secrets&mdash;into a portable KDBX 4 file you own completely.</p>
+      <div class="meta-line">Updated December 25, 2026 &middot; 4 min read</div>
+    </header>
+
+    <div class="callout">
+      <p class="callout-title">Best Export Format</p>
+      <p>Use Bitwarden&rsquo;s <strong><code>.json</code></strong> or <strong>password-protected <code>.json</code></strong> export (file password mode). Avoid <code>.csv</code> when possible&mdash;CSV flattens custom fields, cards, and identities. And skip &ldquo;Account restricted&rdquo; encrypted JSON, which only Bitwarden itself can decrypt.</p>
+    </div>
+
+    <article class="prose">
+      <h2>Step 1: Export your vault from Bitwarden</h2>
+      <ol>
+        <li>Open Bitwarden Desktop or Web Vault.</li>
+        <li>Go to <strong>Tools &rarr; Export vault</strong> (or <em>Settings &rarr; Vault &rarr; Export vault</em>).</li>
+        <li>Select format <strong><code>.json (Password protected)</code></strong> and set a temporary export password (or standard <code>.json</code> if you plan to delete it immediately after importing offline).</li>
+        <li>Save the file to a local folder&mdash;avoid dropping unencrypted exports into synced cloud folders like Dropbox or Desktop if synced to iCloud.</li>
+      </ol>
+
+      <h2>Step 2: Import into Keepveil (Desktop or CLI)</h2>
+      <h3>Option A: Using Keepveil Desktop (recommended)</h3>
+      <ol>
+        <li>Download and open <a href="../../#download">Keepveil Desktop</a> (free, GPL-3.0 on macOS, Windows, and Linux).</li>
+        <li>Create a new vault (or open your existing <code>.kdbx</code> file) and choose a strong master password.</li>
+        <li>Open <strong>Settings &rarr; Import</strong>, pick your Bitwarden export file, and enter the export password if protected.</li>
+        <li>Review the preview showing total items and folders, then click <strong>Import</strong>.</li>
+      </ol>
+
+      <h3>Option B: Using <code>keepveil-cli</code></h3>
+      <p>If you prefer the terminal, you can import and spot-check directly via CLI:</p>
+      <pre><code># Import Bitwarden JSON/CSV into a KDBX 4 vault
+keepveil-cli import-bitwarden ~/Keepveil.kdbx ~/Downloads/bitwarden_export.json
+
+# Inspect imported entries and verify a TOTP 2FA code matches Bitwarden
+keepveil-cli ls ~/Keepveil.kdbx
+keepveil-cli totp ~/Keepveil.kdbx GitHub</code></pre>
+
+      <h2>Step 3: Verify TOTP codes &amp; set up sync</h2>
+      <ol>
+        <li>Pick 2&ndash;3 accounts with TOTP enabled and confirm the 6-digit codes in Keepveil match Bitwarden side by side.</li>
+        <li>Connect your browser via <strong>Settings &rarr; Browser Integration</strong> for inline autofill, TOTP copying, and passkeys.</li>
+        <li>Put the <code>.kdbx</code> file in <strong>iCloud Drive</strong> or connect <strong>WebDAV</strong> (Nextcloud, NAS, or Nutstore) to sync with iPhone and iPad&mdash;see the <a href="../keepass-webdav-iphone/">KeePass WebDAV &amp; iPhone sync guide</a>.</li>
+      </ol>
+
+      <h2>Step 4: Delete the temporary export file</h2>
+      <p>Once you have confirmed everything opened cleanly and saved a backup of your encrypted <code>.kdbx</code> vault, permanently delete the temporary Bitwarden <code>.json</code> or <code>.csv</code> file from both your Downloads folder and Trash/Recycle Bin.</p>
+
+      <h2>Frequently asked questions</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>Which Bitwarden export format preserves the most data?</h3>
+          <p>Prefer Bitwarden&rsquo;s <code>.json</code> or password-protected <code>.json</code> export over <code>.csv</code>. JSON preserves folders, cards, identities, custom fields, URIs, and TOTP 2FA secrets cleanly.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does Keepveil support password-protected Bitwarden JSON exports?</h3>
+          <p>Yes. Keepveil accepts <code>.json</code>, <code>.csv</code>, and password-protected <code>.json</code> exports (using a file password). Make sure you do not choose the account-restricted encrypted format, which cannot be decrypted outside your Bitwarden account.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Can I keep opening my migrated vault in KeePassXC, Strongbox, or KeePassium?</h3>
+          <p>Yes. Keepveil writes standard KDBX 4 files (Argon2id + AES-256), so any KeePass-compatible client can open the migrated vault immediately.</p>
+        </div>
+      </div>
+    </article>
+
+    <section class="cta-card">
+      <h2>Own your vault in an open standard</h2>
+      <p>Import your Bitwarden export in under a minute using free GPL-3.0 Keepveil Desktop, and take it offline to iPhone &amp; iPad with zero subscriptions.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="../../#download">Download Keepveil</a>
+        <a class="btn" href="../keepass-webdav-iphone/">Set Up iPhone Sync</a>
+      </div>
+    </section>
+
+    <div class="hub-grid">
+      <a class="hub-card" href="../keepass-webdav-iphone/">
+        <span class="hub-tag">Guide</span>
+        <h3>Sync .kdbx to iPhone via WebDAV or iCloud</h3>
+        <p>Configure serverless multi-device sync with offline Face ID AutoFill.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+      <a class="hub-card" href="../../compare/1password/">
+        <span class="hub-tag">Compare</span>
+        <h3>Keepveil vs 1Password</h3>
+        <p>See why local-first KDBX 4 + blind proxy beats cloud lock-in and <code>op run</code>.</p>
+        <span class="hub-more">Read comparison &rarr;</span>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>&copy; 2026 Paxboon</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../../compare/">Compare</a>
+        <a href="../">Guides</a>
+        <a href="../../privacy.html">Privacy Policy</a>
+        <a href="../../support.html">Support &amp; FAQ</a>
+        <a href="https://github.com/paxboonlab-dev/keepveil">GitHub (GPL-3.0)</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

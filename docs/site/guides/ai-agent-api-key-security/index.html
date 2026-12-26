@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Keep API Keys Out of Claude Code, Cursor &amp; AI Agents</title>
+  <meta name="description" content="Stop giving .env plaintext API keys to AI coding agents. Use Keepveil's local blind proxy, revocable kvp_... phantom tokens, MCP server, and desktop write approvals." />
+  <link rel="canonical" href="https://keepveil.paxboon.com/guides/ai-agent-api-key-security/" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="../../assets/article.css" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Keep API Keys Out of Claude Code, Cursor &amp; AI Agent Context" />
+  <meta property="og:description" content="A practical setup guide using Keepveil's local blind proxy, phantom tokens, MCP server, and [REDACTED] response scrubbing." />
+  <meta property="og:url" content="https://keepveil.paxboon.com/guides/ai-agent-api-key-security/" />
+  <meta property="og:image" content="https://keepveil.paxboon.com/assets/og-preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Keepveil", "item": "https://keepveil.paxboon.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://keepveil.paxboon.com/guides/" },
+        { "@type": "ListItem", "position": 3, "name": "AI Agent API Key Security", "item": "https://keepveil.paxboon.com/guides/ai-agent-api-key-security/" }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "How to Keep API Keys Out of Claude Code, Cursor & AI Agent Context",
+      "description": "Configure Keepveil's dual-mode local blind proxy and MCP server so AI coding agents call APIs using revocable phantom tokens without ever seeing raw secrets.",
+      "datePublished": "2026-12-25",
+      "dateModified": "2026-12-25",
+      "author": { "@type": "Organization", "name": "Paxboon", "url": "https://keepveil.paxboon.com/" },
+      "publisher": { "@type": "Organization", "name": "Paxboon", "url": "https://keepveil.paxboon.com/" },
+      "mainEntityOfPage": "https://keepveil.paxboon.com/guides/ai-agent-api-key-security/"
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can an AI agent still read my personal website passwords or credit cards?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Login passwords, cards, secure notes, and identities are never exposed to AI agents. Only API credential items with agentExposed = true can be listed as metadata or leased."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens if an API echoes my secret back in an error message or SSE stream?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Keepveil requests upstream responses with Accept-Encoding: identity and scrubs raw, URL-encoded, and Base64-encoded secret echoes (including dynamically exchanged tokens) to [REDACTED] in both buffered and streaming SSE responses."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to install a CA certificate to use Keepveil's blind proxy?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not for the default stealth reverse proxy mode (http://127.0.0.1:17443/p/<slug>). You only need the optional local ECDSA P-256 CA when using selective HTTPS CONNECT forward proxy mode (--proxy) for tools like gh or SDKs with hardcoded base URLs."
+          }
+        }
+      ]
+    }
+  ]
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="../../">
+        <img src="../../assets/icon.svg" alt="Keepveil icon" width="28" height="28" />
+        <span>Keepveil</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../compare/">Compare</a>
+        <a href="../" aria-current="page">Guides</a>
+        <a class="nav-hide-sm" href="../../#download">Download</a>
+        <a class="nav-hide-sm" href="../../support.html">Support</a>
+        <a class="nav-gh" href="https://github.com/paxboonlab-dev/keepveil">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="../">Guides</a>
+      <span aria-hidden="true">/</span>
+      <span>AI Agent API Key Security</span>
+    </nav>
+
+    <header class="article-header">
+      <div class="eyebrow-pill">AI Agents &middot; Blind Proxy &amp; MCP</div>
+      <h1>How to keep API keys out of Claude Code, Cursor &amp; AI agent context</h1>
+      <p class="lead">Putting keys in <code>.env</code>&mdash;or even injecting them with <code>op run</code>&mdash;still leaves plaintext tokens inside the agent&rsquo;s shell environment. Here is how to move to revocable phantom tokens and a local blind proxy in five minutes.</p>
+      <div class="meta-line">Updated December 25, 2026 &middot; 6 min read</div>
+    </header>
+
+    <div class="callout">
+      <p class="callout-title">Core Principle</p>
+      <p>The agent gets <strong>capability without custody</strong>: it sees metadata (<code>slug</code>, <code>baseUrl</code>, non-sensitive custom fields) and a short-lived placeholder token (<code>kvp_...</code>). Real API keys stay inside your unlocked KDBX 4 vault and are injected strictly at egress by the local Keepveil desktop proxy.</p>
+    </div>
+
+    <article class="prose">
+      <h2>Why <code>.env</code> and <code>op run</code> fail against AI agents</h2>
+      <p>Secret managers built for human developers assume the process holding the environment variable is trustworthy. When an autonomous coding agent runs inside that same session, three leak paths open up immediately:</p>
+      <ol>
+        <li><strong>Context window &amp; transcript leakage:</strong> A routine <code>cat .env</code>, <code>printenv</code>, or verbose <code>curl -v</code> dumps plaintext credentials directly into LLM context and session logs.</li>
+        <li><strong>Prompt injection exfiltration:</strong> Untrusted text inside a webpage, GitHub issue, or dependency README can instruct the agent to send environment secrets to an attacker-controlled webhook.</li>
+        <li><strong>Silent destructive writes:</strong> An agent with a broad API token can run unintended <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, or <code>DELETE</code> calls with zero human review.</li>
+      </ol>
+
+      <h2>How Keepveil&rsquo;s local blind proxy works</h2>
+      <p>Keepveil stores API credentials inside your standard KDBX 4 vault (<code>_keepveil_kind = api</code>) with explicit least-privilege controls:</p>
+      <ul>
+        <li><strong>Opt-in visibility:</strong> Login passwords, cards, notes, and identities are <em>never</em> exposed to agents. Only API items with <code>agentExposed = true</code> can be listed or leased.</li>
+        <li><strong>Revocable phantom tokens (<code>kvp_...</code>):</strong> Locking the desktop vault immediately revokes every active lease, clears cached exchanged tokens, and drops temporary approvals.</li>
+        <li><strong>Host, method &amp; write guardrails:</strong> Every request checks <code>allowedHosts</code>, <code>allowedMethods</code>, and <code>writePolicy</code> (<code>allow</code> | <code>ask</code> | <code>deny</code>). With <code>writePolicy = ask</code>, mutating requests pause until you click <em>Allow once</em> or grant a 10-minute scoped approval for that exact <code>(slug, host, method)</code>.</li>
+        <li><strong>Cross-slug blocking &amp; no redirects:</strong> Sending a GitHub <code>kvp_...</code> token to another upstream returns <code>403 Forbidden</code> and writes an audit log entry. Automatic redirects are disabled (<code>redirect::Policy::none()</code>) so a <code>301</code>/<code>302</code> cannot leak credentials to another domain.</li>
+        <li><strong>Echo scrubbing in responses &amp; SSE streams:</strong> Upstream responses are fetched with <code>Accept-Encoding: identity</code>, and raw, URL-encoded, or Base64-encoded echoes of any secret are replaced with <code>[REDACTED]</code> before returning to the agent.</li>
+      </ul>
+
+      <h2>Step 1: One-click MCP &amp; Skill setup for your coding agent</h2>
+      <p>Install <a href="../../#download">Keepveil Desktop</a> (free, GPL-3.0 on macOS, Windows, and Linux), create or open a <code>.kdbx</code> vault, and add an API credential item with <strong>Expose to AI agents</strong> turned on.</p>
+      <p>Then open <strong>Settings &rarr; AI Agents</strong>, check the clients you use, and click <strong>Apply</strong>. Keepveil registers the <code>keepveil-cli mcp</code> stdio server (exposing <code>keepveil_list_secrets</code>, <code>keepveil_request_credential</code>, and <code>keepveil_http_request</code>) and installs the matching Skill for:</p>
+      <ul>
+        <li><strong>Claude Code</strong> &amp; <strong>Claude Desktop</strong></li>
+        <li><strong>Cursor</strong> &amp; <strong>Windsurf</strong></li>
+        <li><strong>Codex</strong> &amp; <strong>Antigravity</strong></li>
+      </ul>
+
+      <h2>Step 2: Use the two proxy modes from the CLI</h2>
+      <p>Keepveil supports both a zero-certificate stealth reverse proxy and a selective HTTPS <code>CONNECT</code> forward proxy:</p>
+      <pre><code># List agent-exposed API credentials (metadata only — never raw secrets)
+keepveil-cli secret list --json
+
+# Mode A: Stealth reverse proxy (http://127.0.0.1:17443/p/&lt;slug&gt;, no CA cert)
+keepveil-cli run --use github -- python3 check_github.py
+
+# Mode B: Selective HTTPS CONNECT proxy (for gh, curl, or hardcoded SDK URLs)
+keepveil-cli run --use github --proxy -- gh pr list
+
+# Generate a zero-plaintext .env containing only phantom tokens &amp; local proxy URLs
+keepveil-cli env-file --use github --out .env</code></pre>
+      <p>In stealth reverse mode, Keepveil strips proxy-identifying headers (<code>Via</code>, <code>X-Forwarded-For</code>, <code>Forwarded</code>) and requires zero CA installation. In forward <code>--proxy</code> mode, a local ECDSA P-256 CA intercepts <strong>only</strong> hosts covered by active leases; all other HTTPS traffic passes through as raw TCP untouched.</p>
+
+      <h2>Step 3: Declare project credentials in <code>.keepveil.toml</code></h2>
+      <p>Instead of sharing real <code>.env</code> files across machines, commit a harmless manifest to your repo root:</p>
+      <pre><code>use = ["github", "steam"]
+
+[env]
+GH_TOKEN = "keepveil://github/secret"
+GH_BASE = "keepveil://github:proxy"</code></pre>
+      <p>Then run any script or agent command with:</p>
+      <pre><code>keepveil-cli run -- python3 script.py</code></pre>
+
+      <h2>Auth modes supported</h2>
+      <p>Every credential item supports <code>bearer</code>, <code>header</code>, <code>query</code>, <code>basic</code>, <code>token_exchange</code> (in-memory OAuth2 / template token exchange with caching and scrubbing), and <code>phantom</code> (explicit placeholder replacement only). Because all fields are stored as standard KDBX 4 custom fields, your vault stays compatible with KeePassXC, Strongbox, KeePassium, and Keepveil Mobile.</p>
+
+      <h2>Frequently asked questions</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>Can an AI agent still read my personal website passwords or credit cards?</h3>
+          <p>No. Login passwords, cards, secure notes, and identities are never exposed to AI agents. Only API credential items with <code>agentExposed = true</code> can be listed as metadata or leased.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What happens if an API echoes my secret back in an error message or SSE stream?</h3>
+          <p>Keepveil requests upstream responses with <code>Accept-Encoding: identity</code> and scrubs raw, URL-encoded, and Base64-encoded secret echoes (including dynamically exchanged tokens) to <code>[REDACTED]</code> in both buffered and streaming SSE responses.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Do I need to install a CA certificate to use Keepveil&rsquo;s blind proxy?</h3>
+          <p>Not for the default stealth reverse proxy mode (<code>http://127.0.0.1:17443/p/&lt;slug&gt;</code>). You only need the optional local ECDSA P-256 CA when using selective HTTPS <code>CONNECT</code> forward proxy mode (<code>--proxy</code>) for tools like <code>gh</code> or SDKs with hardcoded base URLs.</p>
+        </div>
+      </div>
+    </article>
+
+    <section class="cta-card">
+      <h2>Stop leaking secrets into transcripts</h2>
+      <p>Download Keepveil Desktop free (GPL-3.0) for macOS, Windows, and Linux, or read the full threat model on GitHub.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="../../#download">Download Keepveil</a>
+        <a class="btn" href="https://github.com/paxboonlab-dev/keepveil/blob/main/docs/AGENT_SECRETS.md">Read Full Threat Model</a>
+      </div>
+    </section>
+
+    <div class="hub-grid">
+      <a class="hub-card" href="../../compare/1password/">
+        <span class="hub-tag">Compare</span>
+        <h3>Keepveil vs 1Password (blind proxy vs op run)</h3>
+        <p>Detailed comparison of environment injection vs egress substitution.</p>
+        <span class="hub-more">Read comparison &rarr;</span>
+      </a>
+      <a class="hub-card" href="../keepass-webdav-iphone/">
+        <span class="hub-tag">Guide</span>
+        <h3>Sync your KDBX vault to iPhone</h3>
+        <p>Use iCloud Drive or WebDAV with offline caching and Face ID AutoFill.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>&copy; 2026 Paxboon</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../../compare/">Compare</a>
+        <a href="../">Guides</a>
+        <a href="../../privacy.html">Privacy Policy</a>
+        <a href="../../support.html">Support &amp; FAQ</a>
+        <a href="https://github.com/paxboonlab-dev/keepveil">GitHub (GPL-3.0)</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

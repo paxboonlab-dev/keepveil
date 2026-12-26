@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Keepveil vs 1Password: Local Vault &amp; Blind Proxy vs op run</title>
+  <meta name="description" content="Compare Keepveil vs 1Password on cloud lock-in, subscriptions ($35.88+/yr vs free desktop + one-time iOS), and why a blind proxy beats op run for AI coding agents." />
+  <link rel="canonical" href="https://keepveil.paxboon.com/compare/1password/" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="../../assets/article.css" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Keepveil vs 1Password: Local Vault &amp; Blind Proxy vs op run" />
+  <meta property="og:description" content="Own your KDBX 4 file with no subscription, and keep real API keys out of child-process env vars and LLM transcripts." />
+  <meta property="og:url" content="https://keepveil.paxboon.com/compare/1password/" />
+  <meta property="og:image" content="https://keepveil.paxboon.com/assets/og-preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Keepveil", "item": "https://keepveil.paxboon.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Compare", "item": "https://keepveil.paxboon.com/compare/" },
+        { "@type": "ListItem", "position": 3, "name": "Keepveil vs 1Password", "item": "https://keepveil.paxboon.com/compare/1password/" }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "Keepveil vs 1Password: Local Vault & Blind Proxy vs op run",
+      "description": "Compare Keepveil and 1Password across vault ownership, subscriptions, open source licensing, and AI agent secret protection (blind proxy vs op run).",
+      "datePublished": "2026-12-25",
+      "dateModified": "2026-12-25",
+      "author": { "@type": "Organization", "name": "Paxboon", "url": "https://keepveil.paxboon.com/" },
+      "publisher": { "@type": "Organization", "name": "Paxboon", "url": "https://keepveil.paxboon.com/" },
+      "mainEntityOfPage": "https://keepveil.paxboon.com/compare/1password/"
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why is Keepveil's blind proxy safer than 1Password op run for AI agents?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "1Password op run injects the real plaintext secret into the child process's environment variables, so any command like printenv, curl -v, or a prompt-injected read can pull the key into LLM context. Keepveil only exposes a revocable kvp_... phantom token and swaps in the real secret at egress inside a local blind proxy with host/method allowlists, write approvals, and [REDACTED] response scrubbing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Keepveil require a monthly subscription or a cloud account?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Keepveil has no user accounts and no Keepveil-run servers. The desktop app, browser extension, and CLI/MCP server are free (GPL-3.0), and the iOS/iPadOS app is a single one-time purchase."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "When should I still choose 1Password over Keepveil?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "If you need enterprise SSO/SCIM provisioning, shared team vaults with granular role-based permissions, or a long-audited commercial vendor across hundreds of employees, 1Password is built for that."
+          }
+        }
+      ]
+    }
+  ]
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="../../">
+        <img src="../../assets/icon.svg" alt="Keepveil icon" width="28" height="28" />
+        <span>Keepveil</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../" aria-current="page">Compare</a>
+        <a href="../../guides/">Guides</a>
+        <a class="nav-hide-sm" href="../../#download">Download</a>
+        <a class="nav-hide-sm" href="../../support.html">Support</a>
+        <a class="nav-gh" href="https://github.com/paxboonlab-dev/keepveil">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="../">Compare</a>
+      <span aria-hidden="true">/</span>
+      <span>1Password</span>
+    </nav>
+
+    <header class="article-header">
+      <div class="eyebrow-pill">Local-First Alternative &middot; Blind Proxy vs op run</div>
+      <h1>Keepveil vs 1Password: Local Vault &amp; AI Agent Blind Proxy</h1>
+      <p class="lead">1Password is the gold standard for cloud-managed team vaults. Keepveil is built for developers and privacy-first individuals who refuse cloud lock-in&mdash;and don&rsquo;t want AI coding agents holding plaintext API keys.</p>
+      <div class="meta-line">Updated December 25, 2026 &middot; 5 min read</div>
+    </header>
+
+    <div class="callout">
+      <p class="callout-title">TL;DR</p>
+      <p><strong>1Password</strong> stores your vault on 1Password&rsquo;s cloud for <strong>$35.88+/year</strong> and injects <em>real</em> secrets into subprocess environments via <code>op run</code>. <strong>Keepveil</strong> keeps your vault in an open <strong>KDBX 4</strong> file you own (zero subscription on desktop, one-time purchase on iOS) and gives AI agents revocable <code>kvp_...</code> phantom tokens injected strictly inside a local blind proxy.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th class="col-kv">Keepveil</th>
+            <th>1Password</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Vault storage &amp; format</th>
+            <td class="col-kv">Standard <strong>KDBX 4</strong> file (iCloud, Dropbox, OneDrive, WebDAV)</td>
+            <td>Proprietary cloud vault (official servers only)</td>
+          </tr>
+          <tr>
+            <th>Pricing</th>
+            <td class="col-kv">Free GPL-3.0 desktop + one-time purchase iOS</td>
+            <td>$35.88/yr Individual ($59.88/yr Families; no free tier)</td>
+          </tr>
+          <tr>
+            <th>Source code</th>
+            <td class="col-kv"><span class="tag tag-yes">Open source (GPL-3.0)</span></td>
+            <td><span class="tag tag-no">Closed source</span></td>
+          </tr>
+          <tr>
+            <th>AI agent secret injection</th>
+            <td class="col-kv"><span class="tag tag-yes">Local blind proxy</span> (<code>kvp_...</code>, never enters env/LLM)</td>
+            <td><span class="tag tag-partial"><code>op run</code></span> (real secret enters child-process env)</td>
+          </tr>
+          <tr>
+            <th>Write-action approval</th>
+            <td class="col-kv"><span class="tag tag-yes">Interactive desktop modal</span> (once or 10 min scoped)</td>
+            <td>Biometric vault unlock / CLI confirmation</td>
+          </tr>
+          <tr>
+            <th>Response echo redaction</th>
+            <td class="col-kv"><span class="tag tag-yes">Yes</span> (raw, URL-encoded, Base64 + SSE streams)</td>
+            <td><span class="tag tag-no">No</span></td>
+          </tr>
+          <tr>
+            <th>Team / enterprise SSO</th>
+            <td class="col-kv"><span class="tag tag-no">No</span> (personal / local-first focus)</td>
+            <td><span class="tag tag-yes">Yes</span> (SCIM, RBAC, audit compliance)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <article class="prose">
+      <h2>1. The blind spot in <code>op run</code> with AI coding agents</h2>
+      <p><code>op run</code> was designed to keep plaintext keys off disk in <code>.env</code> files. It solved that problem well for human developers&mdash;but AI coding agents change the threat model:</p>
+      <ul>
+        <li>Once <code>op run -- claude</code> or a spawned script receives the real <code>GITHUB_TOKEN</code> in its process environment, the agent can read it with a routine <code>printenv</code>, <code>env</code>, or <code>curl -v</code> call&mdash;pulling the plaintext secret straight into the model&rsquo;s context window and session transcript.</li>
+        <li>If the agent fetches a webpage, issue, or dependency containing a prompt injection, it can be tricked into forwarding that environment variable to an attacker-controlled host.</li>
+      </ul>
+      <p>Keepveil eliminates the secret from the agent&rsquo;s environment entirely. Agents only receive a revocable, lease-scoped phantom token (<code>kvp_...</code>) pointing at a local blind proxy (<code>http://127.0.0.1:17443/p/&lt;slug&gt;</code>, or selective HTTPS <code>CONNECT</code> mode). Real credentials are substituted strictly at egress after checking <code>allowedHosts</code>, <code>allowedMethods</code>, and your <code>writePolicy</code> (<code>allow</code> / <code>ask</code> / <code>deny</code>). Any echoed secret in buffered or streaming SSE responses is scrubbed to <code>[REDACTED]</code> before returning to the agent.</p>
+      <p>Dive deeper in the <a href="../../guides/ai-agent-api-key-security/">AI agent API key security guide</a> or read the full <a href="https://github.com/paxboonlab-dev/keepveil/blob/main/docs/AGENT_SECRETS.md">threat model on GitHub</a>.</p>
+
+      <h2>2. You actually own the file</h2>
+      <p>If you stop paying for 1Password, your account freezes into read-only mode. Your data lives inside a proprietary cloud service you cannot self-host.</p>
+      <p>With Keepveil, your entire vault is a single standard <strong>KDBX 4</strong> file encrypted with Argon2id and AES-256. Put it in iCloud Drive, Dropbox, OneDrive, Nextcloud, a Synology NAS, or Nutstore (坚果云). If you ever leave Keepveil, open the exact same file in KeePassXC, Strongbox, KeePassium, or KeePassDX with zero export friction.</p>
+
+      <h2>3. Honest caveat: when 1Password is still the better fit</h2>
+      <div class="callout callout-warn">
+        <p class="callout-title">Be Fair About Trade-Offs</p>
+        <ul>
+          <li><strong>Teams &amp; enterprises:</strong> If you need SSO, SCIM provisioning, shared company vaults with granular ACLs, or SOC 2 vendor reports, 1Password is purpose-built for that.</li>
+          <li><strong>Zero-setup cloud convenience &amp; audits:</strong> 1Password is mature and repeatedly audited. Keepveil is an independent open-source project whose third-party security audit is still pending.</li>
+        </ul>
+      </div>
+
+      <h2>Frequently asked questions</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>Why is Keepveil&rsquo;s blind proxy safer than 1Password op run for AI agents?</h3>
+          <p><code>op run</code> injects the real plaintext secret into the child process&rsquo;s environment variables, so any command like <code>printenv</code>, <code>curl -v</code>, or a prompt-injected read can pull the key into LLM context. Keepveil only exposes a revocable <code>kvp_...</code> phantom token and swaps in the real secret at egress inside a local blind proxy with host/method allowlists, write approvals, and <code>[REDACTED]</code> response scrubbing.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does Keepveil require a monthly subscription or a cloud account?</h3>
+          <p>No. Keepveil has no user accounts and no Keepveil-run servers. The desktop app, browser extension, and CLI/MCP server are free (GPL-3.0), and the iOS/iPadOS app is a single one-time purchase.</p>
+        </div>
+        <div class="faq-item">
+          <h3>When should I still choose 1Password over Keepveil?</h3>
+          <p>If you need enterprise SSO/SCIM provisioning, shared team vaults with granular role-based permissions, or a long-audited commercial vendor across hundreds of employees, 1Password is built for that.</p>
+        </div>
+      </div>
+    </article>
+
+    <section class="cta-card">
+      <h2>Stop paying rent on your passwords&mdash;and stop handing keys to agents</h2>
+      <p>Keepveil is free and open source (GPL-3.0) on desktop with built-in MCP and blind-proxy protection, plus a one-time-purchase iOS companion.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="../../#download">Download Keepveil</a>
+        <a class="btn" href="../../guides/ai-agent-api-key-security/">Read Agent Setup Guide</a>
+      </div>
+    </section>
+
+    <div class="hub-grid">
+      <a class="hub-card" href="../../guides/ai-agent-api-key-security/">
+        <span class="hub-tag">Guide</span>
+        <h3>Keep API keys out of Claude Code &amp; Cursor</h3>
+        <p>Copy-paste CLI commands, <code>.keepveil.toml</code> manifest, and one-click MCP setup.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+      <a class="hub-card" href="../../guides/migrate-bitwarden-to-keepass/">
+        <span class="hub-tag">Guide</span>
+        <h3>Migrate from Bitwarden to KDBX 4</h3>
+        <p>Move your vault including TOTP codes without losing a single secret.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>&copy; 2026 Paxboon</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../">Compare</a>
+        <a href="../../guides/">Guides</a>
+        <a href="../../privacy.html">Privacy Policy</a>
+        <a href="../../support.html">Support &amp; FAQ</a>
+        <a href="https://github.com/paxboonlab-dev/keepveil">GitHub (GPL-3.0)</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
