@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Cloud, FileText, FolderOpen, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, Check, Cloud, ExternalLink, FileText, FolderOpen, RefreshCw, Smartphone, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { relativeTime } from '../../components/Sidebar';
@@ -6,13 +6,15 @@ import { Button, FieldLabel, Input, PasswordInput, StatusPill, tileCls } from '.
 import { useVault } from '../../hooks/VaultContext';
 import { useToast } from '../../hooks/useToast';
 import { useI18n } from '../../i18n';
-import { pickFile } from '../../lib/platform';
+import { openExternal, pickFile } from '../../lib/platform';
 import { cx, dirName, friendlyLocation, joinPath, tildePath } from '../../lib/utils';
 import type { CloudFolder, Settings, SyncMode } from '../../types';
 import { errorMessage } from '../../types';
 import { SettingsSection } from './SettingsModal';
 
 const JIANGUOYUN_URL = 'https://dav.jianguoyun.com/dav/';
+// Swap to the direct App Store URL (https://apps.apple.com/app/id...) once iOS review approves.
+const IOS_APP_URL = 'https://keepveil.paxboon.com/#download';
 
 export function VaultSyncTab() {
   const { t, lang } = useI18n();
@@ -256,6 +258,25 @@ export function VaultSyncTab() {
           ) : (
             <p className="mt-0.5 text-xs text-muted">{t('vault.noConflicts')}</p>
           )}
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title={t('vault.mobile.section')} plain>
+        <div className="flex items-center gap-3 rounded-xl bg-surface-2 px-3.5 py-3">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-muted">
+            <Smartphone size={16} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-medium">{t('vault.mobile.title')}</div>
+            <p className="mt-0.5 text-[11.5px] leading-snug text-muted">{t('vault.mobile.desc')}</p>
+          </div>
+          <Button
+            size="sm"
+            icon={<ExternalLink size={12} />}
+            onClick={() => void openExternal(IOS_APP_URL)}
+          >
+            {t('vault.mobile.cta')}
+          </Button>
         </div>
       </SettingsSection>
     </>
