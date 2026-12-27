@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 **A local-first KDBX 4 password manager and AI Agent Credential Hub — keep your passwords off cloud servers and your API keys out of LLM context.**
 
-[Download Releases](https://github.com/paxboonlab-dev/keepveil/releases) · [AI Agent Secrets Guide](docs/AGENT_SECRETS.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md)
+[Download Releases](https://github.com/paxboonlab-dev/keepveil/releases) · [App Store (iOS & iPadOS)](https://apps.apple.com/app/id6850547500) · [AI Agent Secrets Guide](docs/AGENT_SECRETS.md) · [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md)
 
 > **Status:** Personal open-source project that has not undergone an independent security audit. Use at your own risk and keep backups of your `.kdbx` vault file. Please report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
@@ -84,7 +84,7 @@ English | [简体中文](README.zh-CN.md)
 ### 1. Install Keepveil
 
 - **macOS (Apple Silicon & Intel, signed & notarized), Windows (x64) & Linux (x64):** Download prebuilt installers from [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases).
-- **iOS (iPhone & iPad):** Distributed via the Apple App Store (source remains open under GPL-3.0 to build yourself).
+- **iOS (iPhone & iPad):** Available on the [Apple App Store](https://apps.apple.com/app/id6850547500) (source remains open under GPL-3.0 to build yourself).
 - **Android & Browser Extensions:** Will be distributed through official app and extension stores (Google Play, Chrome Web Store, Firefox Add-ons, Edge Add-ons); you can also build from source below.
 
 On first launch, pick where your vault lives (a local folder, detected iCloud Drive / Dropbox / OneDrive folder, or WebDAV) and set a master password. You can import an existing Bitwarden export under **Settings → Import**.

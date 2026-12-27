@@ -4,7 +4,7 @@
 
 **Local-First 的 KDBX 4 密码管理器与 AI Agent 凭证中心（Credential Hub）—— 密码不经过第三方服务器，API Key 永不进入大模型上下文。**
 
-[下载最新版本](https://github.com/paxboonlab-dev/keepveil/releases) · [AI Agent 凭证安全设计](docs/AGENT_SECRETS.md) · [系统架构](docs/ARCHITECTURE.md) · [安全说明](SECURITY.md)
+[下载最新版本](https://github.com/paxboonlab-dev/keepveil/releases) · [App Store (iOS & iPadOS)](https://apps.apple.com/app/id6850547500) · [AI Agent 凭证安全设计](docs/AGENT_SECRETS.md) · [系统架构](docs/ARCHITECTURE.md) · [安全说明](SECURITY.md)
 
 > **状态说明：** 个人开源项目，尚未经过独立安全审计。使用风险自负，请定期备份你的 `.kdbx` 密码库文件。如发现安全漏洞请私下报告，详见 [SECURITY.md](SECURITY.md)。
 
@@ -84,7 +84,7 @@
 ### 1. 安装 Keepveil
 
 - **macOS（Apple Silicon 与 Intel，已签名并公证）、Windows (x64) 与 Linux (x64)：** 前往 [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases) 下载预编译安装包。
-- **iOS（iPhone 与 iPad）：** 通过 Apple App Store 分发（源码保持 GPL-3.0 开源，可自行编译）。
+- **iOS（iPhone 与 iPad）：** 已上架 [Apple App Store](https://apps.apple.com/app/id6850547500)（海外区，源码保持 GPL-3.0 开源，可自行编译）。
 - **Android 与浏览器插件：** 后续通过官方应用 / 扩展商店分发（Google Play、Chrome Web Store、Firefox Add-ons、Edge Add-ons），也可按下方步骤从源码构建。
 
 首次启动选择密码库位置（本地目录、自动探测到的 iCloud Drive / Dropbox / OneDrive 目录，或坚果云 WebDAV）并设置主密码；可在 **设置 → 导入** 中直接导入 Bitwarden 导出文件。
