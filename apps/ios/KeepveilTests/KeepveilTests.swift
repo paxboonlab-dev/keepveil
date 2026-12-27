@@ -8,11 +8,13 @@ final class KeepveilTests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         Prefs().clear()
+        Prefs().resetReviewPrompt()
         try? FileManager.default.removeItem(at: Prefs.cacheDirectory.appendingPathComponent("vault.kdbx"))
     }
 
     override func tearDown() async throws {
         Prefs().clear()
+        Prefs().resetReviewPrompt()
         try? FileManager.default.removeItem(at: Prefs.cacheDirectory.appendingPathComponent("vault.kdbx"))
         try await super.tearDown()
     }
@@ -295,6 +297,47 @@ final class KeepveilTests: XCTestCase {
         XCTAssertNil(store.prefs.etag)
         XCTAssertFalse(store.prefs.pendingUpload)
         XCTAssertThrowsError(try Keychain.get(.webdavPassword))
+    }
+
+    func testReviewPromptPolicyAndGating() {
+        XCTAssertTrue(ReviewPrompt.appStoreReviewURL.absoluteString.contains("id6850547500"))
+        XCTAssertTrue(ReviewPrompt.appStoreReviewURL.absoluteString.contains("action=write-review"))
+
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        let t0 = Date(timeIntervalSince1970: 1_760_000_000)
+
+        // Extension mode never records actions or prompts.
+        let extStore = VaultStore(canSync: false, publishesIdentities: false)
+        extStore.recordPositiveAction(now: t0, currentVersion: "1.0.1")
+        XCTAssertEqual(extStore.prefs.positiveActionCount, 0)
+        XCTAssertEqual(extStore.reviewPromptNonce, 0)
+
+        // Same-day actions (even 3+) do not trigger a prompt.
+        store.recordPositiveAction(now: t0, currentVersion: "1.0.1")
+        store.recordPositiveAction(now: t0.addingTimeInterval(60), currentVersion: "1.0.1")
+        store.recordPositiveAction(now: t0.addingTimeInterval(120), currentVersion: "1.0.1")
+        XCTAssertEqual(store.prefs.positiveActionCount, 3)
+        XCTAssertEqual(store.reviewPromptNonce, 0)
+
+        // After >= 2 days and >= 3 actions, prompts once.
+        let tDay3 = t0.addingTimeInterval(2 * 24 * 60 * 60 + 60)
+        store.recordPositiveAction(now: tDay3, currentVersion: "1.0.1")
+        XCTAssertEqual(store.reviewPromptNonce, 1)
+
+        // Same version never re-triggers, even after cooldown.
+        let tDay60 = tDay3.addingTimeInterval(60 * 24 * 60 * 60)
+        store.recordPositiveAction(now: tDay60, currentVersion: "1.0.1")
+        XCTAssertEqual(store.reviewPromptNonce, 1)
+
+        // Newer version within 45-day cooldown still does not trigger.
+        let tDay20 = tDay3.addingTimeInterval(20 * 24 * 60 * 60)
+        store.recordPositiveAction(now: tDay20, currentVersion: "1.0.2")
+        XCTAssertEqual(store.reviewPromptNonce, 1)
+
+        // Newer version after >= 45 days triggers again.
+        let tDay50 = tDay3.addingTimeInterval(45 * 24 * 60 * 60 + 60)
+        store.recordPositiveAction(now: tDay50, currentVersion: "1.0.2")
+        XCTAssertEqual(store.reviewPromptNonce, 2)
     }
 }
 

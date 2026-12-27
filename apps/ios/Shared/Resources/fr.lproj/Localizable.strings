@@ -136,3 +136,6 @@
 "settings_switched_icloud" = "Synchronisation basculée vers iCloud Drive / Fichiers";
 "settings_biometric_prompt" = "Saisissez votre mot de passe principal une fois pour activer le déverrouillage avec %@.";
 "settings_version" = "Version %@ (%@)";
+"settings_about" = "À propos";
+"settings_rate_app" = "Noter sur l’App Store";
+"settings_support" = "Assistance et commentaires";

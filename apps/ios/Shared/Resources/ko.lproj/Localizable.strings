@@ -136,3 +136,6 @@
 "settings_switched_icloud" = "iCloud Drive / 파일 동기화로 전환됨";
 "settings_biometric_prompt" = "%@ 잠금 해제를 켜려면 마스터 비밀번호를 한 번 입력하세요.";
 "settings_version" = "버전 %@ (%@)";
+"settings_about" = "정보";
+"settings_rate_app" = "App Store에서 평가하기";
+"settings_support" = "지원 및 피드백";

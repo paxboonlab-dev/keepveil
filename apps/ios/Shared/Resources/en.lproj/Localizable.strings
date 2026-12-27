@@ -136,3 +136,6 @@
 "settings_switched_icloud" = "Switched sync to iCloud Drive / Files";
 "settings_biometric_prompt" = "Enter your master password once to turn on %@ unlock.";
 "settings_version" = "Version %@ (%@)";
+"settings_about" = "About";
+"settings_rate_app" = "Rate Keepveil on the App Store";
+"settings_support" = "Support & feedback";

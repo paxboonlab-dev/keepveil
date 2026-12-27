@@ -136,3 +136,6 @@
 "settings_switched_icloud" = "iCloud Drive / ファイル同期に切り替えました";
 "settings_biometric_prompt" = "%@ロック解除を有効にするには、マスターパスワードを一度入力してください。";
 "settings_version" = "バージョン %@ (%@)";
+"settings_about" = "このアプリについて";
+"settings_rate_app" = "App Store で評価する";
+"settings_support" = "サポート・お問い合わせ";

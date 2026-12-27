@@ -102,6 +102,7 @@ struct SettingsView: View {
             List {
                 syncSection
                 securitySection
+                aboutSection
                 accountSection
             }
             .listStyle(.insetGrouped)
@@ -306,6 +307,38 @@ struct SettingsView: View {
             .surfaceRow(p)
         } header: {
             Text(L("settings_security"))
+        }
+    }
+
+    private var aboutSection: some View {
+        Section {
+            Link(destination: ReviewPrompt.appStoreReviewURL) {
+                HStack {
+                    Label(L("settings_rate_app"), systemImage: "star")
+                        .foregroundStyle(p.text)
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(p.faint)
+                }
+            }
+            .accessibilityIdentifier("settings-rate-app")
+            .surfaceRow(p)
+
+            Link(destination: ReviewPrompt.supportURL) {
+                HStack {
+                    Label(L("settings_support"), systemImage: "questionmark.circle")
+                        .foregroundStyle(p.text)
+                    Spacer()
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(p.faint)
+                }
+            }
+            .accessibilityIdentifier("settings-support")
+            .surfaceRow(p)
+        } header: {
+            Text(L("settings_about"))
         }
     }
 

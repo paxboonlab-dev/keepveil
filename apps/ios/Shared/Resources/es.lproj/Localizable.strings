@@ -136,3 +136,6 @@
 "settings_switched_icloud" = "Sincronización cambiada a iCloud Drive / Archivos";
 "settings_biometric_prompt" = "Introduce tu contraseña maestra una vez para activar el desbloqueo con %@.";
 "settings_version" = "Versión %@ (%@)";
+"settings_about" = "Acerca de";
+"settings_rate_app" = "Valorar en el App Store";
+"settings_support" = "Soporte y comentarios";

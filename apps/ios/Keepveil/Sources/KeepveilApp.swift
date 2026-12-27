@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 @main
@@ -57,6 +58,7 @@ struct KeepveilApp: App {
 struct RootView: View {
     @Environment(\.palette) private var p
     @Environment(\.scenePhase) private var phase
+    @Environment(\.requestReview) private var requestReview
     @EnvironmentObject private var store: VaultStore
 
     var body: some View {
@@ -74,5 +76,13 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: phase == .active)
+        .task(id: store.reviewPromptNonce) {
+            guard store.reviewPromptNonce > 0 else { return }
+            let args = ProcessInfo.processInfo.arguments
+            guard !args.contains("--appstore-demo") && !args.contains("--uitesting-reset") else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled && phase == .active && store.isUnlocked else { return }
+            requestReview()
+        }
     }
 }

@@ -40,6 +40,8 @@ final class VaultStore: ObservableObject {
     @Published private(set) var sync: SyncStatus = .idle
     /// Bumped whenever the items may have changed (edit, sync, unlock).
     @Published private(set) var revision = 0
+    /// Bumped when the main app should politely call StoreKit's `requestReview`.
+    @Published private(set) var reviewPromptNonce = 0
 
     private var syncing = false
     private var syncRequested = false
@@ -194,9 +196,24 @@ final class VaultStore: ObservableObject {
 
     private func opened(_ vault: Vault) {
         suppressAutoBiometric = false
+        if canSync && prefs.firstUsedAt == nil { prefs.firstUsedAt = Date() }
         state = .unlocked(vault)
         revision += 1
         if publishesIdentities { CredentialIdentities.publish(from: vault) }
+    }
+
+    func recordPositiveAction(
+        now: Date = Date(),
+        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+    ) {
+        guard canSync else { return }
+        if case .failed = sync { return }
+        if prefs.firstUsedAt == nil { prefs.firstUsedAt = now }
+        prefs.positiveActionCount += 1
+        if prefs.shouldPromptReview(now: now, currentVersion: currentVersion) {
+            prefs.markReviewPrompted(now: now, currentVersion: currentVersion)
+            reviewPromptNonce += 1
+        }
     }
 
     /// Drops the decrypted vault (the Rust object is freed with the last Swift reference).
@@ -280,7 +297,9 @@ final class VaultStore: ObservableObject {
     // MARK: - Edits
 
     func saveItem(_ input: ItemInput) async throws -> String {
-        try await change { try $0.saveItem(input: input) }
+        let id = try await change { try $0.saveItem(input: input) }
+        recordPositiveAction()
+        return id
     }
 
     func trashItem(_ id: String) async throws {

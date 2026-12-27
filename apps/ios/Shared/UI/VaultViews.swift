@@ -348,6 +348,7 @@ struct ItemDetailView: View {
     private func copy(_ what: String, _ value: String, secret: Bool) {
         Clipboard.copy(value, secret: secret)
         toaster.show(L("copied", what))
+        store.recordPositiveAction()
     }
 
     private func content(_ i: ItemDetail) -> some View {

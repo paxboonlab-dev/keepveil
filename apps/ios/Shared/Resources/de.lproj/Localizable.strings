@@ -136,3 +136,6 @@
 "settings_switched_icloud" = "Synchronisierung auf iCloud Drive / Dateien umgestellt";
 "settings_biometric_prompt" = "Gib einmal dein Master-Passwort ein, um die %@-Entsperrung zu aktivieren.";
 "settings_version" = "Version %@ (%@)";
+"settings_about" = "Über";
+"settings_rate_app" = "Im App Store bewerten";
+"settings_support" = "Support & Feedback";

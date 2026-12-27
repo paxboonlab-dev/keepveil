@@ -136,3 +136,6 @@
 "settings_switched_icloud" = "已切換到 iCloud 雲碟 / 檔案同步";
 "settings_biometric_prompt" = "請輸入一次主密碼以開啟%@解鎖。";
 "settings_version" = "版本 %@ (%@)";
+"settings_about" = "關於";
+"settings_rate_app" = "在 App Store 評分";
+"settings_support" = "支援與意見回饋";

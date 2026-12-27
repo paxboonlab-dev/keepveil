@@ -1,5 +1,13 @@
 import Foundation
 
+enum ReviewPrompt {
+    static let appStoreReviewURL = URL(string: "https://apps.apple.com/app/id6850547500?action=write-review")!
+    static let supportURL = URL(string: "https://keepveil.paxboon.com/support")!
+    static let minDaysSinceFirstUse: TimeInterval = 2 * 24 * 60 * 60
+    static let minPositiveActions = 3
+    static let cooldownInterval: TimeInterval = 45 * 24 * 60 * 60
+}
+
 /// Where the vault comes from. The decrypted vault never leaves memory; the encrypted file is
 /// cached in app storage so unlocking works offline.
 enum VaultSource: Equatable {
@@ -125,6 +133,71 @@ final class Prefs {
     var autoLockMinutes: Int {
         get { d.object(forKey: "auto_lock_minutes") as? Int ?? 5 }
         set { d.set(newValue, forKey: "auto_lock_minutes") }
+    }
+
+    var firstUsedAt: Date? {
+        get { (d.object(forKey: "review_first_used_at") as? Double).map(Date.init(timeIntervalSince1970:)) }
+        set {
+            if let newValue {
+                d.set(newValue.timeIntervalSince1970, forKey: "review_first_used_at")
+            } else {
+                d.removeObject(forKey: "review_first_used_at")
+            }
+        }
+    }
+
+    var positiveActionCount: Int {
+        get { d.integer(forKey: "review_positive_actions") }
+        set { d.set(newValue, forKey: "review_positive_actions") }
+    }
+
+    var lastReviewPromptAt: Date? {
+        get { (d.object(forKey: "review_last_prompt_at") as? Double).map(Date.init(timeIntervalSince1970:)) }
+        set {
+            if let newValue {
+                d.set(newValue.timeIntervalSince1970, forKey: "review_last_prompt_at")
+            } else {
+                d.removeObject(forKey: "review_last_prompt_at")
+            }
+        }
+    }
+
+    var lastReviewPromptVersion: String? {
+        get { d.string(forKey: "review_last_prompt_version") }
+        set { d.set(newValue, forKey: "review_last_prompt_version") }
+    }
+
+    func shouldPromptReview(
+        now: Date = Date(),
+        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+    ) -> Bool {
+        guard let first = firstUsedAt, now.timeIntervalSince(first) >= ReviewPrompt.minDaysSinceFirstUse else {
+            return false
+        }
+        guard positiveActionCount >= ReviewPrompt.minPositiveActions else {
+            return false
+        }
+        guard lastReviewPromptVersion != currentVersion else {
+            return false
+        }
+        if let last = lastReviewPromptAt, now.timeIntervalSince(last) < ReviewPrompt.cooldownInterval {
+            return false
+        }
+        return true
+    }
+
+    func markReviewPrompted(
+        now: Date = Date(),
+        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+    ) {
+        lastReviewPromptAt = now
+        lastReviewPromptVersion = currentVersion
+    }
+
+    func resetReviewPrompt() {
+        for key in ["review_first_used_at", "review_positive_actions", "review_last_prompt_at", "review_last_prompt_version"] {
+            d.removeObject(forKey: key)
+        }
     }
 
     func clear() {
