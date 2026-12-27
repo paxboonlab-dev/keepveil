@@ -6,6 +6,7 @@
   <title>Keepveil — Local-First KDBX 4 Password Manager &amp; AI Agent Credential Hub</title>
   <meta name="description" content="A local-first KDBX 4 password manager for desktop, iPhone, and iPad—with a built-in blind proxy so coding agents use your APIs without ever seeing a plaintext secret." />
   <link rel="canonical" href="https://keepveil.paxboon.com/" />
+  <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://keepveil.paxboon.com/llms.txt" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
   <meta name="apple-itunes-app" content="app-id=6850547500" />
@@ -28,18 +29,40 @@
     "applicationCategory": "SecurityApplication",
     "operatingSystem": "macOS, Windows, Linux, iOS, iPadOS",
     "url": "https://keepveil.paxboon.com/",
+    "downloadUrl": "https://github.com/paxboonlab-dev/keepveil/releases/latest",
+    "installUrl": "https://apps.apple.com/app/id6850547500",
+    "codeRepository": "https://github.com/paxboonlab-dev/keepveil",
     "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "sameAs": [
+      "https://github.com/paxboonlab-dev/keepveil",
+      "https://apps.apple.com/app/id6850547500",
+      "https://x.com/paxboon"
+    ],
     "description": "Local-first KDBX 4 password manager for desktop, iPhone, and iPad with a built-in blind proxy so AI coding agents use APIs without seeing plaintext secrets.",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD",
-      "description": "Free and open source (GPL-3.0) on desktop; one-time purchase on iOS."
-    },
+    "offers": [
+      {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "url": "https://github.com/paxboonlab-dev/keepveil/releases/latest",
+        "description": "Free and open source (GPL-3.0) on macOS, Windows, and Linux."
+      },
+      {
+        "@type": "Offer",
+        "price": "9.99",
+        "priceCurrency": "USD",
+        "url": "https://apps.apple.com/app/id6850547500",
+        "description": "Native SwiftUI app on Apple App Store (limited-time early-bird one-time purchase; no subscriptions; source open on GitHub)."
+      }
+    ],
     "author": {
       "@type": "Organization",
       "name": "Paxboon",
-      "url": "https://keepveil.paxboon.com/"
+      "url": "https://keepveil.paxboon.com/",
+      "sameAs": [
+        "https://github.com/paxboonlab-dev",
+        "https://x.com/paxboon"
+      ]
     }
   }
   </script>

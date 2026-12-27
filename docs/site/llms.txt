@@ -1,0 +1,46 @@
+# Keepveil
+
+> Local-first KDBX 4 password manager for macOS, Windows, Linux, iPhone, and iPad—with a local blind proxy so AI coding agents use APIs without ever seeing plaintext secrets.
+
+## Key Facts
+
+- **Format & Interoperability:** Standard KDBX 4 (Argon2id + AES-256 / ChaCha20). Reads and writes the same `.kdbx` files as KeePassXC, KeePass, Keepassium, and Strongbox with zero conversion.
+- **Desktop Pricing & Platforms:** Free and open source under GPL-3.0 for macOS (Apple Silicon & Intel, signed & notarized `.dmg`), Windows x64 (`.exe` NSIS / `.msi`), and Linux x64 (`AppImage`, `.deb`, `.rpm`).
+- **iPhone & iPad Pricing:** Native SwiftUI app available on the Apple App Store for $9.99 USD (limited-time early-bird one-time purchase, no subscriptions). Full source code is open on GitHub under GPL-3.0 if users prefer compiling it themselves.
+- **Sync:** Local-first using iCloud Drive, WebDAV (Nextcloud, ownCloud, Synology NAS, Nutstore), or any local folder sync tool. Edits merge per entry by timestamp.
+- **AI Agent Credential Hub:** Built-in local blind proxy, MCP server, and `keepveil-cli` let coding agents (Claude Code, Cursor, Codex, Windsurf) call APIs using short-lived placeholder tokens (`kvp_...`). Real keys are injected locally on egress, and echoed secrets are scrubbed from HTTP and streaming responses so plaintext API keys stay out of `.env` files and LLM context.
+- **Privacy:** Zero Keepveil-run servers, zero accounts, zero analytics, and zero telemetry.
+- **Current v1 Limitations:** Hardware challenge-response keys (YubiKey / OnlyKey) and external key files are not yet supported in v1. Independent third-party security audit is pending; all source code is public on GitHub for review and self-building. Always keep backups of your `.kdbx` file.
+- **Official Links:**
+  - Website: https://keepveil.paxboon.com/
+  - GitHub (GPL-3.0): https://github.com/paxboonlab-dev/keepveil
+  - Apple App Store (iPhone & iPad): https://apps.apple.com/app/id6850547500
+  - X: https://x.com/paxboon
+  - Support Email: support@paxboon.com
+
+## Core Pages
+
+- [Keepveil Home](https://keepveil.paxboon.com/): Product overview, desktop & iOS downloads, KDBX 4 architecture, and AI agent blind-proxy workflow.
+- [Support & FAQ](https://keepveil.paxboon.com/support.html): Contact details, common setup answers, and troubleshooting.
+- [Privacy Policy](https://keepveil.paxboon.com/privacy.html): Zero-account, zero-telemetry local-first privacy commitment.
+
+## Free Offline Tools
+
+- [Free Security Tools Hub](https://keepveil.paxboon.com/tools/): Zero-upload browser tools that run entirely client-side with zero telemetry.
+- [KDBX File Inspector](https://keepveil.paxboon.com/tools/kdbx-inspector/): Client-side binary header parser for KDBX 3.1/4.x files (checks KDF, Argon2id parameters, cipher, and compression offline).
+- [.env AI Exposure Auditor](https://keepveil.paxboon.com/tools/env-audit/): Client-side `.env` key-name exposure checker that generates a starter `.keepveil.toml` config and `keepveil-cli` command without uploading secrets.
+
+## Comparisons
+
+- [Compare Hub](https://keepveil.paxboon.com/compare/): Overview of how Keepveil compares with popular KeePass and cloud password managers.
+- [Keepveil vs KeePassXC](https://keepveil.paxboon.com/compare/keepassxc/): Pairing KeePassXC on desktop with Keepveil on iPhone & iPad, plus honest notes on YubiKey/key files and audit history.
+- [Keepveil vs Strongbox](https://keepveil.paxboon.com/compare/strongbox/): One-time vs subscription pricing, open-source GPL-3.0 desktop apps, KDBX 4 parity, and AI agent secret protection.
+- [Keepveil vs Keepassium](https://keepveil.paxboon.com/compare/keepassium/): Native iOS/iPadOS experience, cross-platform desktop coverage, pricing, and KDBX 4 sync.
+- [Keepveil vs 1Password](https://keepveil.paxboon.com/compare/1password/): Local-first open KDBX 4 ownership vs cloud subscription, plus AI coding agent blind-proxy workflow.
+
+## Guides
+
+- [Guides Hub](https://keepveil.paxboon.com/guides/): Practical tutorials for self-hosted KeePass sync, migrations, and AI agent API key security.
+- [AI Agent API Key Security](https://keepveil.paxboon.com/guides/ai-agent-api-key-security/): How to keep API keys out of `.env` files, Claude Code, and Cursor using a local blind proxy.
+- [Sync KeePass (.kdbx) to iPhone via WebDAV or iCloud](https://keepveil.paxboon.com/guides/keepass-webdav-iphone/): Step-by-step setup with Nextcloud, ownCloud, Synology NAS, Nutstore, and iCloud Drive.
+- [Migrate from Bitwarden to KeePass (KDBX 4)](https://keepveil.paxboon.com/guides/migrate-bitwarden-to-keepass/): Move your vault cleanly into an open, local-first `.kdbx` file.
