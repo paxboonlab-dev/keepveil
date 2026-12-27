@@ -6,8 +6,10 @@ use serde::Serialize;
 
 use crate::settings::BrowserIntegration;
 
-/// Chrome extension id, fixed by the `key` in the extension manifest.
+/// Chrome extension id, fixed by the `key` in the extension manifest (unpacked dev builds).
 pub const EXTENSION_ID: &str = include_str!("../../../../extension/EXTENSION_ID");
+/// Chrome Web Store published extension id.
+pub const CHROME_STORE_EXTENSION_ID: &str = "edemaeneeohikncpggiigldjfnemlaco";
 pub const FIREFOX_ID: &str = "keepveil@keepveil.app";
 
 #[derive(Debug, Clone, Serialize)]
@@ -80,7 +82,10 @@ fn manifest_json(family: Family, host: &std::path::Path) -> String {
     });
     match family {
         Family::Chromium => {
-            m["allowed_origins"] = serde_json::json!([format!("chrome-extension://{}/", EXTENSION_ID.trim())]);
+            m["allowed_origins"] = serde_json::json!([
+                format!("chrome-extension://{}/", CHROME_STORE_EXTENSION_ID),
+                format!("chrome-extension://{}/", EXTENSION_ID.trim()),
+            ]);
         }
         Family::Firefox => {
             m["allowed_extensions"] = serde_json::json!([FIREFOX_ID]);
@@ -192,4 +197,31 @@ pub fn apply(cfg: &BrowserIntegration) -> Vec<ApplyResult> {
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn chromium_manifest_allows_store_and_dev_ids() {
+        let raw = manifest_json(Family::Chromium, Path::new("/tmp/keepveil-host"));
+        let val: serde_json::Value = serde_json::from_str(&raw).expect("valid json");
+        let origins: Vec<&str> = val["allowed_origins"]
+            .as_array()
+            .expect("allowed_origins array")
+            .iter()
+            .filter_map(|v| v.as_str())
+            .collect();
+        assert!(origins.contains(&"chrome-extension://edemaeneeohikncpggiigldjfnemlaco/"));
+        assert!(origins.contains(&format!("chrome-extension://{}/", EXTENSION_ID.trim()).as_str()));
+    }
+
+    #[test]
+    fn firefox_manifest_allows_fixed_id() {
+        let raw = manifest_json(Family::Firefox, Path::new("/tmp/keepveil-host"));
+        let val: serde_json::Value = serde_json::from_str(&raw).expect("valid json");
+        assert_eq!(val["allowed_extensions"], serde_json::json!([FIREFOX_ID]));
+    }
 }
