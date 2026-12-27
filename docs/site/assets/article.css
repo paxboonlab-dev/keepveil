@@ -537,10 +537,259 @@ footer {
 }
 .footer-links a:hover { color: var(--text); text-decoration: underline; }
 
+/* Interactive Web Tools */
+.tool-card {
+  margin: 22px 0 28px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-md);
+}
+.dropzone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 24px;
+  border: 2px dashed var(--accent-border);
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.dropzone:hover,
+.dropzone.is-dragover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.dropzone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dropzone-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--text);
+}
+.dropzone-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.tool-textarea {
+  width: 100%;
+  min-height: 185px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.tool-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.tool-note {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.tool-results {
+  margin-top: 22px;
+  display: grid;
+  gap: 16px;
+}
+.tool-results[hidden] { display: none; }
+.verdict-banner {
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.verdict-banner strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 15px;
+}
+.verdict-good {
+  background: var(--green-soft);
+  border-color: rgba(15, 122, 71, 0.28);
+  color: var(--text);
+}
+.verdict-good strong { color: var(--green); }
+.verdict-warn {
+  background: var(--amber-soft);
+  border-color: rgba(161, 98, 7, 0.28);
+  color: var(--text);
+}
+.verdict-warn strong { color: var(--amber); }
+.verdict-bad {
+  background: var(--red-soft);
+  border-color: rgba(185, 28, 28, 0.28);
+  color: var(--text);
+}
+.verdict-bad strong { color: var(--red); }
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.stat-box {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+}
+.stat-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.stat-val {
+  font-size: 15.5px;
+  font-weight: 650;
+  color: var(--text);
+  word-break: break-word;
+}
+.stat-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.finding-list {
+  display: grid;
+  gap: 8px;
+}
+.finding-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.finding-key {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+  color: var(--text);
+}
+.finding-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+.code-out {
+  position: relative;
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  border: 1px solid var(--code-line);
+  overflow: hidden;
+}
+.code-out-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--code-line);
+  color: var(--code-muted);
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+.code-out pre {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--code-text);
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+.copy-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--code-text);
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.copy-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.tool-bridge {
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+  border: 1px solid var(--accent-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tool-bridge p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--text-secondary);
+}
+.facts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 28px;
+}
+.fact-item {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+}
+.fact-item > strong {
+  display: block;
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.fact-item span {
+  font-size: 14.5px;
+  color: var(--text);
+}
+
 @media (max-width: 720px) {
   .nav-hide-sm { display: none; }
   .article-wrap,
   .hub-wrap { padding: 28px 18px 60px; }
-  .hub-grid { grid-template-columns: 1fr; }
-  .cta-card { padding: 22px 20px; }
+  .hub-grid,
+  .result-grid,
+  .facts-grid { grid-template-columns: 1fr; }
+  .cta-card,
+  .tool-card { padding: 20px 18px; }
 }

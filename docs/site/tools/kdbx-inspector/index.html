@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free KDBX File Inspector — Check KeePass Header &amp; Encryption Offline</title>
+  <meta name="description" content="Inspect any KeePass .kdbx file header locally in your browser without uploading or entering your master password. Check KDBX 3.1 vs 4.0, Argon2id memory, cipher, and compression." />
+  <link rel="canonical" href="https://keepveil.paxboon.com/tools/kdbx-inspector/" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" />
+  <meta name="apple-itunes-app" content="app-id=6850547500" />
+  <link rel="stylesheet" href="../../assets/article.css" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free KDBX File Inspector — Check KeePass Encryption Offline" />
+  <meta property="og:description" content="Inspect KeePass .kdbx headers directly in your browser. Zero uploads, no master password required. Check KDBX version, Argon2id parameters, cipher, and compression." />
+  <meta property="og:url" content="https://keepveil.paxboon.com/tools/kdbx-inspector/" />
+  <meta property="og:image" content="https://keepveil.paxboon.com/assets/og-preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Keepveil", "item": "https://keepveil.paxboon.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://keepveil.paxboon.com/tools/" },
+        { "@type": "ListItem", "position": 3, "name": "KDBX File Inspector", "item": "https://keepveil.paxboon.com/tools/kdbx-inspector/" }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "KDBX File Inspector by Keepveil",
+      "applicationCategory": "SecurityApplication",
+      "operatingSystem": "Any (runs locally in browser)",
+      "url": "https://keepveil.paxboon.com/tools/kdbx-inspector/",
+      "description": "Free offline browser tool to inspect KeePass .kdbx binary headers (version, cipher, KDF algorithm, Argon2id memory/iterations, compression) with zero uploads and no master password required.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does this KDBX inspector upload my file or need my master password?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The parser reads only the unencrypted binary header bytes locally in your browser using JavaScript File.arrayBuffer(). No data leaves your device and no master password or vault entries are ever read or decrypted."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What should I look for in a healthy KDBX 4 vault?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A modern KeePass vault should use format version KDBX 4.0 or 4.1, cipher AES-256-CBC or ChaCha20, and Argon2id (or Argon2d) key derivation with at least 16 MiB to 64 MiB of memory so offline brute-force attacks stay expensive."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How can I upgrade an older KDBX 3.1 vault to KDBX 4 Argon2id?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open your .kdbx file in KeePassXC, KeePass 2, or Keepveil Desktop, open Database Security / Encryption settings, switch the KDF to Argon2id (KDBX 4), and save. Always keep a backup copy before changing vault parameters."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which iPhone and desktop apps open standard KDBX 4 vaults?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Keepveil opens standard KDBX 4 files directly across macOS, Windows, and Linux (free, GPL-3.0) and on iPhone and iPad ($9.99 limited-time early-bird one-time purchase, no subscriptions, no accounts). Other KDBX 4 compatible clients include KeePassXC, KeePassium, Strongbox, and KeePassDX."
+          }
+        }
+      ]
+    }
+  ]
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="../../">
+        <img src="../../assets/icon.svg" alt="Keepveil icon" width="28" height="28" />
+        <span>Keepveil</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../" aria-current="page">Tools</a>
+        <a href="../../compare/">Compare</a>
+        <a href="../../guides/">Guides</a>
+        <a class="nav-hide-sm" href="../../#download">Download</a>
+        <a class="nav-hide-sm" href="../../support.html">Support</a>
+        <a class="nav-gh" href="https://github.com/paxboonlab-dev/keepveil">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="../">Tools</a>
+      <span aria-hidden="true">/</span>
+      <span>KDBX File Inspector</span>
+    </nav>
+
+    <header class="article-header">
+      <div class="eyebrow-pill">Free Offline Tool &middot; Zero Uploads</div>
+      <h1>KDBX File Inspector</h1>
+      <p class="lead">Check your KeePass <code>.kdbx</code> version, cipher, KDF algorithm, Argon2id memory settings, and compression strictly inside your browser&mdash;no master password and no server uploads.</p>
+    </header>
+
+    <section class="tool-card" aria-label="KDBX header inspector">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" accept=".kdbx,.kdb,application/octet-stream" aria-label="Choose a KeePass .kdbx file" />
+        <p class="dropzone-title">Drop a .kdbx file here, or click to select</p>
+        <p class="dropzone-sub">Only the unencrypted binary header is parsed locally in memory. Nothing is uploaded.</p>
+      </div>
+
+      <div class="tool-actions">
+        <button class="btn" type="button" id="sampleV4Btn">Load Sample KDBX 4 File</button>
+        <button class="btn" type="button" id="sampleV3Btn">Load Legacy KDBX 3.1 Sample</button>
+      </div>
+      <p class="tool-note">Tip: You can verify offline safety by turning off Wi-Fi or checking the browser Network tab before selecting a file.</p>
+
+      <div class="tool-results" id="results" hidden>
+        <div class="verdict-banner" id="verdictBanner">
+          <strong id="verdictTitle"></strong>
+          <span id="verdictBody"></span>
+        </div>
+
+        <div class="result-grid" id="resultGrid"></div>
+
+        <div class="tool-bridge">
+          <p><strong>Need a clean native app to open and sync this <code>.kdbx</code> file?</strong> Keepveil reads standard KDBX 4 vaults across desktop (free, GPL-3.0) and iPhone/iPad (iCloud Drive or WebDAV sync, Face ID AutoFill, live TOTP).</p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="https://apps.apple.com/app/id6850547500" target="_blank" rel="noopener noreferrer">Download on the App Store ($9.99 Early Bird)</a>
+            <a class="btn" href="../../#download">Free Desktop App (macOS / Win / Linux)</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <article class="prose">
+      <h2>Keepveil product facts</h2>
+      <p>Keepveil is a local-first KDBX 4 password manager designed for users who want to own their vault file across desktop and mobile without cloud lock-in or subscriptions.</p>
+
+      <div class="facts-grid">
+        <div class="fact-item">
+          <strong>Pricing</strong>
+          <span>Free &amp; open source (GPL-3.0) on macOS, Windows, and Linux. <strong>$9.99</strong> limited-time early-bird one-time purchase on iPhone &amp; iPad (no subscriptions, no accounts, no ads).</span>
+        </div>
+        <div class="fact-item">
+          <strong>Vault format &amp; sync</strong>
+          <span>Standard KDBX 4 (Argon2id + AES-256). Sync via iCloud Drive, Files app, Dropbox, OneDrive, or any WebDAV server (Nextcloud, ownCloud, NAS) with entry-level timestamp merging.</span>
+        </div>
+        <div class="fact-item">
+          <strong>Supported platforms &amp; languages</strong>
+          <span>macOS (Apple Silicon &amp; Intel), Windows (x64), Linux (x64), iOS &amp; iPadOS (iOS 17+). 8 languages including English, Chinese, Japanese, Korean, German, Spanish, and French.</span>
+        </div>
+        <div class="fact-item">
+          <strong>Current limitations (v1)</strong>
+          <span>Hardware YubiKey challenge-response and key files are not yet supported in v1. Independent third-party security audit is pending; full source code is open on GitHub to inspect or build yourself.</span>
+        </div>
+      </div>
+
+      <h2>What this inspector reads from a KeePass file</h2>
+      <p>Every KeePass database begins with a short, unencrypted outer header so clients know which decryption algorithm to run before asking for your password:</p>
+      <ul>
+        <li><strong>Magic bytes &amp; format version</strong>: Distinguishes legacy KDB 1.x (<code>0x9AA2D903 0xB54BFB65</code>) from modern KDBX 2.x / 3.x / 4.x (<code>0x9AA2D903 0xB54BFB67</code>).</li>
+        <li><strong>Outer cipher UUID</strong>: Identifies AES-256-CBC, ChaCha20, or Twofish-256-CBC.</li>
+        <li><strong>Key derivation function (KDF)</strong>: In KDBX 3.1, reports legacy AES-KDF transform rounds. In KDBX 4, parses the <code>VariantDictionary</code> to show Argon2id / Argon2d / AES-KDF, memory in MiB, iterations, parallelism, and Argon2 version.</li>
+        <li><strong>Compression</strong>: Reports whether inner XML payloads use GZip compression or no compression.</li>
+      </ul>
+      <p>Passwords, usernames, entry titles, URLs, notes, and TOTP secrets are all encrypted inside the payload and are never touched by this tool.</p>
+
+      <h2>Frequently asked questions</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>Does this KDBX inspector upload my file or need my master password?</h3>
+          <p>No. The parser reads only the unencrypted binary header bytes locally in your browser using JavaScript <code>File.arrayBuffer()</code>. No data leaves your device and no master password or vault entries are ever read or decrypted.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What should I look for in a healthy KDBX 4 vault?</h3>
+          <p>A modern KeePass vault should use format version KDBX 4.0 or 4.1, cipher AES-256-CBC or ChaCha20, and Argon2id (or Argon2d) key derivation with at least 16 MiB to 64 MiB of memory so offline brute-force attacks stay expensive.</p>
+        </div>
+        <div class="faq-item">
+          <h3>How can I upgrade an older KDBX 3.1 vault to KDBX 4 Argon2id?</h3>
+          <p>Open your <code>.kdbx</code> file in KeePassXC, KeePass 2, or Keepveil Desktop, open Database Security / Encryption settings, switch the KDF to Argon2id (KDBX 4), and save. Always keep a backup copy before changing vault parameters.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Which iPhone and desktop apps open standard KDBX 4 vaults?</h3>
+          <p>Keepveil opens standard KDBX 4 files directly across macOS, Windows, and Linux (free, GPL-3.0) and on iPhone and iPad ($9.99 limited-time early-bird one-time purchase, no subscriptions, no accounts). Other KDBX 4 compatible clients include KeePassXC, KeePassium, Strongbox, and KeePassDX.</p>
+        </div>
+      </div>
+    </article>
+
+    <div class="hub-grid">
+      <a class="hub-card" href="../env-audit/">
+        <span class="hub-tag">Free Tool</span>
+        <h3>.env AI-Exposure Audit &amp; Config Generator</h3>
+        <p>Spot API keys in <code>.env</code> files that coding agents can leak, and generate a <code>.keepveil.toml</code> blind-proxy manifest.</p>
+        <span class="hub-more">Open tool &rarr;</span>
+      </a>
+      <a class="hub-card" href="../../compare/keepassxc/">
+        <span class="hub-tag">Compare</span>
+        <h3>Keepveil vs KeePassXC</h3>
+        <p>How to use your existing KeePassXC vault with a native iPhone &amp; iPad app via iCloud Drive or WebDAV.</p>
+        <span class="hub-more">Read comparison &rarr;</span>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>&copy; 2026 Paxboon</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../">Tools</a>
+        <a href="../../compare/">Compare</a>
+        <a href="../../guides/">Guides</a>
+        <a href="../../privacy.html">Privacy Policy</a>
+        <a href="../../support.html">Support &amp; FAQ</a>
+        <a href="https://github.com/paxboonlab-dev/keepveil">GitHub (GPL-3.0)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var CIPHER_UUIDS = {
+      "31c1f2e6bf714350be5805216afc5aff": "AES-256-CBC",
+      "d6038a2b8b6f4cb5a524339a31dbb59a": "ChaCha20",
+      "ad68f29f576f4bb9a36ad47af965346c": "Twofish-256-CBC"
+    };
+
+    var KDF_UUIDS = {
+      "ef636ddf8c29444b91f7a9a403e30a0c": "Argon2d",
+      "9e298b1956db4773b23dfc3ec6f0a1e6": "Argon2id",
+      "c9d9f39a628a4460bf740d08c18a4fea": "AES-KDF"
+    };
+
+    function bytesToHex(bytes) {
+      var s = "";
+      for (var i = 0; i < bytes.length; i++) {
+        s += bytes[i].toString(16).padStart(2, "0");
+      }
+      return s;
+    }
+
+    function hexToBytes(hex) {
+      var out = new Uint8Array(hex.length / 2);
+      for (var i = 0; i < out.length; i++) {
+        out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      }
+      return out;
+    }
+
+    function readU64LE(view, offset) {
+      var lo = view.getUint32(offset, true);
+      var hi = view.getUint32(offset + 4, true);
+      if (typeof BigInt !== "undefined") {
+        return Number(BigInt(lo) + (BigInt(hi) << 32n));
+      }
+      return lo + hi * 4294967296;
+    }
+
+    function parseVariantDictionary(bytes) {
+      var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      if (bytes.length < 2) return null;
+      var dictVersion = view.getUint16(0, true);
+      var off = 2;
+      var dec = new TextDecoder("utf-8");
+      var out = { _version: (dictVersion >> 8) + "." + (dictVersion & 0xff) };
+
+      while (off < bytes.length) {
+        var type = bytes[off++];
+        if (type === 0) break;
+        if (off + 4 > bytes.length) break;
+        var nameLen = view.getInt32(off, true);
+        off += 4;
+        if (nameLen < 0 || off + nameLen + 4 > bytes.length) break;
+        var name = dec.decode(bytes.subarray(off, off + nameLen));
+        off += nameLen;
+        var valLen = view.getInt32(off, true);
+        off += 4;
+        if (valLen < 0 || off + valLen > bytes.length) break;
+        var valBytes = bytes.subarray(off, off + valLen);
+        var valView = new DataView(bytes.buffer, bytes.byteOffset + off, valLen);
+        off += valLen;
+
+        if (type === 0x04 && valLen === 4) out[name] = valView.getUint32(0, true);
+        else if (type === 0x05 && valLen === 8) out[name] = readU64LE(valView, 0);
+        else if (type === 0x08 && valLen === 1) out[name] = valBytes[0] !== 0;
+        else if (type === 0x0c && valLen === 4) out[name] = valView.getInt32(0, true);
+        else if (type === 0x0d && valLen === 8) out[name] = readU64LE(valView, 0);
+        else if (type === 0x18) out[name] = dec.decode(valBytes);
+        else if (type === 0x42) out[name] = bytesToHex(valBytes);
+      }
+      return out;
+    }
+
+    function parseKdbxHeader(arrayBuffer) {
+      var bytes = new Uint8Array(arrayBuffer);
+      if (bytes.length < 12) {
+        return { ok: false, error: "File is too small to be a valid KeePass database (" + bytes.length + " bytes)." };
+      }
+      var view = new DataView(arrayBuffer);
+      var sig1 = view.getUint32(0, true);
+      var sig2 = view.getUint32(4, true);
+
+      if (sig1 !== 0x9aa2d903) {
+        return {
+          ok: false,
+          error: "Not a KeePass file: expected magic signature 0x9AA2D903, got 0x" + sig1.toString(16).toUpperCase().padStart(8, "0") + "."
+        };
+      }
+
+      if (sig2 === 0xb54bfb65) {
+        return {
+          ok: true,
+          format: "KDB 1.x (Legacy)",
+          major: 1,
+          minor: 0,
+          cipher: "Legacy (AES / Twofish)",
+          compression: "Unknown (KDB 1.x)",
+          kdf: { name: "Legacy AES rounds" },
+          headerBytes: bytes.length,
+          verdict: "bad",
+          verdictTitle: "Legacy KDB 1.x format detected",
+          verdictBody: "Consider migrating this vault to KDBX 4 with Argon2id for stronger protection and mobile compatibility."
+        };
+      }
+
+      if (sig2 !== 0xb54bfb67) {
+        return {
+          ok: false,
+          error: "Unsupported KeePass sub-signature: 0x" + sig2.toString(16).toUpperCase().padStart(8, "0") + "."
+        };
+      }
+
+      var minor = view.getUint16(8, true);
+      var major = view.getUint16(10, true);
+      var off = 12;
+      var fields = {};
+      var endReached = false;
+
+      while (off < bytes.length) {
+        var id = bytes[off++];
+        var lenSize = major >= 4 ? 4 : 2;
+        if (off + lenSize > bytes.length) break;
+        var len = major >= 4 ? view.getUint32(off, true) : view.getUint16(off, true);
+        off += lenSize;
+        if (off + len > bytes.length) break;
+        fields[id] = bytes.subarray(off, off + len);
+        off += len;
+        if (id === 0) {
+          endReached = true;
+          break;
+        }
+      }
+
+      var cipherHex = fields[2] ? bytesToHex(fields[2]) : null;
+      var cipherName = cipherHex ? (CIPHER_UUIDS[cipherHex] || ("Unknown (" + cipherHex.slice(0, 8) + "...)")) : "Unknown";
+
+      var compression = "Unknown";
+      if (fields[3] && fields[3].length >= 4) {
+        var compView = new DataView(fields[3].buffer, fields[3].byteOffset, 4);
+        var compId = compView.getUint32(0, true);
+        compression = compId === 0 ? "None" : compId === 1 ? "GZip" : "Unknown (" + compId + ")";
+      }
+
+      var kdfInfo = { name: "Unknown" };
+      if (major >= 4 && fields[11]) {
+        var dict = parseVariantDictionary(fields[11]);
+        if (dict) {
+          var kdfUuid = (dict["$UUID"] || "").toLowerCase();
+          var kdfName = KDF_UUIDS[kdfUuid] || ("Custom (" + kdfUuid.slice(0, 8) + "...)");
+          kdfInfo = { name: kdfName, uuid: kdfUuid };
+          if (kdfName === "Argon2id" || kdfName === "Argon2d") {
+            if (typeof dict.M === "number") kdfInfo.memoryMiB = Math.round((dict.M / (1024 * 1024)) * 10) / 10;
+            if (typeof dict.I === "number") kdfInfo.iterations = dict.I;
+            if (typeof dict.P === "number") kdfInfo.parallelism = dict.P;
+            if (typeof dict.V === "number") kdfInfo.argonVersion = "0x" + dict.V.toString(16);
+          } else if (kdfName === "AES-KDF" && typeof dict.R === "number") {
+            kdfInfo.rounds = dict.R;
+          }
+        }
+      } else if (major < 4) {
+        kdfInfo = { name: "AES-KDF" };
+        if (fields[6] && fields[6].length >= 8) {
+          var rView = new DataView(fields[6].buffer, fields[6].byteOffset, 8);
+          kdfInfo.rounds = readU64LE(rView, 0);
+        }
+      }
+
+      var verdict = "warn";
+      var verdictTitle = "Review recommended";
+      var verdictBody = "This vault opens in modern KeePass clients, though its encryption settings could be reviewed.";
+
+      if (major >= 4 && (kdfInfo.name === "Argon2id" || kdfInfo.name === "Argon2d")) {
+        var mem = kdfInfo.memoryMiB || 0;
+        if (mem >= 16) {
+          verdict = "good";
+          verdictTitle = "Strong modern KDBX " + major + "." + minor + " configuration";
+          verdictBody = kdfInfo.name + " (" + mem + " MiB) paired with " + cipherName + " provides strong offline brute-force resistance and full cross-platform compatibility.";
+        } else {
+          verdict = "warn";
+          verdictTitle = "Low Argon2 memory (" + mem + " MiB)";
+          verdictBody = "Your vault uses " + kdfInfo.name + ", which is great, but raising memory to 16–64 MiB improves resistance against GPU cracking while staying fast on iPhone.";
+        }
+      } else if (major >= 4 && kdfInfo.name === "AES-KDF") {
+        verdict = "warn";
+        verdictTitle = "KDBX " + major + "." + minor + " using legacy AES-KDF";
+        verdictBody = "AES-KDF is CPU-bound and weaker against GPU cracking than Argon2id. Consider switching the KDF to Argon2id in your KeePass client.";
+      } else if (major < 4) {
+        var rounds = kdfInfo.rounds || 0;
+        if (rounds > 0 && rounds < 100000) {
+          verdict = "bad";
+          verdictTitle = "Legacy KDBX " + major + "." + minor + " with low AES rounds (" + rounds.toLocaleString() + ")";
+          verdictBody = "Upgrade this vault to KDBX 4 with Argon2id (16–64 MiB) to better protect against offline brute-force attacks.";
+        } else {
+          verdict = "warn";
+          verdictTitle = "Legacy KDBX " + major + "." + minor + " format";
+          verdictBody = "Upgrading to KDBX 4 with Argon2id adds modern memory-hard protection and authenticated header integrity.";
+        }
+      }
+
+      return {
+        ok: true,
+        format: "KDBX " + major + "." + minor,
+        major: major,
+        minor: minor,
+        cipher: cipherName,
+        compression: compression,
+        kdf: kdfInfo,
+        headerBytes: off,
+        endReached: endReached,
+        verdict: verdict,
+        verdictTitle: verdictTitle,
+        verdictBody: verdictBody
+      };
+    }
+
+    function buildSampleV4() {
+      var parts = [];
+      function push(arr) { parts.push(new Uint8Array(arr)); }
+      function u32le(n) { var b = new ArrayBuffer(4); new DataView(b).setUint32(0, n, true); return new Uint8Array(b); }
+      function u16le(n) { var b = new ArrayBuffer(2); new DataView(b).setUint16(0, n, true); return new Uint8Array(b); }
+      function u64le(n) { var b = new ArrayBuffer(8); var v = new DataView(b); v.setUint32(0, n >>> 0, true); v.setUint32(4, Math.floor(n / 4294967296), true); return new Uint8Array(b); }
+      function vdEntry(type, name, valBytes) {
+        var nb = new TextEncoder().encode(name);
+        return [new Uint8Array([type]), u32le(nb.length), nb, u32le(valBytes.length), valBytes];
+      }
+
+      // Magic + version 4.0
+      push(u32le(0x9aa2d903));
+      push(u32le(0xb54bfb67));
+      push(u16le(0));
+      push(u16le(4));
+
+      // Field 2: AES-256-CBC cipher UUID
+      var aesUuid = hexToBytes("31c1f2e6bf714350be5805216afc5aff");
+      push(new Uint8Array([2])); push(u32le(aesUuid.length)); push(aesUuid);
+
+      // Field 3: GZip compression
+      push(new Uint8Array([3])); push(u32le(4)); push(u32le(1));
+
+      // Field 11: KDF VariantDictionary (Argon2id, 64 MiB, 3 iterations, 4 threads, v0x13)
+      var vdParts = [u16le(0x0100)];
+      vdParts.push.apply(vdParts, vdEntry(0x42, "$UUID", hexToBytes("9e298b1956db4773b23dfc3ec6f0a1e6")));
+      vdParts.push.apply(vdParts, vdEntry(0x05, "M", u64le(64 * 1024 * 1024)));
+      vdParts.push.apply(vdParts, vdEntry(0x05, "I", u64le(3)));
+      vdParts.push.apply(vdParts, vdEntry(0x04, "P", u32le(4)));
+      vdParts.push.apply(vdParts, vdEntry(0x04, "V", u32le(0x13)));
+      vdParts.push(new Uint8Array([0]));
+      var vdLen = vdParts.reduce(function (s, p) { return s + p.length; }, 0);
+      var vd = new Uint8Array(vdLen);
+      var pOff = 0;
+      vdParts.forEach(function (p) { vd.set(p, pOff); pOff += p.length; });
+      push(new Uint8Array([11])); push(u32le(vd.length)); push(vd);
+
+      // Field 0: End of header
+      push(new Uint8Array([0])); push(u32le(4)); push(new Uint8Array([0x0d, 0x0a, 0x0d, 0x0a]));
+
+      var total = parts.reduce(function (s, p) { return s + p.length; }, 0);
+      var buf = new Uint8Array(total);
+      var o = 0;
+      parts.forEach(function (p) { buf.set(p, o); o += p.length; });
+      return buf.buffer;
+    }
+
+    function buildSampleV3() {
+      var parts = [];
+      function push(arr) { parts.push(new Uint8Array(arr)); }
+      function u32le(n) { var b = new ArrayBuffer(4); new DataView(b).setUint32(0, n, true); return new Uint8Array(b); }
+      function u16le(n) { var b = new ArrayBuffer(2); new DataView(b).setUint16(0, n, true); return new Uint8Array(b); }
+      function u64le(n) { var b = new ArrayBuffer(8); var v = new DataView(b); v.setUint32(0, n >>> 0, true); v.setUint32(4, Math.floor(n / 4294967296), true); return new Uint8Array(b); }
+
+      push(u32le(0x9aa2d903));
+      push(u32le(0xb54bfb67));
+      push(u16le(1));
+      push(u16le(3));
+
+      var aesUuid = hexToBytes("31c1f2e6bf714350be5805216afc5aff");
+      push(new Uint8Array([2])); push(u16le(aesUuid.length)); push(aesUuid);
+      push(new Uint8Array([3])); push(u16le(4)); push(u32le(1));
+      // Field 6: TransformRounds (60,000)
+      push(new Uint8Array([6])); push(u16le(8)); push(u64le(60000));
+      push(new Uint8Array([0])); push(u16le(4)); push(new Uint8Array([0x0d, 0x0a, 0x0d, 0x0a]));
+
+      var total = parts.reduce(function (s, p) { return s + p.length; }, 0);
+      var buf = new Uint8Array(total);
+      var o = 0;
+      parts.forEach(function (p) { buf.set(p, o); o += p.length; });
+      return buf.buffer;
+    }
+
+    function renderResult(label, parsed) {
+      var results = document.getElementById("results");
+      var banner = document.getElementById("verdictBanner");
+      var vTitle = document.getElementById("verdictTitle");
+      var vBody = document.getElementById("verdictBody");
+      var grid = document.getElementById("resultGrid");
+      results.hidden = false;
+
+      if (!parsed.ok) {
+        banner.className = "verdict-banner verdict-bad";
+        vTitle.textContent = "Could not parse " + label;
+        vBody.textContent = parsed.error;
+        grid.innerHTML = "";
+        return;
+      }
+
+      banner.className = "verdict-banner verdict-" + parsed.verdict;
+      vTitle.textContent = parsed.verdictTitle;
+      vBody.textContent = parsed.verdictBody;
+
+      var kdfDetail = "—";
+      if (parsed.kdf.memoryMiB !== undefined) {
+        kdfDetail = parsed.kdf.memoryMiB + " MiB memory · " + (parsed.kdf.iterations || "?") + " iter · " + (parsed.kdf.parallelism || "?") + " threads";
+      } else if (parsed.kdf.rounds !== undefined) {
+        kdfDetail = parsed.kdf.rounds.toLocaleString() + " rounds";
+      }
+
+      var stats = [
+        { k: "File", v: label, s: parsed.headerBytes + " header bytes read locally" },
+        { k: "Format", v: parsed.format, s: parsed.major >= 4 ? "Modern authenticated header" : "Legacy header format" },
+        { k: "Cipher", v: parsed.cipher, s: "Outer payload encryption" },
+        { k: "KDF Algorithm", v: parsed.kdf.name, s: kdfDetail },
+        { k: "Compression", v: parsed.compression, s: "Inner database XML payload" },
+        { k: "Network Uploads", v: "0 bytes", s: "Parsed entirely in browser RAM" }
+      ];
+
+      grid.innerHTML = "";
+      stats.forEach(function (item) {
+        var box = document.createElement("div");
+        box.className = "stat-box";
+        var l = document.createElement("div");
+        l.className = "stat-label";
+        l.textContent = item.k;
+        var v = document.createElement("div");
+        v.className = "stat-val";
+        v.textContent = item.v;
+        var s = document.createElement("div");
+        s.className = "stat-sub";
+        s.textContent = item.s;
+        box.appendChild(l);
+        box.appendChild(v);
+        box.appendChild(s);
+        grid.appendChild(box);
+      });
+    }
+
+    // Export for automated verification
+    if (typeof window !== "undefined") {
+      window.__keepveilKdbx = { parseKdbxHeader: parseKdbxHeader, buildSampleV4: buildSampleV4, buildSampleV3: buildSampleV3 };
+    }
+
+    var fileInput = document.getElementById("fileInput");
+    var dropzone = document.getElementById("dropzone");
+    var sampleV4Btn = document.getElementById("sampleV4Btn");
+    var sampleV3Btn = document.getElementById("sampleV3Btn");
+
+    function handleFile(file) {
+      if (!file) return;
+      // Only read first 64 KB (more than enough for any KDBX header)
+      var slice = file.slice(0, 65536);
+      slice.arrayBuffer().then(function (buf) {
+        renderResult(file.name, parseKdbxHeader(buf));
+      });
+    }
+
+    if (fileInput) {
+      fileInput.addEventListener("change", function () {
+        handleFile(fileInput.files && fileInput.files[0]);
+      });
+    }
+    if (dropzone) {
+      ["dragenter", "dragover"].forEach(function (ev) {
+        dropzone.addEventListener(ev, function (e) {
+          e.preventDefault();
+          dropzone.classList.add("is-dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach(function (ev) {
+        dropzone.addEventListener(ev, function (e) {
+          e.preventDefault();
+          dropzone.classList.remove("is-dragover");
+        });
+      });
+      dropzone.addEventListener("drop", function (e) {
+        var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        handleFile(f);
+      });
+    }
+    if (sampleV4Btn) {
+      sampleV4Btn.addEventListener("click", function () {
+        renderResult("sample-modern.kdbx", parseKdbxHeader(buildSampleV4()));
+      });
+    }
+    if (sampleV3Btn) {
+      sampleV3Btn.addEventListener("click", function () {
+        renderResult("sample-legacy.kdbx", parseKdbxHeader(buildSampleV3()));
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free .env AI-Exposure Audit &amp; .keepveil.toml Generator</title>
+  <meta name="description" content="Audit your .env file variable names offline to spot API keys exposed to Claude Code, Cursor, or Codex. Instantly generate a zero-plaintext .keepveil.toml blind-proxy manifest." />
+  <link rel="canonical" href="https://keepveil.paxboon.com/tools/env-audit/" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" />
+  <meta name="apple-itunes-app" content="app-id=6850547500" />
+  <link rel="stylesheet" href="../../assets/article.css" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free .env AI-Exposure Audit &amp; .keepveil.toml Generator" />
+  <meta property="og:description" content="Find API keys that AI coding agents can read from .env files and generate a copy-ready .keepveil.toml blind-proxy config. Runs 100% locally in your browser." />
+  <meta property="og:url" content="https://keepveil.paxboon.com/tools/env-audit/" />
+  <meta property="og:image" content="https://keepveil.paxboon.com/assets/og-preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Keepveil", "item": "https://keepveil.paxboon.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://keepveil.paxboon.com/tools/" },
+        { "@type": "ListItem", "position": 3, "name": ".env AI-Exposure Audit", "item": "https://keepveil.paxboon.com/tools/env-audit/" }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": ".env AI-Exposure Audit by Keepveil",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any (runs locally in browser)",
+      "url": "https://keepveil.paxboon.com/tools/env-audit/",
+      "description": "Free offline browser tool that audits .env variable names for credentials exposed to AI coding agents and generates a zero-plaintext .keepveil.toml blind-proxy manifest.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Should I paste my real API keys into this .env audit tool?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Even though the script runs strictly locally in your browser with zero uploads, only variable names are required. Paste redacted lines like OPENAI_API_KEY=xxx or bare key names such as GITHUB_TOKEN."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why aren't .env loaders or op run enough for AI coding agents?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Runtime env injectors still place real plaintext tokens inside child-process environment variables. A single printenv command, verbose curl error, or prompt-injected tool call can copy those keys straight into LLM chat transcripts or external webhooks."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Keepveil's blind proxy protect API keys?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Keepveil hands agents revocable phantom tokens (kvp_...) instead of real secrets. When a script or CLI makes an outbound HTTP call, Keepveil's local blind proxy checks allowedHosts and allowedMethods, injects the real key at egress, asks for desktop approval on write actions, and scrubs echoed secrets from responses."
+          }
+        }
+      ]
+    }
+  ]
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="../../">
+        <img src="../../assets/icon.svg" alt="Keepveil icon" width="28" height="28" />
+        <span>Keepveil</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../" aria-current="page">Tools</a>
+        <a href="../../compare/">Compare</a>
+        <a href="../../guides/">Guides</a>
+        <a class="nav-hide-sm" href="../../#download">Download</a>
+        <a class="nav-hide-sm" href="../../support.html">Support</a>
+        <a class="nav-gh" href="https://github.com/paxboonlab-dev/keepveil">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="../">Tools</a>
+      <span aria-hidden="true">/</span>
+      <span>.env AI-Exposure Audit</span>
+    </nav>
+
+    <header class="article-header">
+      <div class="eyebrow-pill">Free Offline Tool &middot; Zero Uploads</div>
+      <h1>.env AI-Exposure Audit &amp; Config Generator</h1>
+      <p class="lead">Paste your <code>.env</code> <strong>key names</strong> below (no real secrets needed) to flag credentials that coding agents like Claude Code, Cursor, or Codex can read or leak, and generate a ready-to-use <code>.keepveil.toml</code> blind-proxy config.</p>
+    </header>
+
+    <section class="tool-card" aria-label=".env audit workspace">
+      <label for="envInput" class="stat-label" style="display:block;margin-bottom:8px;">.env variable names or redacted lines (never uploaded)</label>
+      <textarea class="tool-textarea" id="envInput" spellcheck="false" placeholder="# Key names only are enough — never paste real secrets
+OPENAI_API_KEY=
+GITHUB_TOKEN=
+STRIPE_SECRET_KEY=
+PORT=3000"></textarea>
+
+      <div class="tool-actions">
+        <button class="btn btn-primary" type="button" id="auditBtn">Audit .env</button>
+        <button class="btn" type="button" id="sampleEnvBtn">Load Sample .env</button>
+      </div>
+      <p class="tool-note">Safety tip: Only key names are parsed. Redact any values before pasting&mdash;and everything runs strictly locally in your browser.</p>
+
+      <div class="tool-results" id="results" hidden>
+        <div class="verdict-banner" id="verdictBanner">
+          <strong id="verdictTitle"></strong>
+          <span id="verdictBody"></span>
+        </div>
+
+        <div class="finding-list" id="findingList"></div>
+
+        <div class="code-out" id="tomlOutWrap" hidden>
+          <div class="code-out-head">
+            <span>.keepveil.toml</span>
+            <button class="copy-btn" type="button" id="copyTomlBtn">Copy</button>
+          </div>
+          <pre><code id="tomlCode"></code></pre>
+        </div>
+
+        <div class="code-out" id="cliOutWrap" hidden>
+          <div class="code-out-head">
+            <span>keepveil-cli</span>
+            <button class="copy-btn" type="button" id="copyCliBtn">Copy</button>
+          </div>
+          <pre><code id="cliCode"></code></pre>
+        </div>
+
+        <div class="tool-bridge">
+          <p><strong>Move these keys into an encrypted KDBX 4 vault</strong> so AI agents only see revocable <code>kvp_...</code> placeholders, with local blind-proxy injection and automatic response scrubbing.</p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="../../#download">Download Keepveil Desktop (Free, GPL-3.0)</a>
+            <a class="btn" href="https://apps.apple.com/app/id6850547500" target="_blank" rel="noopener noreferrer">iPhone &amp; iPad App Store ($9.99 Early Bird)</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <article class="prose">
+      <h2>Keepveil product facts</h2>
+      <p>Keepveil combines a standard local-first KDBX 4 password vault with a local blind proxy and MCP server so coding agents never see raw API keys.</p>
+
+      <div class="facts-grid">
+        <div class="fact-item">
+          <strong>Pricing</strong>
+          <span>Free &amp; open source (GPL-3.0) on macOS, Windows, and Linux (includes CLI &amp; MCP server). <strong>$9.99</strong> limited-time early-bird one-time purchase on iPhone &amp; iPad.</span>
+        </div>
+        <div class="fact-item">
+          <strong>How blind proxy works</strong>
+          <span>Agents receive short-lived phantom tokens (<code>kvp_...</code>). Real secrets are injected locally on outbound HTTP requests after checking <code>allowedHosts</code>, <code>allowedMethods</code>, and write approvals, and echoed secrets are scrubbed to <code>[REDACTED]</code>.</span>
+        </div>
+        <div class="fact-item">
+          <strong>Supported AI clients</strong>
+          <span>One-click MCP &amp; Skill registration in Settings &rarr; AI Agents for Claude Code, Claude Desktop, Cursor, Windsurf, Codex, and Antigravity.</span>
+        </div>
+        <div class="fact-item">
+          <strong>Current limitations (v1)</strong>
+          <span>Personal open-source project; independent third-party security audit is pending. Non-API vault items (logins, cards, notes, identities) are never exposed to AI agents.</span>
+        </div>
+      </div>
+
+      <h2>Why .env files leak secrets to AI coding agents</h2>
+      <p>Even well-behaved agents routinely inspect repository files, run <code>env</code>/<code>printenv</code>, or echo debug output when troubleshooting a failing request. Secret loaders such as <code>op run</code> still place the real token in the child process environment&mdash;so the secret sits one command away from entering your LLM conversation transcript.</p>
+      <p>With Keepveil, the agent only sees metadata and a revocable placeholder. Locking the desktop vault immediately revokes every active lease.</p>
+
+      <h2>Frequently asked questions</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>Should I paste my real API keys into this .env audit tool?</h3>
+          <p>No. Even though the script runs strictly locally in your browser with zero uploads, only variable names are required. Paste redacted lines like <code>OPENAI_API_KEY=xxx</code> or bare key names such as <code>GITHUB_TOKEN</code>.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Why aren&rsquo;t .env loaders or op run enough for AI coding agents?</h3>
+          <p>Runtime env injectors still place real plaintext tokens inside child-process environment variables. A single <code>printenv</code> command, verbose curl error, or prompt-injected tool call can copy those keys straight into LLM chat transcripts or external webhooks.</p>
+        </div>
+        <div class="faq-item">
+          <h3>How does Keepveil&rsquo;s blind proxy protect API keys?</h3>
+          <p>Keepveil hands agents revocable phantom tokens (<code>kvp_...</code>) instead of real secrets. When a script or CLI makes an outbound HTTP call, Keepveil&rsquo;s local blind proxy checks <code>allowedHosts</code> and <code>allowedMethods</code>, injects the real key at egress, asks for desktop approval on write actions, and scrubs echoed secrets from responses.</p>
+        </div>
+      </div>
+    </article>
+
+    <div class="hub-grid">
+      <a class="hub-card" href="../../guides/ai-agent-api-key-security/">
+        <span class="hub-tag">Guide</span>
+        <h3>Full AI Agent API Key Security Guide</h3>
+        <p>Stealth reverse proxy vs selective HTTPS CONNECT forward proxy, write approvals, and response scrubbing.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+      <a class="hub-card" href="../kdbx-inspector/">
+        <span class="hub-tag">Free Tool</span>
+        <h3>KDBX File Inspector</h3>
+        <p>Inspect any KeePass <code>.kdbx</code> header locally without a password or upload.</p>
+        <span class="hub-more">Open tool &rarr;</span>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>&copy; 2026 Paxboon</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../">Tools</a>
+        <a href="../../compare/">Compare</a>
+        <a href="../../guides/">Guides</a>
+        <a href="../../privacy.html">Privacy Policy</a>
+        <a href="../../support.html">Support &amp; FAQ</a>
+        <a href="https://github.com/paxboonlab-dev/keepveil">GitHub (GPL-3.0)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var KNOWN_RULES = [
+      { test: /^OPENAI_API_KEY$/i, slug: "openai", baseEnv: "OPENAI_BASE_URL", label: "OpenAI API", severity: "High", risk: "Billing drain & prompt exfiltration" },
+      { test: /^ANTHROPIC_API_KEY$/i, slug: "anthropic", baseEnv: "ANTHROPIC_BASE_URL", label: "Anthropic API", severity: "High", risk: "Billing drain & prompt exfiltration" },
+      { test: /^(GITHUB_TOKEN|GH_TOKEN)$/i, slug: "github", baseEnv: "GITHUB_API_URL", label: "GitHub Token", severity: "High", risk: "Repo access, pushes & secret reads" },
+      { test: /^STRIPE_(SECRET_KEY|API_KEY)$/i, slug: "stripe", baseEnv: "STRIPE_API_BASE", label: "Stripe Secret Key", severity: "Critical", risk: "Live payments, refunds & customer data" },
+      { test: /^CLOUDFLARE_API_TOKEN$/i, slug: "cloudflare", baseEnv: null, label: "Cloudflare API Token", severity: "Critical", risk: "DNS hijacking & Workers takeover" },
+      { test: /^AWS_SECRET_ACCESS_KEY$/i, slug: "aws", baseEnv: null, label: "AWS Secret Access Key", severity: "Critical", risk: "Full cloud account compromise" },
+      { test: /^SUPABASE_SERVICE_ROLE_KEY$/i, slug: "supabase", baseEnv: null, label: "Supabase Service Role", severity: "Critical", risk: "Bypasses Row-Level Security" },
+      { test: /^GEMINI_API_KEY$/i, slug: "gemini", baseEnv: null, label: "Google Gemini API", severity: "High", risk: "Billing drain & quota abuse" },
+      { test: /^SLACK_BOT_TOKEN$/i, slug: "slack", baseEnv: null, label: "Slack Bot Token", severity: "High", risk: "Workspace message reads & impersonation" },
+      { test: /^DATABASE_URL$/i, slug: "database", baseEnv: null, label: "Database Connection URI", severity: "Critical", risk: "Direct DB read/write access (not HTTP proxyable)", nonProxy: true }
+    ];
+
+    var GENERIC_SECRET_RE = /(API_?KEY|SECRET|ACCESS_?TOKEN|AUTH_?TOKEN|BOT_?TOKEN|PRIVATE_?KEY|PASSWORD|CLIENT_SECRET|WEBHOOK_SECRET)/i;
+    var SAMPLE_ENV = [
+      "# Redacted sample .env file",
+      "OPENAI_API_KEY=",
+      "GITHUB_TOKEN=",
+      "STRIPE_SECRET_KEY=",
+      "CLOUDFLARE_API_TOKEN=",
+      "SLACK_BOT_TOKEN=",
+      "DATABASE_URL=",
+      "PORT=3000",
+      "NODE_ENV=development"
+    ].join("\n");
+
+    function deriveSlug(keyName) {
+      return keyName
+        .toLowerCase()
+        .replace(/_(api_?key|secret_?key|access_?token|auth_?token|bot_?token|token|secret|key)$/i, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "api";
+    }
+
+    function auditEnv(text) {
+      var lines = (text || "").split(/\r?\n/);
+      var seen = {};
+      var findings = [];
+      var safeVars = [];
+
+      lines.forEach(function (raw) {
+        var line = raw.trim();
+        if (!line || line.charAt(0) === "#") return;
+        line = line.replace(/^export\s+/, "");
+        var eq = line.indexOf("=");
+        var key = (eq >= 0 ? line.slice(0, eq) : line).trim();
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) return;
+        if (seen[key]) return;
+        seen[key] = true;
+
+        var matched = null;
+        for (var i = 0; i < KNOWN_RULES.length; i++) {
+          if (KNOWN_RULES[i].test.test(key)) {
+            matched = KNOWN_RULES[i];
+            break;
+          }
+        }
+
+        if (matched) {
+          findings.push({
+            key: key,
+            slug: matched.slug,
+            baseEnv: matched.baseEnv,
+            label: matched.label,
+            severity: matched.severity,
+            risk: matched.risk,
+            nonProxy: !!matched.nonProxy
+          });
+        } else if (GENERIC_SECRET_RE.test(key)) {
+          findings.push({
+            key: key,
+            slug: deriveSlug(key),
+            baseEnv: null,
+            label: "Potential secret",
+            severity: "High",
+            risk: "Matches sensitive credential naming pattern",
+            nonProxy: false
+          });
+        } else {
+          safeVars.push(key);
+        }
+      });
+
+      var proxySlugs = [];
+      var seenSlugs = {};
+      var envLines = [];
+
+      findings.forEach(function (f) {
+        if (f.nonProxy) return;
+        if (!seenSlugs[f.slug]) {
+          seenSlugs[f.slug] = true;
+          proxySlugs.push(f.slug);
+        }
+        envLines.push(f.key + ' = "keepveil://' + f.slug + '/secret"');
+        if (f.baseEnv) {
+          envLines.push(f.baseEnv + ' = "keepveil://' + f.slug + ':proxy"');
+        }
+      });
+
+      var toml = "";
+      var cli = "";
+      if (proxySlugs.length > 0) {
+        toml = 'use = [' + proxySlugs.map(function (s) { return '"' + s + '"'; }).join(", ") + ']\n\n[env]\n' + envLines.join("\n");
+        cli = "keepveil-cli run --use " + proxySlugs.join(",") + " --proxy -- <your-command>";
+      }
+
+      return { findings: findings, safeVars: safeVars, proxySlugs: proxySlugs, toml: toml, cli: cli };
+    }
+
+    function renderAudit(res) {
+      var results = document.getElementById("results");
+      var banner = document.getElementById("verdictBanner");
+      var vTitle = document.getElementById("verdictTitle");
+      var vBody = document.getElementById("verdictBody");
+      var list = document.getElementById("findingList");
+      var tomlWrap = document.getElementById("tomlOutWrap");
+      var tomlCode = document.getElementById("tomlCode");
+      var cliWrap = document.getElementById("cliOutWrap");
+      var cliCode = document.getElementById("cliCode");
+
+      results.hidden = false;
+      list.innerHTML = "";
+
+      if (res.findings.length === 0) {
+        banner.className = "verdict-banner verdict-good";
+        vTitle.textContent = "No obvious secret variable names detected";
+        vBody.textContent = "Checked " + res.safeVars.length + " variable(s). If you use custom names for API keys, move them out of .env before running AI coding agents.";
+        tomlWrap.hidden = true;
+        cliWrap.hidden = true;
+        return;
+      }
+
+      var hasCrit = res.findings.some(function (f) { return f.severity === "Critical"; });
+      banner.className = "verdict-banner " + (hasCrit ? "verdict-bad" : "verdict-warn");
+      vTitle.textContent = res.findings.length + " exposed credential variable" + (res.findings.length > 1 ? "s" : "") + " found";
+      vBody.textContent = "If loaded into a shell or .env file, AI coding agents can read or leak these via printenv, verbose logs, or prompt injection.";
+
+      res.findings.forEach(function (f) {
+        var row = document.createElement("div");
+        row.className = "finding-row";
+        var left = document.createElement("div");
+        var kEl = document.createElement("div");
+        kEl.className = "finding-key";
+        kEl.textContent = f.key;
+        var rEl = document.createElement("div");
+        rEl.className = "stat-sub";
+        rEl.textContent = f.label + " — " + f.risk;
+        left.appendChild(kEl);
+        left.appendChild(rEl);
+
+        var right = document.createElement("div");
+        right.className = "finding-meta";
+        var badge = document.createElement("span");
+        badge.className = "tag " + (f.severity === "Critical" ? "tag-no" : "tag-partial");
+        badge.textContent = f.severity;
+        right.appendChild(badge);
+        row.appendChild(left);
+        row.appendChild(right);
+        list.appendChild(row);
+      });
+
+      if (res.toml) {
+        tomlCode.textContent = res.toml;
+        tomlWrap.hidden = false;
+        cliCode.textContent = res.cli;
+        cliWrap.hidden = false;
+      } else {
+        tomlWrap.hidden = true;
+        cliWrap.hidden = true;
+      }
+    }
+
+    if (typeof window !== "undefined") {
+      window.__keepveilEnvAudit = { auditEnv: auditEnv, SAMPLE_ENV: SAMPLE_ENV };
+    }
+
+    function wireCopy(btnId, codeId) {
+      var btn = document.getElementById(btnId);
+      var code = document.getElementById(codeId);
+      if (!btn || !code) return;
+      btn.addEventListener("click", function () {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(code.textContent).then(function () {
+            btn.textContent = "Copied";
+            setTimeout(function () { btn.textContent = "Copy"; }, 1400);
+          });
+        }
+      });
+    }
+
+    var envInput = document.getElementById("envInput");
+    var auditBtn = document.getElementById("auditBtn");
+    var sampleEnvBtn = document.getElementById("sampleEnvBtn");
+    if (auditBtn && envInput) {
+      auditBtn.addEventListener("click", function () {
+        renderAudit(auditEnv(envInput.value));
+      });
+    }
+    if (sampleEnvBtn && envInput) {
+      sampleEnvBtn.addEventListener("click", function () {
+        envInput.value = SAMPLE_ENV;
+        renderAudit(auditEnv(SAMPLE_ENV));
+      });
+    }
+    wireCopy("copyTomlBtn", "tomlCode");
+    wireCopy("copyCliBtn", "cliCode");
+  })();
+  </script>
+</body>
+</html>

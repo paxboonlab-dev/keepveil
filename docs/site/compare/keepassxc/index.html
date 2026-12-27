@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Keepveil vs KeePassXC: Using Them Together on Desktop &amp; iPhone</title>
+  <meta name="description" content="Compare Keepveil vs KeePassXC. Both read standard KDBX 4 files—use Keepveil as a native iPhone/iPad companion for KeePassXC or on desktop for AI agent blind-proxy protection." />
+  <link rel="canonical" href="https://keepveil.paxboon.com/compare/keepassxc/" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png" />
+  <meta name="apple-itunes-app" content="app-id=6850547500" />
+  <link rel="stylesheet" href="../../assets/article.css" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Keepveil vs KeePassXC: Using Them Together on Desktop &amp; iPhone" />
+  <meta property="og:description" content="You don't have to pick one. Both share standard KDBX 4 files—pair KeePassXC with Keepveil's native iOS/iPadOS app or use Keepveil Desktop for AI agent blind-proxy security." />
+  <meta property="og:url" content="https://keepveil.paxboon.com/compare/keepassxc/" />
+  <meta property="og:image" content="https://keepveil.paxboon.com/assets/og-preview.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+  [
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Keepveil", "item": "https://keepveil.paxboon.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Compare", "item": "https://keepveil.paxboon.com/compare/" },
+        { "@type": "ListItem", "position": 3, "name": "Keepveil vs KeePassXC", "item": "https://keepveil.paxboon.com/compare/keepassxc/" }
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "Keepveil vs KeePassXC: Using Them Together on Desktop & iPhone",
+      "description": "Honest comparison of Keepveil and KeePassXC across KDBX 4 compatibility, iPhone/iPad support, hardware keys, independent audits, and AI agent secret protection.",
+      "datePublished": "2026-12-27",
+      "dateModified": "2026-12-27",
+      "author": { "@type": "Organization", "name": "Paxboon", "url": "https://keepveil.paxboon.com/" },
+      "publisher": { "@type": "Organization", "name": "Paxboon", "url": "https://keepveil.paxboon.com/" },
+      "mainEntityOfPage": "https://keepveil.paxboon.com/compare/keepassxc/"
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I keep using KeePassXC on desktop and Keepveil on iPhone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Both KeePassXC and Keepveil read and write the standard KDBX 4 format (Argon2id + AES-256). Store your .kdbx file in iCloud Drive or a WebDAV server like Nextcloud or Synology NAS and open the exact same file from both apps with zero conversion."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How much does Keepveil cost compared to KeePassXC?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Both desktop apps are free and open source under GPL-3.0. KeePassXC does not offer an official iOS app; Keepveil's native SwiftUI iPhone and iPad app is $9.99 (limited-time early-bird one-time purchase, no subscriptions), and its source is also open on GitHub if you prefer compiling it yourself."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Keepveil support YubiKey or key files like KeePassXC?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not yet in v1. If hardware challenge-response (YubiKey / OnlyKey) or key files are required in your workflow today, KeePassXC is the stronger desktop choice until Keepveil adds them."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Has Keepveil been independently audited like KeePassXC?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not yet. KeePassXC has a long track record and independent audits. Keepveil is a newer solo open-source project; the full source code is public on GitHub under GPL-3.0 for inspection or self-building, and you should always keep backups of your .kdbx file."
+          }
+        }
+      ]
+    }
+  ]
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="../../">
+        <img src="../../assets/icon.svg" alt="Keepveil icon" width="28" height="28" />
+        <span>Keepveil</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../tools/">Tools</a>
+        <a href="../" aria-current="page">Compare</a>
+        <a href="../../guides/">Guides</a>
+        <a class="nav-hide-sm" href="../../#download">Download</a>
+        <a class="nav-hide-sm" href="../../support.html">Support</a>
+        <a class="nav-gh" href="https://github.com/paxboonlab-dev/keepveil">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="../../">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="../">Compare</a>
+      <span aria-hidden="true">/</span>
+      <span>KeePassXC</span>
+    </nav>
+
+    <header class="article-header">
+      <div class="eyebrow-pill">Companion &amp; Comparison &middot; KDBX 4</div>
+      <h1>Keepveil vs KeePassXC: Using Them Together on Desktop &amp; iPhone</h1>
+      <p class="lead">You don&rsquo;t have to replace KeePassXC to use Keepveil. Both read and write standard <code>.kdbx</code> files directly&mdash;so Keepveil can serve as a native iPhone &amp; iPad companion for your existing KeePassXC vault, or on desktop when you want built-in AI agent blind-proxy protection.</p>
+      <div class="meta-line">Updated December 27, 2026 &middot; 4 min read</div>
+    </header>
+
+    <div class="callout">
+      <p class="callout-title">TL;DR</p>
+      <p><strong>KeePassXC</strong> is the gold-standard mature desktop client (free, GPL-3.0, independently audited, YubiKey &amp; key files), with no official iPhone or iPad app. <strong>Keepveil</strong> shares the same open <strong>KDBX 4</strong> format across macOS, Windows, Linux (free, GPL-3.0) and adds a native SwiftUI <strong>iOS &amp; iPadOS app</strong> (<strong>$9.99</strong> limited-time early-bird one-time purchase, zero subscriptions, zero analytics) plus a local blind proxy that keeps API keys out of AI coding agents.</p>
+    </div>
+
+    <div class="table-wrap">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th class="col-kv">Keepveil</th>
+            <th>KeePassXC</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Vault format</th>
+            <td class="col-kv"><span class="tag tag-yes">KDBX 4</span> (Argon2id + AES-256)</td>
+            <td><span class="tag tag-yes">KDBX 4</span> &amp; KDBX 3.1</td>
+          </tr>
+          <tr>
+            <th>Desktop pricing &amp; license</th>
+            <td class="col-kv"><span class="tag tag-yes">Free &amp; GPL-3.0</span> (macOS, Win, Linux)</td>
+            <td><span class="tag tag-yes">Free &amp; GPL-3.0</span> (macOS, Win, Linux)</td>
+          </tr>
+          <tr>
+            <th>Official iPhone &amp; iPad app</th>
+            <td class="col-kv"><span class="tag tag-yes">Yes</span> (SwiftUI, $9.99 early-bird one-time; source open)</td>
+            <td><span class="tag tag-no">No</span> (requires third-party mobile apps)</td>
+          </tr>
+          <tr>
+            <th>iCloud Drive &amp; WebDAV sync</th>
+            <td class="col-kv"><span class="tag tag-yes">Built-in</span> (timestamp merge + offline cache)</td>
+            <td>Manual / external folder sync</td>
+          </tr>
+          <tr>
+            <th>AI Agent blind proxy &amp; MCP</th>
+            <td class="col-kv"><span class="tag tag-yes">Built-in</span> (<code>kvp_...</code> + response scrubbing)</td>
+            <td><span class="tag tag-no">Not built-in</span></td>
+          </tr>
+          <tr>
+            <th>YubiKey / key files</th>
+            <td class="col-kv"><span class="tag tag-no">Not yet in v1</span></td>
+            <td><span class="tag tag-yes">Full support</span> (YubiKey, OnlyKey, key files)</td>
+          </tr>
+          <tr>
+            <th>Independent security audit</th>
+            <td class="col-kv"><span class="tag tag-partial">Pending</span> (open source on GitHub)</td>
+            <td><span class="tag tag-yes">Audited &amp; mature</span></td>
+          </tr>
+          <tr>
+            <th>Analytics / third-party SDKs</th>
+            <td class="col-kv"><span class="tag tag-yes">Zero</span> (no accounts, no telemetry)</td>
+            <td><span class="tag tag-yes">Zero</span> (no accounts, no telemetry)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <article class="prose">
+      <h2>How to pair KeePassXC with Keepveil on iPhone &amp; iPad</h2>
+      <p>Because both apps speak the exact same open KDBX 4 format, you can keep KeePassXC as your daily desktop driver and open the same database on iPhone and iPad:</p>
+      <ol>
+        <li>Check your database format with our free offline <a href="../../tools/kdbx-inspector/">KDBX File Inspector</a> (ensure it uses KDBX 4 with Argon2id).</li>
+        <li>Place your <code>.kdbx</code> file in <strong>iCloud Drive</strong> or a self-hosted <strong>WebDAV</strong> server (Nextcloud, ownCloud, Synology NAS, or Nutstore).</li>
+        <li>Open it in Keepveil on iPhone or iPad to unlock with Face ID, enable Safari &amp; app AutoFill, and view live TOTP 2FA codes. Edits merge per entry by timestamp.</li>
+      </ol>
+
+      <h2>When Keepveil Desktop makes sense too</h2>
+      <p>If you use AI coding agents such as Claude Code, Cursor, Codex, or Windsurf, Keepveil Desktop solves a problem classic password managers don&rsquo;t target: keeping raw API keys out of <code>.env</code> files and LLM chat context. It hands agents short-lived placeholder tokens (<code>kvp_...</code>), injects the real key locally on egress, and scrubs echoed secrets out of HTTP and streaming responses.</p>
+
+      <h2>Honest summary: when to choose KeePassXC</h2>
+      <ul>
+        <li><strong>Hardware keys &amp; key files:</strong> If you rely on YubiKey HMAC-SHA1 challenge-response or external key files today, stick with KeePassXC on desktop.</li>
+        <li><strong>Long audit history:</strong> KeePassXC has years of production hardening and independent audits. Keepveil is a newer indie project that is transparent about its audit status while keeping 100% of its source open under GPL-3.0.</li>
+      </ul>
+
+      <h2>Frequently asked questions</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <h3>Can I keep using KeePassXC on desktop and Keepveil on iPhone?</h3>
+          <p>Yes. Both KeePassXC and Keepveil read and write the standard KDBX 4 format (Argon2id + AES-256). Store your <code>.kdbx</code> file in iCloud Drive or a WebDAV server like Nextcloud or Synology NAS and open the exact same file from both apps with zero conversion.</p>
+        </div>
+        <div class="faq-item">
+          <h3>How much does Keepveil cost compared to KeePassXC?</h3>
+          <p>Both desktop apps are free and open source under GPL-3.0. KeePassXC does not offer an official iOS app; Keepveil&rsquo;s native SwiftUI iPhone and iPad app is <strong>$9.99</strong> (limited-time early-bird one-time purchase, no subscriptions), and its source is also open on GitHub if you prefer compiling it yourself.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does Keepveil support YubiKey or key files like KeePassXC?</h3>
+          <p>Not yet in v1. If hardware challenge-response (YubiKey / OnlyKey) or key files are required in your workflow today, KeePassXC is the stronger desktop choice until Keepveil adds them.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Has Keepveil been independently audited like KeePassXC?</h3>
+          <p>Not yet. KeePassXC has a long track record and independent audits. Keepveil is a newer solo open-source project; the full source code is public on GitHub under GPL-3.0 for inspection or self-building, and you should always keep backups of your <code>.kdbx</code> file.</p>
+        </div>
+      </div>
+    </article>
+
+    <section class="cta-card">
+      <h2>Give your KeePassXC vault a clean iPhone &amp; iPad home</h2>
+      <p>Zero accounts, zero subscriptions, zero telemetry. Free GPL-3.0 desktop apps and a native iOS/iPadOS client at a limited-time $9.99 early-bird price.</p>
+      <div class="cta-actions">
+        <a class="btn btn-primary" href="https://apps.apple.com/app/id6850547500" target="_blank" rel="noopener noreferrer">Download on the App Store</a>
+        <a class="btn" href="../../#download">Free Desktop App</a>
+        <a class="btn" href="https://github.com/paxboonlab-dev/keepveil">View Source on GitHub</a>
+      </div>
+    </section>
+
+    <div class="hub-grid">
+      <a class="hub-card" href="../../tools/kdbx-inspector/">
+        <span class="hub-tag">Free Tool</span>
+        <h3>KDBX File Inspector</h3>
+        <p>Verify your KeePassXC database header &amp; Argon2id strength offline in your browser.</p>
+        <span class="hub-more">Open inspector &rarr;</span>
+      </a>
+      <a class="hub-card" href="../../guides/keepass-webdav-iphone/">
+        <span class="hub-tag">Guide</span>
+        <h3>Sync .kdbx to iPhone via WebDAV or iCloud</h3>
+        <p>Step-by-step setup for Nextcloud, Synology NAS, Nutstore, and offline AutoFill.</p>
+        <span class="hub-more">Read guide &rarr;</span>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>&copy; 2026 Paxboon</span>
+      <div class="footer-links">
+        <a href="../../">Home</a>
+        <a href="../../tools/">Tools</a>
+        <a href="../">Compare</a>
+        <a href="../../guides/">Guides</a>
+        <a href="../../privacy.html">Privacy Policy</a>
+        <a href="../../support.html">Support &amp; FAQ</a>
+        <a href="https://github.com/paxboonlab-dev/keepveil">GitHub (GPL-3.0)</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
