@@ -1,5 +1,7 @@
 import Foundation
 import Network
+import StoreKit
+import StoreKitTest
 import XCTest
 @testable import Keepveil
 
@@ -9,12 +11,14 @@ final class KeepveilTests: XCTestCase {
         try await super.setUp()
         Prefs().clear()
         Prefs().resetReviewPrompt()
+        Prefs().resetProForTesting()
         try? FileManager.default.removeItem(at: Prefs.cacheDirectory.appendingPathComponent("vault.kdbx"))
     }
 
     override func tearDown() async throws {
         Prefs().clear()
         Prefs().resetReviewPrompt()
+        Prefs().resetProForTesting()
         try? FileManager.default.removeItem(at: Prefs.cacheDirectory.appendingPathComponent("vault.kdbx"))
         try await super.tearDown()
     }
@@ -160,6 +164,7 @@ final class KeepveilTests: XCTestCase {
         let config = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/Keepveil.kdbx")
 
         let store = VaultStore(canSync: true, publishesIdentities: false)
+        store.prefs.proUnlocked = true
         try await store.setUpWebDav(config, masterPassword: "pw")
         XCTAssertTrue(store.isUnlocked)
         let firstEtag = store.prefs.etag
@@ -338,6 +343,295 @@ final class KeepveilTests: XCTestCase {
         let tDay50 = tDay3.addingTimeInterval(45 * 24 * 60 * 60 + 60)
         store.recordPositiveAction(now: tDay50, currentVersion: "1.0.2")
         XCTAssertEqual(store.reviewPromptNonce, 2)
+    }
+
+    func testLegacyPaidVersionDetection() {
+        XCTAssertTrue(ProProduct.isLegacyPaidVersion("1"))
+        XCTAssertTrue(ProProduct.isLegacyPaidVersion("2"))
+        XCTAssertTrue(ProProduct.isLegacyPaidVersion(" 1 "))
+        XCTAssertFalse(ProProduct.isLegacyPaidVersion("0"))
+        XCTAssertFalse(ProProduct.isLegacyPaidVersion("3"))
+        XCTAssertFalse(ProProduct.isLegacyPaidVersion("10"))
+        XCTAssertFalse(ProProduct.isLegacyPaidVersion("1.0"))
+        XCTAssertFalse(ProProduct.isLegacyPaidVersion("1.0.0"))
+        XCTAssertFalse(ProProduct.isLegacyPaidVersion(""))
+        XCTAssertFalse(ProProduct.isLegacyPaidVersion(nil))
+    }
+
+    func testProEntitlementSurvivesSignOutClear() {
+        let prefs = Prefs()
+        prefs.resetProForTesting()
+        XCTAssertFalse(prefs.proUnlocked)
+        XCTAssertNil(prefs.proSource)
+
+        prefs.proUnlocked = true
+        prefs.proSource = "legacy"
+        prefs.clear()
+
+        XCTAssertTrue(prefs.proUnlocked)
+        XCTAssertEqual(prefs.proSource, "legacy")
+
+        prefs.resetProForTesting()
+        XCTAssertFalse(prefs.proUnlocked)
+        XCTAssertNil(prefs.proSource)
+    }
+
+    func testDebugOverrideAndEntitlementTransitions() {
+        let prefs = Prefs()
+        prefs.resetProForTesting()
+        defer { prefs.resetProForTesting() }
+
+        let store = EntitlementStore(prefs: prefs, listenToTransactions: false)
+        var observed: [Bool] = []
+        store.onProStateChanged = { observed.append($0) }
+
+        XCTAssertFalse(store.isPro)
+        XCTAssertFalse(store.isLegacyBuyer)
+
+        // Legacy buyer unlocks Pro without revoking offline later.
+        store.applyEntitlement(hasIAP: false, hasLegacy: true, appTransactionVerified: true)
+        XCTAssertTrue(store.isPro)
+        XCTAssertTrue(store.isLegacyBuyer)
+        XCTAssertTrue(prefs.proUnlocked)
+        XCTAssertEqual(prefs.proSource, "legacy")
+
+        // Offline failure (appTransactionVerified == false) must not revoke cached Pro.
+        store.applyEntitlement(hasIAP: false, hasLegacy: false, appTransactionVerified: false)
+        XCTAssertTrue(store.isPro)
+
+        // Verified IAP overrides legacy marker cleanly.
+        store.applyEntitlement(hasIAP: true, hasLegacy: true, appTransactionVerified: true)
+        XCTAssertTrue(store.isPro)
+        XCTAssertFalse(store.isLegacyBuyer)
+        XCTAssertEqual(prefs.proSource, "iap")
+
+        // Missing IAP entitlement revokes an IAP-sourced unlock even without AppTransaction.
+        store.applyEntitlement(hasIAP: false, hasLegacy: false, appTransactionVerified: false)
+        XCTAssertFalse(store.isPro)
+        XCTAssertFalse(prefs.proUnlocked)
+        XCTAssertNil(prefs.proSource)
+
+        // Legacy unlock is restored and revoked only when AppTransaction verifies no legacy build.
+        store.applyEntitlement(hasIAP: false, hasLegacy: true, appTransactionVerified: true)
+        XCTAssertTrue(store.isPro)
+        store.applyEntitlement(hasIAP: false, hasLegacy: false, appTransactionVerified: true)
+        XCTAssertFalse(store.isPro)
+        XCTAssertFalse(prefs.proUnlocked)
+        XCTAssertEqual(observed, [true, false, true, false])
+    }
+
+    func testWebDavSyncPausedAfterProRevocationAndResumes() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-revoked-dav-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let seedVault = try createVault(name: "DAV Revoke Vault", password: "pw")
+        let server = try MockWebDavServer(expectedUser: "alice", expectedPass: "app-secret")
+        let port = try await server.start()
+        defer { server.stop() }
+        server.seed(path: "/Keepveil/Keepveil.kdbx", data: try seedVault.serialize())
+
+        let config = WebDavConfig(
+            url: "http://127.0.0.1:\(port)/dav/",
+            username: "alice",
+            password: "app-secret",
+            remotePath: "/Keepveil/Keepveil.kdbx"
+        )
+
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        store.prefs.proUnlocked = true
+        store.prefs.proSource = "iap"
+        try await store.setUpWebDav(config, masterPassword: "pw")
+        XCTAssertEqual(store.sync, .idle)
+        let initialEtag = store.prefs.etag
+        XCTAssertNotNil(initialEtag)
+
+        // Simulate Pro refund / revocation.
+        store.prefs.proUnlocked = false
+        store.prefs.proSource = nil
+        store.handleProStateChanged(false)
+        XCTAssertEqual(store.sync, .proRequired)
+
+        // Edits after refund remain saved locally and are not uploaded to WebDAV.
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "Offline After Refund", username: "u", password: "p",
+            urls: ["https://refund.example"], notes: "", favorite: false, totp: nil
+        ))
+        await store.syncNow()
+        XCTAssertEqual(store.sync, .proRequired)
+        XCTAssertTrue(store.prefs.pendingUpload)
+        XCTAssertEqual(store.prefs.etag, initialEtag)
+        XCTAssertEqual(store.vault?.items().map(\.title), ["Offline After Refund"])
+
+        // Locking and unlocking still works offline from the cached vault.
+        store.lock()
+        try await store.unlock(masterPassword: "pw")
+        XCTAssertTrue(store.isUnlocked)
+        XCTAssertEqual(store.vault?.items().map(\.title), ["Offline After Refund"])
+        await store.syncNow()
+        XCTAssertEqual(store.sync, .proRequired)
+
+        // Re-unlocking Pro resumes WebDAV sync and uploads pending changes.
+        store.prefs.proUnlocked = true
+        store.prefs.proSource = "iap"
+        await store.syncNow()
+        XCTAssertEqual(store.sync, .idle)
+        XCTAssertFalse(store.prefs.pendingUpload)
+        XCTAssertNotEqual(store.prefs.etag, initialEtag)
+
+        // Refunded user can always export and migrate to free iCloud / Files sync.
+        store.prefs.proUnlocked = false
+        store.prefs.proSource = nil
+        store.handleProStateChanged(false)
+        XCTAssertEqual(store.sync, .proRequired)
+
+        let exportURL = dir.appendingPathComponent("MigratedAfterRefund.kdbx")
+        try VaultFile.write(try await store.serializeCurrentVault(), to: exportURL)
+        try await store.switchToExportedFile(exportURL)
+        XCTAssertEqual(store.sync, .idle)
+        if case let .file(_, name) = store.prefs.source {
+            XCTAssertEqual(name, "MigratedAfterRefund.kdbx")
+        } else {
+            XCTFail("Expected .file source after exporting refunded WebDAV vault")
+        }
+        let exported = try openVault(bytes: try VaultFile.read(exportURL), password: "pw")
+        XCTAssertEqual(exported.items().map(\.title), ["Offline After Refund"])
+    }
+
+    #if DEBUG
+    func testDebugSimulatedRevocationPersistsAcrossReinit() {
+        let prefs = Prefs()
+        prefs.resetProForTesting()
+        defer { prefs.resetProForTesting() }
+
+        let store = EntitlementStore(prefs: prefs, listenToTransactions: false)
+        store.applyEntitlement(hasIAP: true, hasLegacy: false, appTransactionVerified: true)
+        XCTAssertTrue(store.isPro)
+
+        store.debugSimulateRevoked()
+        XCTAssertFalse(store.isPro)
+        XCTAssertFalse(prefs.proUnlocked)
+        XCTAssertTrue(prefs.debugSimulatingRevoked)
+
+        // Simulates app restart: simulated revocation must survive re-initialization.
+        let reloaded = EntitlementStore(prefs: prefs, listenToTransactions: false)
+        XCTAssertFalse(reloaded.isPro)
+        XCTAssertTrue(reloaded.debugSimulatingRevoked)
+
+        reloaded.debugForceUnlockPro()
+        XCTAssertTrue(reloaded.isPro)
+        XCTAssertTrue(prefs.proUnlocked)
+        XCTAssertFalse(prefs.debugSimulatingRevoked)
+    }
+    #endif
+
+    func testRealStoreKitPurchaseRefundAndWebDavFlow() async throws {
+        let testBundle = Bundle(for: KeepveilTests.self)
+        let configURL = try XCTUnwrap(
+            testBundle.url(forResource: "Keepveil", withExtension: "storekit"),
+            "Keepveil.storekit must be bundled in KeepveilTests resources"
+        )
+        let session = try SKTestSession(contentsOf: configURL)
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.clearTransactions()
+        defer { session.clearTransactions() }
+
+        let prefs = Prefs()
+        prefs.resetProForTesting()
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        let entitlements = EntitlementStore(prefs: store.prefs, listenToTransactions: true)
+        entitlements.onProStateChanged = { store.handleProStateChanged($0) }
+
+        // 1. Load real StoreKit 2 product from Keepveil.storekit
+        await entitlements.loadProduct()
+        XCTAssertEqual(entitlements.product?.id, ProProduct.id)
+        XCTAssertEqual(entitlements.product?.displayPrice, "$9.99")
+        XCTAssertFalse(entitlements.isPro)
+
+        // 2. Complete real StoreKit 2 purchase
+        await entitlements.purchase()
+        XCTAssertTrue(entitlements.isPro, "Purchase error: \(entitlements.errorMessage ?? "none")")
+        XCTAssertTrue(store.prefs.proUnlocked)
+        XCTAssertEqual(store.prefs.proSource, "iap")
+        let initialTx = try XCTUnwrap(session.allTransactions().first(where: { $0.productIdentifier == ProProduct.id }))
+        let txID = initialTx.identifier
+
+        // 3. Bind Mock WebDAV and sync an initial item
+        let seedVault = try createVault(name: "SK DAV Vault", password: "pw")
+        let server = try MockWebDavServer(expectedUser: "alice", expectedPass: "app-secret")
+        let port = try await server.start()
+        defer { server.stop() }
+        server.seed(path: "/Keepveil/Keepveil.kdbx", data: try seedVault.serialize())
+
+        let config = WebDavConfig(
+            url: "http://127.0.0.1:\(port)/dav/",
+            username: "alice",
+            password: "app-secret",
+            remotePath: "/Keepveil/Keepveil.kdbx"
+        )
+        try await store.setUpWebDav(config, masterPassword: "pw")
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "Before Real Refund", username: "u1", password: "p1",
+            urls: ["https://before.example"], notes: "", favorite: false, totp: nil
+        ))
+        await store.syncNow()
+        XCTAssertEqual(store.sync, .idle)
+        XCTAssertFalse(store.prefs.pendingUpload)
+        let etagBeforeRefund = store.prefs.etag
+        XCTAssertNotNil(etagBeforeRefund)
+
+        // 4. Issue real StoreKit 2 refund (revocationDate via Transaction.updates)
+        try session.refundTransaction(identifier: txID)
+        let revokeDeadline = Date().addingTimeInterval(5)
+        while (entitlements.isPro || store.sync != .proRequired) && Date() < revokeDeadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertFalse(entitlements.isPro, "Expected Transaction.updates revocation to turn off Pro")
+        XCTAssertFalse(store.prefs.proUnlocked)
+        XCTAssertEqual(store.sync, .proRequired)
+
+        var activeEntitlementCount = 0
+        for await result in Transaction.currentEntitlements {
+            if case let .verified(tx) = result, tx.productID == ProProduct.id && tx.revocationDate == nil {
+                activeEntitlementCount += 1
+            }
+        }
+        XCTAssertEqual(activeEntitlementCount, 0)
+
+        // 5. Offline edits while refunded stay local and do not upload
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "Offline After Real Refund", username: "u2", password: "p2",
+            urls: ["https://offline.example"], notes: "", favorite: false, totp: nil
+        ))
+        await store.syncNow()
+        XCTAssertEqual(store.sync, .proRequired)
+        XCTAssertTrue(store.prefs.pendingUpload)
+        XCTAssertEqual(store.prefs.etag, etagBeforeRefund)
+
+        // Unlock offline from cached vault succeeds and retains edits
+        store.lock()
+        try await store.unlock(masterPassword: "pw")
+        XCTAssertTrue(store.isUnlocked)
+        XCTAssertTrue(store.vault?.items().map(\.title).contains("Offline After Real Refund") == true)
+
+        // 6. Re-purchase via real StoreKit 2 and confirm WebDAV sync auto-resumes & uploads pending edit
+        await entitlements.purchase()
+        XCTAssertTrue(entitlements.isPro, "Repurchase error: \(entitlements.errorMessage ?? "none")")
+        XCTAssertTrue(store.prefs.proUnlocked)
+
+        let resumeDeadline = Date().addingTimeInterval(5)
+        while (store.sync != .idle || store.prefs.pendingUpload) && Date() < resumeDeadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(store.sync, .idle)
+        XCTAssertFalse(store.prefs.pendingUpload)
+        XCTAssertNotEqual(store.prefs.etag, etagBeforeRefund)
+
+        // 7. Verify AppStore.sync() restore path
+        await entitlements.restore()
+        XCTAssertTrue(entitlements.isPro)
+        XCTAssertEqual(entitlements.statusMessage, L("pro_restored"))
     }
 }
 

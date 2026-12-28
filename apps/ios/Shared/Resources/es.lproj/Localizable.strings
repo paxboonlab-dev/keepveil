@@ -139,3 +139,43 @@
 "settings_about" = "Acerca de";
 "settings_rate_app" = "Valorar en el App Store";
 "settings_support" = "Soporte y comentarios";
+
+/* pro */
+"pro_badge" = "PRO";
+"pro_title" = "Keepveil Pro";
+"pro_subtitle" = "Pago único · Sin suscripción";
+"pro_unlock" = "Desbloquear Keepveil Pro";
+"pro_unlock_price" = "Desbloquear Pro · %@";
+"pro_settings_subtitle" = "Autorrelleno, WebDAV y códigos 2FA en vivo";
+"pro_active" = "Pro desbloqueado";
+"pro_unlocked" = "Desbloqueado con pago único";
+"pro_legacy_badge" = "Desbloqueado por apoyo temprano";
+"pro_feature_autofill" = "Autorrelleno en Safari y Apps";
+"pro_feature_autofill_body" = "Rellena accesos directamente en Safari y apps con Face ID o Touch ID.";
+"pro_feature_webdav" = "Sincronización WebDAV";
+"pro_feature_webdav_body" = "Sincroniza con Nextcloud, ownCloud, Synology NAS o cualquier servidor WebDAV.";
+"pro_feature_totp" = "TOTP (2FA) integrado";
+"pro_feature_totp_body" = "Códigos de 6 dígitos en tiempo real con cuenta atrás y copia rápida.";
+"pro_free_forever_note" = "Las bóvedas locales e iCloud Drive, entradas ilimitadas, búsqueda, generador y Face ID siguen siendo gratis para siempre.";
+"pro_totp_edit_hint" = "Los códigos 2FA en vivo se desbloquean con Keepveil Pro; los secretos guardados permanecen intactos en tu .kdbx.";
+"pro_restore" = "Restaurar compras";
+"pro_restored" = "Compras restauradas.";
+"pro_nothing_to_restore" = "No se encontraron compras previas en esta cuenta de Apple.";
+"pro_pending" = "La compra está pendiente de aprobación.";
+"pro_product_unavailable" = "No se pudo cargar el precio del App Store. Inténtalo más tarde.";
+"pro_purchase_unverified" = "No se pudo verificar la compra con el App Store.";
+"pro_privacy" = "Política de privacidad";
+"autofill_pro_title" = "El autorrelleno requiere Keepveil Pro";
+"autofill_pro_body" = "Abre Keepveil para desbloquear el autorrelleno en Safari y apps con un pago único.";
+
+"placeholder_master_password" = "Introduce la contraseña maestra";
+"placeholder_confirm_password" = "Vuelve a introducir la contraseña";
+"placeholder_app_password" = "Introduce la contraseña de app";
+"placeholder_password" = "Introduce o genera una contraseña";
+"placeholder_item_name" = "ej. GitHub";
+"placeholder_username" = "name@example.com";
+"placeholder_notes" = "Añadir notas…";
+
+"sync_pro_required" = "Sincronización WebDAV pausada · Requiere Pro";
+"err_webdav_pro_required" = "La sincronización WebDAV requiere Keepveil Pro. Desbloquea Pro o abre un archivo .kdbx local o de iCloud Drive.";
+"pro_unlock_short" = "Desbloquear Pro";

@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Setup-less auth flow, then the login picker.
 struct AutoFillPicker: View {
+    @EnvironmentObject private var store: VaultStore
+    @EnvironmentObject private var entitlements: EntitlementStore
     let services: [ASCredentialServiceIdentifier]
     /// Record id from a QuickType suggestion: fill it as soon as the vault is open.
     let wanted: String?
@@ -11,8 +13,18 @@ struct AutoFillPicker: View {
 
     var body: some View {
         NavigationStack {
-            AuthFlow(allowSetup: false, offerBiometric: wanted == nil) { vault in
-                PickerList(vault: vault, services: services, wanted: wanted, onPick: onPick)
+            Group {
+                if store.prefs.proUnlocked || entitlements.isPro {
+                    AuthFlow(allowSetup: false, offerBiometric: wanted == nil) { vault in
+                        PickerList(vault: vault, services: services, wanted: wanted, onPick: onPick)
+                    }
+                } else {
+                    AuthShell(title: L("autofill_pro_title"), subtitle: L("autofill_pro_body")) {
+                        EmptyView()
+                    } footer: {
+                        EmptyView()
+                    }
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

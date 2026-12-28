@@ -139,3 +139,43 @@
 "settings_about" = "關於";
 "settings_rate_app" = "在 App Store 評分";
 "settings_support" = "支援與意見回饋";
+
+/* pro */
+"pro_badge" = "PRO";
+"pro_title" = "Keepveil Pro";
+"pro_subtitle" = "一次付費，永久使用 · 無訂閱";
+"pro_unlock" = "解鎖 Keepveil Pro";
+"pro_unlock_price" = "解鎖 Pro · %@";
+"pro_settings_subtitle" = "自動填入、WebDAV 同步與即時 2FA 驗證碼";
+"pro_active" = "Pro 已解鎖";
+"pro_unlocked" = "已一次性解鎖";
+"pro_legacy_badge" = "早期支持者已自動解鎖";
+"pro_feature_autofill" = "Safari 與 App 自動填入";
+"pro_feature_autofill_body" = "搭配 Face ID / Touch ID 在瀏覽器與 App 中一鍵填入帳號密碼。";
+"pro_feature_webdav" = "WebDAV 雙向同步";
+"pro_feature_webdav_body" = "支援 Nextcloud、ownCloud、Synology NAS 或任何 WebDAV 伺服器。";
+"pro_feature_totp" = "內建 TOTP (2FA) 驗證碼";
+"pro_feature_totp_body" = "即時顯示 6 位動態驗證碼、倒數環並支援一鍵複製。";
+"pro_free_forever_note" = "本機與 iCloud Drive 密碼庫、無限項目、搜尋、密碼產生器與 Face ID 解鎖永久免費。";
+"pro_totp_edit_hint" = "即時動態驗證碼需解鎖 Keepveil Pro，已儲存的金鑰會完整保留在 .kdbx 檔案中。";
+"pro_restore" = "回復購買";
+"pro_restored" = "已回復購買。";
+"pro_nothing_to_restore" = "此 Apple 帳號找不到可回復的購買紀錄。";
+"pro_pending" = "購買正在等待核准。";
+"pro_product_unavailable" = "暫時無法取得 App Store 價格，請稍後再試。";
+"pro_purchase_unverified" = "無法向 App Store 驗證此次購買。";
+"pro_privacy" = "隱私權政策";
+"autofill_pro_title" = "自動填入需要 Keepveil Pro";
+"autofill_pro_body" = "請開啟 Keepveil App，透過一次付費解鎖 Safari 與 App 自動填入。";
+
+"placeholder_master_password" = "輸入主密碼";
+"placeholder_confirm_password" = "再次輸入主密碼";
+"placeholder_app_password" = "輸入應用程式密碼";
+"placeholder_password" = "輸入或產生密碼";
+"placeholder_item_name" = "例如 GitHub";
+"placeholder_username" = "name@example.com";
+"placeholder_notes" = "加入備註…";
+
+"sync_pro_required" = "WebDAV 同步已暫停 · 需要 Pro";
+"err_webdav_pro_required" = "WebDAV 同步需要 Keepveil Pro。請解鎖 Pro，或改用本機 / iCloud 雲碟中的 .kdbx 檔案。";
+"pro_unlock_short" = "解鎖 Pro";

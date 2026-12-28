@@ -110,6 +110,7 @@ private enum SetupStep: Equatable {
 struct SetupView: View {
     @Environment(\.palette) private var p
     @EnvironmentObject private var store: VaultStore
+    @EnvironmentObject private var entitlements: EntitlementStore
     @State private var step = SetupStep.choose
     @State private var picking = false
     @State private var error: String?
@@ -122,8 +123,19 @@ struct SetupView: View {
                     .accessibilityIdentifier("setup-create")
                 SourceChoice(icon: "icloud", title: L("setup_file"), detail: L("setup_file_body")) { picking = true }
                     .accessibilityIdentifier("setup-file")
-                SourceChoice(icon: "externaldrive.connected.to.line.below", title: L("setup_webdav"), detail: L("setup_webdav_body")) { step = .webdav }
-                    .accessibilityIdentifier("setup-webdav")
+                SourceChoice(
+                    icon: "externaldrive.connected.to.line.below",
+                    title: L("setup_webdav"),
+                    detail: L("setup_webdav_body"),
+                    badge: entitlements.isPro ? nil : L("pro_badge")
+                ) {
+                    if entitlements.isPro {
+                        step = .webdav
+                    } else {
+                        entitlements.openPaywall(for: .webdav)
+                    }
+                }
+                .accessibilityIdentifier("setup-webdav")
                 ErrorText(text: error)
             } footer: {
                 Text(L("setup_footer")).font(.caption).foregroundStyle(p.faint).multilineTextAlignment(.center)
@@ -149,6 +161,7 @@ private struct SourceChoice: View {
     let icon: String
     let title: String
     let detail: String
+    var badge: String? = nil
     let action: () -> Void
 
     var body: some View {
@@ -156,7 +169,12 @@ private struct SourceChoice: View {
             HStack(spacing: 14) {
                 Image(systemName: icon).font(.system(size: 22)).foregroundStyle(p.accent).frame(width: 36)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.headline).foregroundStyle(p.text)
+                    HStack(spacing: 6) {
+                        Text(title).font(.headline).foregroundStyle(p.text)
+                        if badge != nil {
+                            ProBadge()
+                        }
+                    }
                     Text(detail).font(.subheadline).foregroundStyle(p.muted).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
@@ -182,7 +200,7 @@ struct FileSetupView: View {
 
     var body: some View {
         AuthShell(title: L("unlock_title"), subtitle: url.lastPathComponent) {
-            FilledField(label: L("master_password"), text: $master, secret: true, submitLabel: .go) { open() }
+            FilledField(label: L("master_password"), text: $master, placeholder: L("placeholder_master_password"), secret: true, submitLabel: .go) { open() }
             ErrorText(text: error)
             PrimaryButton(title: L("open"), enabled: !master.isEmpty, busy: busy) { open() }
         } footer: {
@@ -221,8 +239,8 @@ private struct CreateVaultView: View {
     var body: some View {
         AuthShell(title: L("setup_create"), subtitle: L("setup_create_body")) {
             FilledField(label: L("vault_name"), text: $name, placeholder: "Keepveil", submitLabel: .next, identifier: "create-vault-name")
-            FilledField(label: L("master_password"), text: $master, secret: true, submitLabel: .next, identifier: "create-master-password")
-            FilledField(label: L("confirm_password"), text: $confirm, secret: true, submitLabel: .go, identifier: "create-confirm-password") { create() }
+            FilledField(label: L("master_password"), text: $master, placeholder: L("placeholder_master_password"), secret: true, submitLabel: .next, identifier: "create-master-password")
+            FilledField(label: L("confirm_password"), text: $confirm, placeholder: L("placeholder_confirm_password"), secret: true, submitLabel: .go, identifier: "create-confirm-password") { create() }
             ErrorText(text: error)
             PrimaryButton(title: L("create"), enabled: ready, busy: busy) { create() }
                 .accessibilityIdentifier("create-submit")
@@ -289,13 +307,13 @@ struct WebDavSetupView: View {
     var body: some View {
         AuthShell(title: L("setup_webdav"), subtitle: L("setup_webdav_hint")) {
             FilledField(label: L("setup_url"), text: $url, placeholder: "https://dav.example.com/dav/", keyboard: .URL, submitLabel: .next, identifier: "webdav-url")
-            FilledField(label: L("setup_user"), text: $user, keyboard: .emailAddress, submitLabel: .next)
+            FilledField(label: L("setup_user"), text: $user, placeholder: L("placeholder_username"), keyboard: .emailAddress, submitLabel: .next)
             VStack(alignment: .leading, spacing: 6) {
-                FilledField(label: L("setup_app_password"), text: $appPassword, secret: true, submitLabel: .next)
+                FilledField(label: L("setup_app_password"), text: $appPassword, placeholder: L("placeholder_app_password"), secret: true, submitLabel: .next)
                 Text(L("setup_app_password_hint")).font(.caption).foregroundStyle(p.muted).padding(.leading, 4)
             }
             FilledField(label: L("setup_path"), text: $path, keyboard: .URL, submitLabel: .next, identifier: "webdav-path")
-            FilledField(label: L("master_password"), text: $master, secret: true, submitLabel: .go) { connect() }
+            FilledField(label: L("master_password"), text: $master, placeholder: L("placeholder_master_password"), secret: true, submitLabel: .go) { connect() }
             ErrorText(text: error)
             PrimaryButton(title: L("setup_connect"), enabled: ready, busy: busy) { connect() }
         } footer: {
@@ -340,7 +358,7 @@ struct UnlockView: View {
 
     var body: some View {
         AuthShell(title: L("unlock_title"), subtitle: store.prefs.source?.displayName) {
-            FilledField(label: L("master_password"), text: $master, secret: true, submitLabel: .go, identifier: "unlock-password") { unlock(master, offerBiometric: true) }
+            FilledField(label: L("master_password"), text: $master, placeholder: L("placeholder_master_password"), secret: true, submitLabel: .go, identifier: "unlock-password") { unlock(master, offerBiometric: true) }
             ErrorText(text: error)
             PrimaryButton(title: L("unlock"), enabled: !master.isEmpty, busy: busy) { unlock(master, offerBiometric: true) }
                 .accessibilityIdentifier("unlock-submit")

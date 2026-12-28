@@ -11,6 +11,7 @@ struct EditTarget: Identifiable {
 struct VaultView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @EnvironmentObject private var store: VaultStore
+    @EnvironmentObject private var entitlements: EntitlementStore
     @StateObject private var toaster = Toaster()
     let vault: Vault
     @State private var selection: String?
@@ -54,6 +55,7 @@ struct VaultView: View {
                 path = []
             })
             .environmentObject(store)
+            .environmentObject(entitlements)
             .environmentObject(toaster)
             .interactiveDismissDisabled()
         }
@@ -85,6 +87,7 @@ private struct NoSelection: View {
 struct ItemListView: View {
     @Environment(\.palette) private var p
     @EnvironmentObject private var store: VaultStore
+    @EnvironmentObject private var entitlements: EntitlementStore
     @EnvironmentObject private var toaster: Toaster
     let vault: Vault
     let selection: Binding<String?>?
@@ -96,6 +99,9 @@ struct ItemListView: View {
     private var favorites: [ItemSummary] { query.isEmpty ? items.filter(\.favorite) : [] }
     private var regularItems: [ItemSummary] { query.isEmpty ? items.filter { !$0.favorite } : items }
     private var isLocal: Bool { store.prefs.source?.isLocal == true }
+    private var effectiveSync: VaultStore.SyncStatus {
+        (store.isWebDav && !entitlements.isPro) ? .proRequired : store.sync
+    }
     private var sourceLabel: String? {
         switch store.prefs.source {
         case .file: return L("source_icloud")
@@ -148,7 +154,11 @@ struct ItemListView: View {
         .listSectionSpacing(12)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button {
-                showSettings = true
+                if effectiveSync == .proRequired {
+                    entitlements.openPaywall(for: .webdav)
+                } else {
+                    showSettings = true
+                }
             } label: {
                 HStack(spacing: 6) {
                     if let sourceLabel {
@@ -159,7 +169,7 @@ struct ItemListView: View {
                             .font(.footnote)
                             .foregroundStyle(p.faint)
                     }
-                    SyncLine(status: store.sync, isLocal: isLocal)
+                    SyncLine(status: effectiveSync, isLocal: isLocal)
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .semibold))
@@ -196,6 +206,7 @@ struct ItemListView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView(vault: vault)
                 .environmentObject(store)
+                .environmentObject(entitlements)
                 .environmentObject(toaster)
         }
         .task(id: "\(query)\u{0}\(store.revision)") {
@@ -245,6 +256,9 @@ struct SyncLine: View {
             case .syncing:
                 ProgressView().controlSize(.mini)
                 Text(L("syncing")).foregroundStyle(p.muted)
+            case .proRequired:
+                Circle().fill(p.warning).frame(width: 7, height: 7)
+                Text(L("sync_pro_required")).foregroundStyle(p.warning).lineLimit(2)
             case let .failed(message):
                 Circle().fill(p.danger).frame(width: 7, height: 7)
                 Text(L("sync_failed", message)).foregroundStyle(p.danger).lineLimit(2)
@@ -300,6 +314,7 @@ struct ItemDetailView: View {
     @Environment(\.palette) private var p
     @Environment(\.openURL) private var openURL
     @EnvironmentObject private var store: VaultStore
+    @EnvironmentObject private var entitlements: EntitlementStore
     @EnvironmentObject private var toaster: Toaster
     let vault: Vault
     let id: String
@@ -400,9 +415,30 @@ struct ItemDetailView: View {
                         .surfaceRow(p)
                     }
                     if i.hasTotp {
-                        TotpRow(vault: vault, id: id) { code in copy(L("totp"), code, secret: true) }
-                            .accessibilityIdentifier("detail-totp")
+                        if entitlements.isPro {
+                            TotpRow(vault: vault, id: id) { code in copy(L("totp"), code, secret: true) }
+                                .accessibilityIdentifier("detail-totp")
+                                .surfaceRow(p)
+                        } else {
+                            FieldRow(label: L("totp")) {
+                                Text("••• •••")
+                                    .font(.system(size: 22, weight: .medium, design: .monospaced))
+                                    .foregroundStyle(p.faint)
+                            } trailing: {
+                                Button {
+                                    entitlements.openPaywall(for: .totp)
+                                } label: {
+                                    ProBadge()
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityIdentifier("detail-totp-locked")
+                            }
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                entitlements.openPaywall(for: .totp)
+                            }
                             .surfaceRow(p)
+                        }
                     }
                 } header: {
                     SectionHeader(text: L("account"))

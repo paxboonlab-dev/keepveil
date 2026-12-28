@@ -24,6 +24,7 @@ struct EditView: View {
     @Environment(\.palette) private var p
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: VaultStore
+    @EnvironmentObject private var entitlements: EntitlementStore
     let vault: Vault
     let id: String?
     let onSaved: (String) -> Void
@@ -58,9 +59,9 @@ struct EditView: View {
 
                 Section {
                     VStack(spacing: 14) {
-                        FilledField(label: L("name"), text: $title, submitLabel: .next, identifier: "edit-title")
-                        FilledField(label: L("username"), text: $username, keyboard: .emailAddress, submitLabel: .next, identifier: "edit-username")
-                        FilledField(label: L("password"), text: $password, secret: true, mono: true, identifier: "edit-password")
+                        FilledField(label: L("name"), text: $title, placeholder: L("placeholder_item_name"), submitLabel: .next, identifier: "edit-title")
+                        FilledField(label: L("username"), text: $username, placeholder: L("placeholder_username"), keyboard: .emailAddress, submitLabel: .next, identifier: "edit-username")
+                        FilledField(label: L("password"), text: $password, placeholder: L("placeholder_password"), secret: true, mono: true, identifier: "edit-password")
                         HStack {
                             Spacer()
                             Pill(title: L("generate"), icon: "wand.and.stars", filled: generator != nil) {
@@ -110,6 +111,12 @@ struct EditView: View {
                     }
                 } header: {
                     SectionHeader(text: L("totp"))
+                } footer: {
+                    if !entitlements.isPro {
+                        Text(L("pro_totp_edit_hint"))
+                            .font(.footnote)
+                            .foregroundStyle(p.muted)
+                    }
                 }
 
                 Section {
@@ -134,7 +141,7 @@ struct EditView: View {
                 }
 
                 Section {
-                    FilledField(label: nil, text: $notes, multiline: true, identifier: "edit-notes")
+                    FilledField(label: nil, text: $notes, placeholder: L("placeholder_notes"), multiline: true, identifier: "edit-notes")
                         .padding(.vertical, 6)
                         .surfaceRow(p)
                 } header: {

@@ -139,3 +139,43 @@
 "settings_about" = "Über";
 "settings_rate_app" = "Im App Store bewerten";
 "settings_support" = "Support & Feedback";
+
+/* pro */
+"pro_badge" = "PRO";
+"pro_title" = "Keepveil Pro";
+"pro_subtitle" = "Einmalkauf · Kein Abo";
+"pro_unlock" = "Keepveil Pro freischalten";
+"pro_unlock_price" = "Pro freischalten · %@";
+"pro_settings_subtitle" = "AutoFill, WebDAV-Sync & Live-2FA-Codes";
+"pro_active" = "Pro freigeschaltet";
+"pro_unlocked" = "Per Einmalkauf freigeschaltet";
+"pro_legacy_badge" = "Für frühe Unterstützer freigeschaltet";
+"pro_feature_autofill" = "Safari- & App-AutoFill";
+"pro_feature_autofill_body" = "Logins direkt in Safari und Apps mit Face ID oder Touch ID ausfüllen.";
+"pro_feature_webdav" = "WebDAV-Sync";
+"pro_feature_webdav_body" = "Synchronisierung mit Nextcloud, ownCloud, Synology NAS oder eigenem WebDAV-Server.";
+"pro_feature_totp" = "Integriertes TOTP (2FA)";
+"pro_feature_totp_body" = "6-stellige Live-Codes mit Countdown und Ein-Tipp-Kopie.";
+"pro_free_forever_note" = "Lokale & iCloud-Drive-Tresore, unbegrenzte Einträge, Suche, Passwortgenerator und Face ID bleiben dauerhaft kostenlos.";
+"pro_totp_edit_hint" = "Live-2FA-Codes werden mit Keepveil Pro freigeschaltet; gespeicherte Secrets bleiben in der .kdbx-Datei erhalten.";
+"pro_restore" = "Käufe wiederherstellen";
+"pro_restored" = "Käufe wiederhergestellt.";
+"pro_nothing_to_restore" = "Für diesen Apple Account wurde kein früherer Kauf gefunden.";
+"pro_pending" = "Kauf wartet auf Bestätigung.";
+"pro_product_unavailable" = "App-Store-Preis konnte nicht geladen werden. Bitte später erneut versuchen.";
+"pro_purchase_unverified" = "Kauf konnte im App Store nicht bestätigt werden.";
+"pro_privacy" = "Datenschutz";
+"autofill_pro_title" = "AutoFill erfordert Keepveil Pro";
+"autofill_pro_body" = "Öffne Keepveil, um Safari- & App-AutoFill per Einmalkauf freizuschalten.";
+
+"placeholder_master_password" = "Master-Passwort eingeben";
+"placeholder_confirm_password" = "Master-Passwort wiederholen";
+"placeholder_app_password" = "App-Passwort eingeben";
+"placeholder_password" = "Passwort eingeben oder generieren";
+"placeholder_item_name" = "z. B. GitHub";
+"placeholder_username" = "name@example.com";
+"placeholder_notes" = "Notizen hinzufügen…";
+
+"sync_pro_required" = "WebDAV-Sync pausiert · Pro erforderlich";
+"err_webdav_pro_required" = "WebDAV-Sync erfordert Keepveil Pro. Schalte Pro frei oder öffne eine lokale / iCloud-Drive-.kdbx-Datei.";
+"pro_unlock_short" = "Pro freischalten";

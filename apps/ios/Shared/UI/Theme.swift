@@ -203,13 +203,14 @@ struct FilledField: View {
     }
 
     @ViewBuilder private var input: some View {
+        let prompt: Text? = placeholder.isEmpty ? nil : Text(placeholder).foregroundStyle(p.faint)
         let base = Group {
             if secret && !visible {
-                SecureField(placeholder, text: $text)
+                SecureField("", text: $text, prompt: prompt)
             } else if multiline {
-                TextField(placeholder, text: $text, axis: .vertical).lineLimit(3...8)
+                TextField("", text: $text, prompt: prompt, axis: .vertical).lineLimit(3...8)
             } else {
-                TextField(placeholder, text: $text)
+                TextField("", text: $text, prompt: prompt)
             }
         }
         if let identifier {

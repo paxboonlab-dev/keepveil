@@ -25,6 +25,7 @@ final class VaultStore: ObservableObject {
     enum SyncStatus: Equatable {
         case idle
         case syncing
+        case proRequired
         case failed(String)
     }
 
@@ -62,6 +63,11 @@ final class VaultStore: ObservableObject {
     }
 
     var isUnlocked: Bool { vault != nil }
+
+    var isWebDav: Bool {
+        if case .webdav = prefs.source { return true }
+        return false
+    }
 
     // MARK: - Setup
 
@@ -175,6 +181,9 @@ final class VaultStore: ObservableObject {
             guard canSync else { throw VaultError.Failed(code: "open-app-first", detail: "no cached vault") }
             switch source {
             case .webdav:
+                guard prefs.proUnlocked else {
+                    throw VaultError.Failed(code: "pro-required", detail: "WebDAV sync requires Keepveil Pro")
+                }
                 guard let config = prefs.webdav else { throw VaultError.Failed(code: "not-configured", detail: "no vault configured") }
                 let download = try await offMain { try webdavFetch(config: config) }
                 prefs.etag = download.etag
@@ -199,15 +208,35 @@ final class VaultStore: ObservableObject {
         if canSync && prefs.firstUsedAt == nil { prefs.firstUsedAt = Date() }
         state = .unlocked(vault)
         revision += 1
-        if publishesIdentities { CredentialIdentities.publish(from: vault) }
+        syncCredentialIdentities()
+    }
+
+    func syncCredentialIdentities() {
+        guard publishesIdentities else { return }
+        if prefs.proUnlocked, let vault {
+            CredentialIdentities.publish(from: vault)
+        } else {
+            CredentialIdentities.removeAll()
+        }
+    }
+
+    func handleProStateChanged(_ isPro: Bool) {
+        syncCredentialIdentities()
+        guard isUnlocked, isWebDav else { return }
+        if isPro {
+            syncInBackground()
+        } else {
+            sync = .proRequired
+        }
     }
 
     func recordPositiveAction(
         now: Date = Date(),
-        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
     ) {
         guard canSync else { return }
         if case .failed = sync { return }
+        if sync == .proRequired { return }
         if prefs.firstUsedAt == nil { prefs.firstUsedAt = now }
         prefs.positiveActionCount += 1
         if prefs.shouldPromptReview(now: now, currentVersion: currentVersion) {
@@ -315,7 +344,7 @@ final class VaultStore: ObservableObject {
         prefs.pendingUpload = true
         try writeCache(bytes)
         revision += 1
-        if publishesIdentities { CredentialIdentities.publish(from: vault) }
+        syncCredentialIdentities()
         syncInBackground()
         return out
     }
@@ -335,6 +364,10 @@ final class VaultStore: ObservableObject {
             sync = .idle
             return
         }
+        if case .webdav = source, !prefs.proUnlocked {
+            sync = .proRequired
+            return
+        }
         if syncing {
             syncRequested = true
             return
@@ -344,6 +377,9 @@ final class VaultStore: ObservableObject {
         do {
             switch source {
             case .webdav:
+                guard prefs.proUnlocked else {
+                    throw VaultError.Failed(code: "pro-required", detail: "WebDAV sync requires Keepveil Pro")
+                }
                 guard let config = prefs.webdav else { throw VaultError.Failed(code: "not-configured", detail: "no vault configured") }
                 let r = try await offMain { try vault.syncWebdav(config: config) }
                 if self.vault === vault { // not locked meanwhile
@@ -363,7 +399,7 @@ final class VaultStore: ObservableObject {
             case .local:
                 break
             }
-            if self.vault === vault && publishesIdentities { CredentialIdentities.publish(from: vault) }
+            if self.vault === vault { syncCredentialIdentities() }
             sync = .idle
         } catch {
             prefs.pendingUpload = vault.pendingUpload()
@@ -501,6 +537,7 @@ extension Error {
                 case "webdav-auth": return L("err_webdav_auth")
                 case "not-found": return L("err_not_found")
                 case "open-app-first": return L("open_app_first_body")
+                case "pro-required": return L("err_webdav_pro_required")
                 default: return detail
                 }
             }

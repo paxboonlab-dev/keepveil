@@ -1,0 +1,53 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "A1B2C3D4",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "6850547501",
+      "localizations" : [
+        {
+          "description" : "Unlock Safari & app AutoFill, WebDAV sync, and built-in TOTP (2FA) codes with a one-time purchase.",
+          "displayName" : "Keepveil Pro",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "一次付费永久解锁 Safari 与应用自动填充、WebDAV 同步及内置 TOTP (2FA) 动态验证码。",
+          "displayName" : "Keepveil Pro",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "com.paxboon.keepveil.pro",
+      "referenceName" : "Keepveil Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

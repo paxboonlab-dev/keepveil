@@ -51,7 +51,7 @@ final class KeepveilUITests: XCTestCase {
 
     func testFullUserJourney() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--uitesting-reset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["--uitesting-reset", "--uitesting-pro", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
         // 1. Setup screen: verify all 3 choices exist.
@@ -179,7 +179,11 @@ final class KeepveilUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["detail-edit"].waitForExistence(timeout: 5))
         if !app.buttons["vault-new"].exists && app.navigationBars.buttons.element(boundBy: 0).exists {
+            Thread.sleep(forTimeInterval: 0.5)
             app.navigationBars.buttons.element(boundBy: 0).tap()
+            if !app.buttons["vault-new"].waitForExistence(timeout: 3), app.navigationBars.buttons.element(boundBy: 0).exists {
+                app.navigationBars.buttons.element(boundBy: 0).tap()
+            }
         }
 
         XCTAssertTrue(app.staticTexts["GitHub"].waitForExistence(timeout: 5))
@@ -192,11 +196,19 @@ final class KeepveilUITests: XCTestCase {
         XCTAssertTrue(searchField.waitForExistence(timeout: 5))
         searchField.tap()
         if !app.keyboards.firstMatch.waitForExistence(timeout: 3) {
-            searchField.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            Thread.sleep(forTimeInterval: 0.3)
+            searchField.tap()
             _ = app.keyboards.firstMatch.waitForExistence(timeout: 3)
+        }
+        if !app.keyboards.firstMatch.exists {
+            app.swipeDown()
+            Thread.sleep(forTimeInterval: 0.4)
+            searchField.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 4)
         }
         Thread.sleep(forTimeInterval: 0.3)
         let activeSearch = app.searchFields.firstMatch
+        activeSearch.tap()
         activeSearch.typeText("Git")
         XCTAssertTrue(app.staticTexts["GitHub"].waitForExistence(timeout: 3))
         activeSearch.typeText("zzzzz")
@@ -252,9 +264,13 @@ final class KeepveilUITests: XCTestCase {
 
         // 11. More menu & Sign out confirmation dialog.
         app.buttons["vault-more"].tap()
-        XCTAssertTrue(app.buttons["Auto-lock"].waitForExistence(timeout: 5) || app.buttons["Use another vault"].waitForExistence(timeout: 5))
-        if app.buttons["Use another vault"].exists {
-            app.buttons["Use another vault"].tap()
+        let signOutButton = app.buttons["Use another vault"]
+        for _ in 0..<4 where !signOutButton.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.buttons["Auto-lock"].waitForExistence(timeout: 5) || signOutButton.waitForExistence(timeout: 5))
+        if signOutButton.exists {
+            signOutButton.tap()
             let confirmDialog = app.sheets.firstMatch
             XCTAssertTrue(confirmDialog.waitForExistence(timeout: 5))
             if app.buttons["Cancel"].exists {
@@ -267,7 +283,7 @@ final class KeepveilUITests: XCTestCase {
 
     func testChineseDarkModeSetupScreenshot() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--uitesting-reset", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchArguments = ["--uitesting-reset", "--uitesting-pro", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
         XCTAssertTrue(app.buttons["setup-create"].waitForExistence(timeout: 8))
         saveScreenshot("05-setup-zh")
@@ -310,7 +326,7 @@ final class KeepveilUITests: XCTestCase {
 
         // 4. Clean setup screen highlighting KDBX 4 / iCloud / WebDAV choices.
         app.terminate()
-        app.launchArguments = ["--uitesting-reset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["--uitesting-reset", "--uitesting-pro", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.buttons["setup-create"].waitForExistence(timeout: 8))
         Thread.sleep(forTimeInterval: 0.3)
@@ -327,9 +343,13 @@ final class KeepveilUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["settings-save-icloud"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Use another vault"].waitForExistence(timeout: 5))
+        let signOutButton = app.buttons["Use another vault"]
+        for _ in 0..<4 where !signOutButton.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(signOutButton.waitForExistence(timeout: 5))
 
-        app.buttons["Use another vault"].tap()
+        signOutButton.tap()
         XCTAssertTrue(app.sheets.firstMatch.waitForExistence(timeout: 5) || app.buttons["Cancel"].waitForExistence(timeout: 5))
         if app.buttons["Cancel"].exists {
             app.buttons["Cancel"].tap()
@@ -348,5 +368,72 @@ final class KeepveilUITests: XCTestCase {
         XCTAssertTrue(app.buttons["vault-lock"].waitForExistence(timeout: 5))
         app.buttons["vault-lock"].tap()
         XCTAssertTrue(app.buttons["unlock-submit"].waitForExistence(timeout: 5))
+    }
+
+    func testFreeTierPaywallGatesAndSettingsSheet() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting-reset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+
+        // 1. WebDAV setup is gated behind Pro paywall on the free tier.
+        XCTAssertTrue(app.buttons["setup-webdav"].waitForExistence(timeout: 8))
+        app.buttons["setup-webdav"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["pro-paywall"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["pro-purchase-button"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+
+        // 2. Creating a local vault is free and password fields show localized placeholders.
+        XCTAssertTrue(app.buttons["setup-create"].waitForExistence(timeout: 5))
+        app.buttons["setup-create"].tap()
+        let masterField = field(app, "create-master-password")
+        let confirmField = field(app, "create-confirm-password")
+        XCTAssertTrue(masterField.waitForExistence(timeout: 5))
+        XCTAssertTrue((masterField.placeholderValue ?? "").localizedCaseInsensitiveContains("password"))
+        XCTAssertTrue((confirmField.placeholderValue ?? "").localizedCaseInsensitiveContains("password"))
+
+        let eyeButtons = app.buttons.matching(identifier: "eye")
+        XCTAssertTrue(eyeButtons.element(boundBy: 0).waitForExistence(timeout: 5))
+        eyeButtons.element(boundBy: 0).tap()
+        eyeButtons.element(boundBy: 0).tap()
+        typeInto(field(app, "create-master-password"), "Master123!")
+        typeInto(field(app, "create-confirm-password"), "Master123!")
+        if !app.buttons["create-submit"].isHittable { app.swipeUp() }
+        app.buttons["create-submit"].tap()
+        XCTAssertTrue(app.buttons["vault-new"].waitForExistence(timeout: 12))
+
+        // 3. TOTP entry can be saved for free, but live code is gated behind Pro.
+        app.buttons["vault-new"].tap()
+        typeInto(field(app, "edit-title"), "GitHub")
+        typeInto(field(app, "edit-username"), "octocat")
+        app.buttons["edit-generate"].tap()
+        let totp = field(app, "edit-totp")
+        if !totp.isHittable { app.swipeUp() }
+        typeInto(totp, "JBSWY3DPEHPK3PXP")
+        app.buttons["edit-save"].tap()
+
+        XCTAssertTrue(app.buttons["detail-totp-locked"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.descendants(matching: .any)["detail-totp"].exists)
+        app.buttons["detail-totp-locked"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["pro-paywall"].waitForExistence(timeout: 5))
+        saveScreenshot("paywall-totp")
+        app.buttons["Done"].tap()
+
+        // 4. Settings nested sheet opens Pro paywall cleanly and keeps iCloud export free.
+        if !app.buttons["vault-more"].isHittable && app.navigationBars.buttons.element(boundBy: 0).exists {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+        XCTAssertTrue(app.buttons["vault-more"].waitForExistence(timeout: 5))
+        app.buttons["vault-more"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings-save-icloud"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["settings-save-icloud"].isEnabled)
+        XCTAssertTrue(app.buttons["settings-unlock-pro"].waitForExistence(timeout: 5))
+        app.buttons["settings-unlock-pro"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["pro-paywall"].waitForExistence(timeout: 5))
+        saveScreenshot("paywall-settings")
+        let doneButtons = app.buttons.matching(identifier: "Done")
+        let topDone = doneButtons.allElementsBoundByIndex.last(where: { $0.isHittable }) ?? doneButtons.element(boundBy: doneButtons.count - 1)
+        topDone.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
     }
 }

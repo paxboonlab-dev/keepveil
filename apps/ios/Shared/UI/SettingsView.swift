@@ -30,6 +30,7 @@ struct SettingsView: View {
     @Environment(\.palette) private var p
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: VaultStore
+    @EnvironmentObject private var entitlements: EntitlementStore
     @EnvironmentObject private var toaster: Toaster
     let vault: Vault
 
@@ -40,8 +41,14 @@ struct SettingsView: View {
     @State private var pendingImportFile: ImportedFile?
     @State private var showWebDavSetup = false
     @State private var showEnableBiometric = false
+    @State private var paywallFeature: ProFeature?
     @State private var confirmSignOut = false
     @State private var error: String?
+
+    private func openPaywall(for feature: ProFeature) {
+        entitlements.preparePaywall()
+        paywallFeature = feature
+    }
 
     private var isLocal: Bool { store.prefs.source?.isLocal == true }
 
@@ -92,17 +99,25 @@ struct SettingsView: View {
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "1.0.0"
-        let build = info?["CFBundleVersion"] as? String ?? "1"
+        let short = info?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+        let build = info?["CFBundleVersion"] as? String ?? "10"
         return L("settings_version", short, build)
     }
 
     var body: some View {
         NavigationStack {
             List {
+                proSection
                 syncSection
                 securitySection
                 aboutSection
+                #if DEBUG
+                if !ProcessInfo.processInfo.arguments.contains("--appstore-demo")
+                    && !ProcessInfo.processInfo.arguments.contains("--paywall-screenshot")
+                    && !ProcessInfo.processInfo.arguments.contains("--uitesting-reset") {
+                    debugStoreKitSection
+                }
+                #endif
                 accountSection
             }
             .listStyle(.insetGrouped)
@@ -182,12 +197,94 @@ struct SettingsView: View {
                     .environmentObject(store)
             }
         }
+        .sheet(item: $paywallFeature) { feature in
+            Themed {
+                ProPaywallView(highlighted: feature)
+            }
+            .environmentObject(entitlements)
+        }
         .confirmationDialog(L("sign_out_confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button(L("sign_out"), role: .destructive) {
                 dismiss()
                 store.signOut()
             }
             Button(L("cancel"), role: .cancel) {}
+        }
+    }
+
+    private var proSection: some View {
+        Section {
+            if entitlements.isPro {
+                HStack(spacing: 12) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(p.success)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("pro_title"))
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(p.text)
+                        Text(entitlements.isLegacyBuyer ? L("pro_legacy_badge") : L("pro_unlocked"))
+                            .font(.caption)
+                            .foregroundStyle(p.muted)
+                    }
+                }
+                .surfaceRow(p)
+            } else {
+                Button {
+                    openPaywall(for: .general)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 17))
+                            .foregroundStyle(p.accent)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("pro_unlock"))
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(p.text)
+                            Text(L("pro_settings_subtitle"))
+                                .font(.caption)
+                                .foregroundStyle(p.muted)
+                        }
+                        Spacer()
+                        if let price = entitlements.product?.displayPrice {
+                            Text(price)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(p.accent)
+                        }
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(p.faint)
+                    }
+                }
+                .accessibilityIdentifier("settings-unlock-pro")
+                .surfaceRow(p)
+
+                Button {
+                    Task { await entitlements.restore() }
+                } label: {
+                    HStack {
+                        Label(L("pro_restore"), systemImage: "arrow.clockwise")
+                            .foregroundStyle(p.text)
+                        Spacer()
+                        if entitlements.restoring {
+                            ProgressView().controlSize(.small)
+                        }
+                    }
+                }
+                .disabled(entitlements.restoring || entitlements.purchasing)
+                .surfaceRow(p)
+
+                if let msg = entitlements.statusMessage ?? entitlements.errorMessage, !msg.isEmpty {
+                    Text(msg)
+                        .font(.footnote)
+                        .foregroundStyle(entitlements.errorMessage != nil ? p.danger : p.muted)
+                        .surfaceRow(p)
+                }
+            }
+        } header: {
+            Text(L("pro_title"))
         }
     }
 
@@ -214,12 +311,20 @@ struct SettingsView: View {
             .surfaceRow(p)
 
             if !isLocal {
+                let webdavPaused = store.isWebDav && !entitlements.isPro
                 HStack {
-                    SyncLine(status: store.sync, isLocal: false)
+                    SyncLine(status: webdavPaused ? .proRequired : store.sync, isLocal: false)
                     Spacer()
-                    Button(L("sync_now")) { store.syncInBackground() }
-                        .font(.subheadline)
-                        .disabled(store.sync == .syncing)
+                    if webdavPaused {
+                        Button(L("pro_unlock_short")) {
+                            openPaywall(for: .webdav)
+                        }
+                        .font(.subheadline.weight(.semibold))
+                    } else {
+                        Button(L("sync_now")) { store.syncInBackground() }
+                            .font(.subheadline)
+                            .disabled(store.sync == .syncing)
+                    }
                 }
                 .surfaceRow(p)
             }
@@ -251,10 +356,20 @@ struct SettingsView: View {
 
             Button {
                 error = nil
-                showWebDavSetup = true
+                if entitlements.isPro {
+                    showWebDavSetup = true
+                } else {
+                    openPaywall(for: .webdav)
+                }
             } label: {
-                Label(L("settings_setup_webdav"), systemImage: "externaldrive.connected.to.line.below")
-                    .foregroundStyle(p.text)
+                HStack {
+                    Label(L("settings_setup_webdav"), systemImage: "externaldrive.connected.to.line.below")
+                        .foregroundStyle(p.text)
+                    Spacer()
+                    if !entitlements.isPro {
+                        ProBadge()
+                    }
+                }
             }
             .surfaceRow(p)
 
@@ -342,6 +457,66 @@ struct SettingsView: View {
         }
     }
 
+    #if DEBUG
+    private var debugStoreKitSection: some View {
+        Section {
+            HStack {
+                Text("当前状态")
+                    .font(.subheadline)
+                    .foregroundStyle(p.muted)
+                Spacer()
+                let sourceText = entitlements.prefs.proSource ?? "none"
+                let simText = entitlements.debugSimulatingRevoked ? " · 模拟退款" : ""
+                Text("\(entitlements.isPro ? "Pro" : "Free") (\(sourceText))\(simText)")
+                    .font(.subheadline.monospaced())
+                    .foregroundStyle(entitlements.isPro ? p.success : p.warning)
+            }
+            .surfaceRow(p)
+
+            if entitlements.isPro {
+                Button {
+                    entitlements.debugSimulateRevoked()
+                    toaster.show("已切换为模拟退款状态")
+                } label: {
+                    Label("模拟退款 / 撤销 Pro", systemImage: "arrow.uturn.backward.circle")
+                        .foregroundStyle(p.warning)
+                }
+                .surfaceRow(p)
+            } else {
+                Button {
+                    entitlements.debugForceUnlockPro()
+                    toaster.show("已模拟解锁 Pro")
+                } label: {
+                    Label("模拟解锁 Pro", systemImage: "checkmark.seal")
+                        .foregroundStyle(p.accent)
+                }
+                .surfaceRow(p)
+            }
+
+            Button {
+                Task { await entitlements.restore() }
+            } label: {
+                HStack {
+                    Label("强制同步 App Store (AppStore.sync)", systemImage: "arrow.triangle.2.circlepath")
+                        .foregroundStyle(p.text)
+                    Spacer()
+                    if entitlements.restoring {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+            }
+            .disabled(entitlements.restoring || entitlements.purchasing)
+            .surfaceRow(p)
+        } header: {
+            Text("Debug · StoreKit")
+        } footer: {
+            Text("仅 Debug 包可见，Release 正式打包会自动移除。模拟退款后会保持未解锁状态，直到点恢复购买或同步 App Store。")
+                .font(.footnote)
+                .foregroundStyle(p.muted)
+        }
+    }
+    #endif
+
     private var accountSection: some View {
         Section {
             Button(role: .destructive) {
@@ -392,7 +567,7 @@ private struct EnableBiometricSheet: View {
                 title: L("biometric_enable_title", biometricName),
                 subtitle: L("settings_biometric_prompt", biometricName)
             ) {
-                FilledField(label: L("master_password"), text: $password, secret: true, submitLabel: .go) {
+                FilledField(label: L("master_password"), text: $password, placeholder: L("placeholder_master_password"), secret: true, submitLabel: .go) {
                     enable()
                 }
                 ErrorText(text: error)

@@ -139,3 +139,43 @@
 "settings_about" = "About";
 "settings_rate_app" = "Rate Keepveil on the App Store";
 "settings_support" = "Support & feedback";
+
+/* pro */
+"pro_badge" = "PRO";
+"pro_title" = "Keepveil Pro";
+"pro_subtitle" = "One-time purchase · No subscription";
+"pro_unlock" = "Unlock Keepveil Pro";
+"pro_unlock_price" = "Unlock Pro · %@";
+"pro_settings_subtitle" = "AutoFill, WebDAV sync, and live 2FA codes";
+"pro_active" = "Pro unlocked";
+"pro_unlocked" = "Unlocked with one-time purchase";
+"pro_legacy_badge" = "Unlocked for early supporter";
+"pro_feature_autofill" = "Safari & App AutoFill";
+"pro_feature_autofill_body" = "Fill logins directly in Safari and apps with Face ID or Touch ID.";
+"pro_feature_webdav" = "WebDAV Sync";
+"pro_feature_webdav_body" = "Sync with Nextcloud, ownCloud, Synology NAS, or any WebDAV server.";
+"pro_feature_totp" = "Built-in TOTP (2FA)";
+"pro_feature_totp_body" = "Live 6-digit verification codes with countdown and one-tap copy.";
+"pro_free_forever_note" = "Local & iCloud Drive vaults, unlimited entries, search, password generator, and Face ID stay free forever.";
+"pro_totp_edit_hint" = "Live 2FA codes unlock with Keepveil Pro; saved secrets stay intact in your .kdbx file.";
+"pro_restore" = "Restore Purchases";
+"pro_restored" = "Purchases restored.";
+"pro_nothing_to_restore" = "No previous purchase found for this Apple Account.";
+"pro_pending" = "Purchase is pending approval.";
+"pro_product_unavailable" = "Could not load App Store pricing. Please try again later.";
+"pro_purchase_unverified" = "Could not verify the purchase with the App Store.";
+"pro_privacy" = "Privacy Policy";
+"autofill_pro_title" = "AutoFill requires Keepveil Pro";
+"autofill_pro_body" = "Open Keepveil to unlock Safari & App AutoFill with a one-time purchase.";
+
+"placeholder_master_password" = "Enter master password";
+"placeholder_confirm_password" = "Re-enter master password";
+"placeholder_app_password" = "Enter app password";
+"placeholder_password" = "Enter or generate a password";
+"placeholder_item_name" = "e.g. GitHub";
+"placeholder_username" = "name@example.com";
+"placeholder_notes" = "Add notes…";
+
+"sync_pro_required" = "WebDAV sync paused · Pro required";
+"err_webdav_pro_required" = "WebDAV sync requires Keepveil Pro. Unlock Pro or open a local / iCloud Drive .kdbx file.";
+"pro_unlock_short" = "Unlock Pro";

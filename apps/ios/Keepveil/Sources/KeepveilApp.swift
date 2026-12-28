@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct KeepveilApp: App {
     @StateObject private var store: VaultStore
+    @StateObject private var entitlements: EntitlementStore
     @Environment(\.scenePhase) private var phase
     @State private var backgroundSince: Date?
 
@@ -13,16 +14,46 @@ struct KeepveilApp: App {
         if args.contains("--appstore-demo") {
             let demoStore = VaultStore()
             demoStore.seedAppStoreDemo()
+            demoStore.prefs.proUnlocked = true
             _store = StateObject(wrappedValue: demoStore)
+            _entitlements = StateObject(wrappedValue: EntitlementStore(prefs: demoStore.prefs, listenToTransactions: false, debugForcePro: true))
+            return
+        }
+        if args.contains("--paywall-screenshot") {
+            let demoStore = VaultStore()
+            demoStore.seedAppStoreDemo()
+            demoStore.prefs.resetProForTesting()
+            let demoEntitlements = EntitlementStore(
+                prefs: demoStore.prefs,
+                listenToTransactions: false,
+                debugForcePro: false,
+                debugDisplayPrice: "$9.99"
+            )
+            demoEntitlements.presentedFeature = .webdav
+            _store = StateObject(wrappedValue: demoStore)
+            _entitlements = StateObject(wrappedValue: demoEntitlements)
             return
         }
         if args.contains("--uitesting-reset") {
-            Prefs().clear()
+            let prefs = Prefs()
+            prefs.clear()
+            if args.contains("--uitesting-pro") {
+                prefs.proUnlocked = true
+            } else {
+                prefs.resetProForTesting()
+            }
             let cache = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
             try? FileManager.default.removeItem(at: cache)
+            let testStore = VaultStore()
+            _store = StateObject(wrappedValue: testStore)
+            let forcePro = args.contains("--uitesting-pro")
+            _entitlements = StateObject(wrappedValue: EntitlementStore(prefs: testStore.prefs, listenToTransactions: false, debugForcePro: forcePro))
+            return
         }
         #endif
-        _store = StateObject(wrappedValue: VaultStore())
+        let vaultStore = VaultStore()
+        _store = StateObject(wrappedValue: vaultStore)
+        _entitlements = StateObject(wrappedValue: EntitlementStore(prefs: vaultStore.prefs, listenToTransactions: true))
     }
 
     var body: some Scene {
@@ -31,12 +62,14 @@ struct KeepveilApp: App {
                 RootView()
             }
             .environmentObject(store)
+            .environmentObject(entitlements)
             .onChange(of: phase) { _, newPhase in
                 switch newPhase {
                 case .background:
                     backgroundSince = Date()
                     if store.prefs.autoLockMinutes == 0 { store.lock() }
                 case .active:
+                    Task { await entitlements.refreshEntitlements() }
                     if let since = backgroundSince {
                         backgroundSince = nil
                         let minutes = store.prefs.autoLockMinutes
@@ -60,6 +93,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.requestReview) private var requestReview
     @EnvironmentObject private var store: VaultStore
+    @EnvironmentObject private var entitlements: EntitlementStore
 
     var body: some View {
         AuthFlow { vault in
@@ -76,6 +110,17 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: phase == .active)
+        .onAppear {
+            entitlements.onProStateChanged = { isPro in
+                store.handleProStateChanged(isPro)
+            }
+        }
+        .sheet(item: $entitlements.presentedFeature) { feature in
+            Themed {
+                ProPaywallView(highlighted: feature)
+            }
+            .environmentObject(entitlements)
+        }
         .task(id: store.reviewPromptNonce) {
             guard store.reviewPromptNonce > 0 else { return }
             let args = ProcessInfo.processInfo.arguments

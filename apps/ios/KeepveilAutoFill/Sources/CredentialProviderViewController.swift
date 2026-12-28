@@ -7,6 +7,7 @@ import UIKit
 /// the vault cache in the app group; it unlocks with Face ID / Touch ID or the master password.
 final class CredentialProviderViewController: ASCredentialProviderViewController {
     private let store = VaultStore(canSync: false, publishesIdentities: false)
+    private lazy var entitlements = EntitlementStore(prefs: store.prefs, listenToTransactions: false)
     private var host: UIHostingController<AnyView>?
 
     /// The user tapped the key icon / "Keepveil" in the QuickType bar: unlock if needed, then
@@ -33,6 +34,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             AutoFillPicker(services: services, wanted: wanted, onPick: onPick, onCancel: onCancel)
         }
         .environmentObject(store)
+        .environmentObject(entitlements)
         if let host {
             host.rootView = AnyView(root)
             return

@@ -139,3 +139,43 @@
 "settings_about" = "このアプリについて";
 "settings_rate_app" = "App Store で評価する";
 "settings_support" = "サポート・お問い合わせ";
+
+/* pro */
+"pro_badge" = "PRO";
+"pro_title" = "Keepveil Pro";
+"pro_subtitle" = "買い切り・サブスクなし";
+"pro_unlock" = "Keepveil Pro をロック解除";
+"pro_unlock_price" = "Pro をロック解除 · %@";
+"pro_settings_subtitle" = "自動入力・WebDAV 同期・2FA 認証コード";
+"pro_active" = "Pro 有効";
+"pro_unlocked" = "買い切りで購入済み";
+"pro_legacy_badge" = "初期サポーターとして自動解除済み";
+"pro_feature_autofill" = "Safari・アプリ自動入力";
+"pro_feature_autofill_body" = "Face ID / Touch ID で Safari やアプリにログイン情報を直接入力します。";
+"pro_feature_webdav" = "WebDAV 同期";
+"pro_feature_webdav_body" = "Nextcloud、ownCloud、Synology NAS などの WebDAV サーバーと同期します。";
+"pro_feature_totp" = "内蔵 TOTP (2FA)";
+"pro_feature_totp_body" = "6 桁の認証コードをリアルタイム表示し、ワンタップでコピーできます。";
+"pro_free_forever_note" = "ローカル・iCloud Drive の保管庫、無制限の項目登録、検索、パスワード生成、Face ID はずっと無料です。";
+"pro_totp_edit_hint" = "リアルタイムの 2FA コード表示は Keepveil Pro で解除されます。保存済みのシークレットは .kdbx 内にそのまま保持されます。";
+"pro_restore" = "購入を復元";
+"pro_restored" = "購入を復元しました。";
+"pro_nothing_to_restore" = "この Apple Account の購入履歴が見つかりませんでした。";
+"pro_pending" = "購入は承認待ちです。";
+"pro_product_unavailable" = "App Store の価格を取得できませんでした。後でお試しください。";
+"pro_purchase_unverified" = "App Store で購入を検証できませんでした。";
+"pro_privacy" = "プライバシーポリシー";
+"autofill_pro_title" = "自動入力には Keepveil Pro が必要です";
+"autofill_pro_body" = "Keepveil を開いて、買い切りで Safari・アプリ自動入力をロック解除してください。";
+
+"placeholder_master_password" = "マスターパスワードを入力";
+"placeholder_confirm_password" = "マスターパスワードを再入力";
+"placeholder_app_password" = "アプリパスワードを入力";
+"placeholder_password" = "パスワードを入力または生成";
+"placeholder_item_name" = "例: GitHub";
+"placeholder_username" = "name@example.com";
+"placeholder_notes" = "メモを追加…";
+
+"sync_pro_required" = "WebDAV同期を一時停止中 · Proが必要";
+"err_webdav_pro_required" = "WebDAV同期にはKeepveil Proが必要です。Proを解除するか、ローカル／iCloud Driveの.kdbxファイルを開いてください。";
+"pro_unlock_short" = "Proを解除";

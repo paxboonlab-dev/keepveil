@@ -129,6 +129,39 @@ final class Prefs {
         set { d.set(newValue, forKey: "biometric") }
     }
 
+    /// Cached Keepveil Pro unlock shared with the AutoFill extension via the app group.
+    var proUnlocked: Bool {
+        get { d.bool(forKey: "pro_unlocked") }
+        set { d.set(newValue, forKey: "pro_unlocked") }
+    }
+
+    /// How Pro was unlocked: `"iap"` or `"legacy"`.
+    var proSource: String? {
+        get { d.string(forKey: "pro_source") }
+        set {
+            if let newValue {
+                d.set(newValue, forKey: "pro_source")
+            } else {
+                d.removeObject(forKey: "pro_source")
+            }
+        }
+    }
+
+    #if DEBUG
+    var debugSimulatingRevoked: Bool {
+        get { d.bool(forKey: "debug_simulating_revoked") }
+        set { d.set(newValue, forKey: "debug_simulating_revoked") }
+    }
+    #endif
+
+    func resetProForTesting() {
+        d.removeObject(forKey: "pro_unlocked")
+        d.removeObject(forKey: "pro_source")
+        #if DEBUG
+        d.removeObject(forKey: "debug_simulating_revoked")
+        #endif
+    }
+
     /// Lock after this many minutes in the background; 0 = immediately, -1 = never.
     var autoLockMinutes: Int {
         get { d.object(forKey: "auto_lock_minutes") as? Int ?? 5 }
@@ -169,7 +202,7 @@ final class Prefs {
 
     func shouldPromptReview(
         now: Date = Date(),
-        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
     ) -> Bool {
         guard let first = firstUsedAt, now.timeIntervalSince(first) >= ReviewPrompt.minDaysSinceFirstUse else {
             return false
@@ -188,7 +221,7 @@ final class Prefs {
 
     func markReviewPrompted(
         now: Date = Date(),
-        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.1"
+        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
     ) {
         lastReviewPromptAt = now
         lastReviewPromptVersion = currentVersion
