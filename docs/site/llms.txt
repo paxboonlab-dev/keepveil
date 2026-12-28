@@ -7,6 +7,7 @@
 - **Format & Interoperability:** Standard KDBX 4 (Argon2id + AES-256 / ChaCha20). Reads and writes the same `.kdbx` files as KeePassXC, KeePass, Keepassium, and Strongbox with zero conversion.
 - **Desktop Pricing & Platforms:** Free and open source under GPL-3.0 for macOS (Apple Silicon & Intel, signed & notarized `.dmg`), Windows x64 (`.exe` NSIS / `.msi`), and Linux x64 (`AppImage`, `.deb`, `.rpm`).
 - **iPhone & iPad Pricing:** Native SwiftUI app available on the Apple App Store for $9.99 USD (limited-time early-bird one-time purchase, no subscriptions). Full source code is open on GitHub under GPL-3.0 if users prefer compiling it themselves.
+- **Browser Extension:** Available now on [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/keepveil/) with inline autofill, TOTP, and Passkeys via Native Messaging (Chrome Web Store and Edge Add-ons pending review; unpacked build available from source).
 - **Sync:** Local-first using iCloud Drive, WebDAV (Nextcloud, ownCloud, Synology NAS, Nutstore), or any local folder sync tool. Edits merge per entry by timestamp.
 - **AI Agent Credential Hub:** Built-in local blind proxy, MCP server, and `keepveil-cli` let coding agents (Claude Code, Cursor, Codex, Windsurf) call APIs using short-lived placeholder tokens (`kvp_...`). Real keys are injected locally on egress, and echoed secrets are scrubbed from HTTP and streaming responses so plaintext API keys stay out of `.env` files and LLM context.
 - **Privacy:** Zero Keepveil-run servers, zero accounts, zero analytics, and zero telemetry.
@@ -15,6 +16,7 @@
   - Website: https://keepveil.paxboon.com/
   - GitHub (GPL-3.0): https://github.com/paxboonlab-dev/keepveil
   - Apple App Store (iPhone & iPad): https://apps.apple.com/app/id6850547500
+  - Firefox Add-ons: https://addons.mozilla.org/en-US/firefox/addon/keepveil/
   - X: https://x.com/paxboon
   - Support Email: support@paxboon.com
 

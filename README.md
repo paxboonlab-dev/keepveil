@@ -85,7 +85,8 @@ English | [简体中文](README.zh-CN.md)
 
 - **macOS (Apple Silicon & Intel, signed & notarized), Windows (x64) & Linux (x64):** Download prebuilt installers from [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases).
 - **iOS (iPhone & iPad):** Available on the [Apple App Store](https://apps.apple.com/app/id6850547500) (source remains open under GPL-3.0 to build yourself).
-- **Android & Browser Extensions:** Will be distributed through official app and extension stores (Google Play, Chrome Web Store, Firefox Add-ons, Edge Add-ons); you can also build from source below.
+- **Browser Extension:** Available on [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/keepveil/) (Chrome Web Store & Edge Add-ons coming soon; or load unpacked from source below).
+- **Android:** Coming soon to Google Play; you can also build from source below.
 
 On first launch, pick where your vault lives (a local folder, detected iCloud Drive / Dropbox / OneDrive folder, or WebDAV) and set a master password. You can import an existing Bitwarden export under **Settings → Import**.
 

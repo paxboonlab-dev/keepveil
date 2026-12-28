@@ -85,7 +85,8 @@
 
 - **macOS（Apple Silicon 与 Intel，已签名并公证）、Windows (x64) 与 Linux (x64)：** 前往 [GitHub Releases](https://github.com/paxboonlab-dev/keepveil/releases) 下载预编译安装包。
 - **iOS（iPhone 与 iPad）：** 已上架 [Apple App Store](https://apps.apple.com/app/id6850547500)（海外区，源码保持 GPL-3.0 开源，可自行编译）。
-- **Android 与浏览器插件：** 后续通过官方应用 / 扩展商店分发（Google Play、Chrome Web Store、Firefox Add-ons、Edge Add-ons），也可按下方步骤从源码构建。
+- **浏览器插件：** 已上架 [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/keepveil/)（Chrome Web Store 与 Edge Add-ons 审核中，也可按下方步骤从源码加载）。
+- **Android：** 即将上架 Google Play，也可按下方步骤从源码构建。
 
 首次启动选择密码库位置（本地目录、自动探测到的 iCloud Drive / Dropbox / OneDrive 目录，或坚果云 WebDAV）并设置主密码；可在 **设置 → 导入** 中直接导入 Bitwarden 导出文件。
 
