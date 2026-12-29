@@ -74,7 +74,7 @@
 "open" = "開啟";
 "edit" = "編輯";
 "favorite" = "最愛";
-"edit_on_desktop" = "卡片、身分資料與筆記請於桌面版應用程式編輯。";
+"edit_on_desktop" = "卡片、身分資料、筆記與 API 憑證目前在 iOS 僅供檢視。";
 "kind_login" = "登入";
 "kind_note" = "安全筆記";
 "kind_card" = "卡片";
@@ -97,7 +97,7 @@
 "save" = "儲存";
 "saved" = "已儲存";
 "trash" = "移至垃圾桶";
-"trash_confirm" = "將此項目移至垃圾桶？您可在桌面版應用程式中復原。";
+"trash_confirm" = "將此項目移至垃圾桶？您可隨時在「設定 → 垃圾桶」中復原。";
 "trashed" = "已移至垃圾桶";
 "err_title" = "請輸入名稱。";
 "err_totp" = "不是有效的 TOTP 金鑰或 otpauth:// 連結。";
@@ -179,3 +179,19 @@
 "sync_pro_required" = "WebDAV 同步已暫停 · 需要 Pro";
 "err_webdav_pro_required" = "WebDAV 同步需要 Keepveil Pro。請解鎖 Pro，或改用本機 / iCloud 雲碟中的 .kdbx 檔案。";
 "pro_unlock_short" = "解鎖 Pro";
+
+/* local safety, WebDAV migration & trash */
+"sign_out_confirm_local" = "此密碼庫僅儲存在這部裝置，尚未開啟雲端同步。移除後所有密碼將被永久刪除且無法復原！如需保留，請先儲存到 iCloud 雲碟。";
+"sign_out_delete_local" = "永久刪除本機密碼庫";
+"replace_local_confirm" = "目前的密碼庫仍有尚未同步到雲端的內容，開啟其他密碼庫將會覆蓋本機副本。如需保留，請先儲存到 iCloud 雲碟。";
+"replace_local_continue" = "仍要覆蓋本機密碼庫";
+"webdav_existing_confirm" = "此 WebDAV 路徑已存在密碼庫，且本機有未同步的資料。請選擇處理方式：";
+"webdav_merge_both" = "合併兩個密碼庫";
+"webdav_use_remote" = "僅使用伺服器密碼庫";
+"trash_bin" = "垃圾桶";
+"trash_empty" = "垃圾桶是空的";
+"restore" = "復原";
+"restored" = "已復原";
+"delete_permanently" = "永久刪除";
+"delete_permanently_confirm" = "確定要永久刪除此項目嗎？此操作無法復原。";
+"deleted_permanently" = "已永久刪除";

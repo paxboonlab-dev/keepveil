@@ -74,7 +74,7 @@
 "open" = "Open";
 "edit" = "Edit";
 "favorite" = "Favorite";
-"edit_on_desktop" = "Cards, identities and notes are edited in the desktop app.";
+"edit_on_desktop" = "Cards, identities, notes and API credentials are currently read-only on iOS.";
 "kind_login" = "Login";
 "kind_note" = "Secure note";
 "kind_card" = "Card";
@@ -97,7 +97,7 @@
 "save" = "Save";
 "saved" = "Saved";
 "trash" = "Move to trash";
-"trash_confirm" = "Move this item to the trash? You can restore it in the desktop app.";
+"trash_confirm" = "Move this item to the trash? You can restore it anytime from Settings → Trash.";
 "trashed" = "Moved to trash";
 "err_title" = "Enter a name.";
 "err_totp" = "Not a TOTP secret or otpauth:// link.";
@@ -179,3 +179,19 @@
 "sync_pro_required" = "WebDAV sync paused · Pro required";
 "err_webdav_pro_required" = "WebDAV sync requires Keepveil Pro. Unlock Pro or open a local / iCloud Drive .kdbx file.";
 "pro_unlock_short" = "Unlock Pro";
+
+/* local safety, WebDAV migration & trash */
+"sign_out_confirm_local" = "This vault is stored only on this device with no cloud sync. Removing it will permanently delete all passwords in it. Save a copy to iCloud Drive first if you want to keep them.";
+"sign_out_delete_local" = "Delete local vault";
+"replace_local_confirm" = "Your current vault has changes that are not synced to the cloud. Opening another vault will replace the copy on this device. Save a copy to iCloud Drive first if you want to keep it.";
+"replace_local_continue" = "Replace current vault";
+"webdav_existing_confirm" = "A vault already exists at this WebDAV path, and you have unsynced local data on this device. What would you like to do?";
+"webdav_merge_both" = "Merge both vaults";
+"webdav_use_remote" = "Use server vault only";
+"trash_bin" = "Trash";
+"trash_empty" = "Trash is empty";
+"restore" = "Restore";
+"restored" = "Restored";
+"delete_permanently" = "Delete permanently";
+"delete_permanently_confirm" = "Permanently delete this item? This cannot be undone.";
+"deleted_permanently" = "Deleted permanently";

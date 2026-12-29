@@ -39,7 +39,7 @@ final class KeepveilTests: XCTestCase {
         let cacheUrl = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
         XCTAssertTrue(FileManager.default.fileExists(atPath: cacheUrl.path))
         let values = try cacheUrl.resourceValues(forKeys: [.isExcludedFromBackupKey])
-        XCTAssertEqual(values.isExcludedFromBackup, true)
+        XCTAssertEqual(values.isExcludedFromBackup, false)
 
         store.lock()
         XCTAssertFalse(store.isUnlocked)
@@ -115,9 +115,20 @@ final class KeepveilTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(vault.item(id: id)).hasTotp)
         XCTAssertFalse(try XCTUnwrap(vault.item(id: id)).favorite)
 
-        // Trash removes from active items
+        // Trash moves to trashedItems, restore returns to active items, purge removes permanently.
         try await store.trashItem(id)
         XCTAssertNil(vault.item(id: id))
+        XCTAssertEqual(vault.trashedItems().map(\.id), [id])
+
+        try await store.restoreItem(id)
+        XCTAssertNotNil(vault.item(id: id))
+        XCTAssertTrue(vault.trashedItems().isEmpty)
+
+        try await store.trashItem(id)
+        XCTAssertEqual(vault.trashedItems().map(\.id), [id])
+        try await store.purgeItem(id)
+        XCTAssertNil(vault.item(id: id))
+        XCTAssertTrue(vault.trashedItems().isEmpty)
     }
 
     func testFileTwoWaySyncMerge() async throws {
@@ -262,6 +273,8 @@ final class KeepveilTests: XCTestCase {
         XCTAssertNil(store.prefs.etag)
         XCTAssertFalse(store.prefs.pendingUpload)
         XCTAssertEqual(store.sync, .idle)
+        let exportedCacheValues = try Prefs.cacheDirectory.appendingPathComponent("vault.kdbx").resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(exportedCacheValues.isExcludedFromBackup, true)
 
         _ = try await store.saveItem(ItemInput(
             id: nil, title: "After Export", username: "u2", password: "p2",
@@ -366,14 +379,17 @@ final class KeepveilTests: XCTestCase {
 
         prefs.proUnlocked = true
         prefs.proSource = "legacy"
+        prefs.legacyAppTransactionChecked = true
         prefs.clear()
 
         XCTAssertTrue(prefs.proUnlocked)
         XCTAssertEqual(prefs.proSource, "legacy")
+        XCTAssertTrue(prefs.legacyAppTransactionChecked)
 
         prefs.resetProForTesting()
         XCTAssertFalse(prefs.proUnlocked)
         XCTAssertNil(prefs.proSource)
+        XCTAssertFalse(prefs.legacyAppTransactionChecked)
     }
 
     func testDebugOverrideAndEntitlementTransitions() {
@@ -632,6 +648,128 @@ final class KeepveilTests: XCTestCase {
         await entitlements.restore()
         XCTAssertTrue(entitlements.isPro)
         XCTAssertEqual(entitlements.statusMessage, L("pro_restored"))
+    }
+
+    func testLocalToWebDavInitialUploadAndConflictModes() async throws {
+        let server = try MockWebDavServer(expectedUser: "alice", expectedPass: "app-secret")
+        let port = try await server.start()
+        defer { server.stop() }
+        let baseURL = "http://127.0.0.1:\(port)/dav/"
+
+        // 1. Local vault -> empty WebDAV path (404): uploads local vault and enables backup exclusion.
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        store.prefs.proUnlocked = true
+        try await store.createLocalVault(name: "Phone Only", masterPassword: "pw")
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "Local Item", username: "u1", password: "p1",
+            urls: ["https://local.example"], notes: "", favorite: false, totp: nil
+        ))
+        let newCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/NewVault.kdbx")
+
+        // Negative: wrong master password refuses initial upload and keeps local vault intact.
+        do {
+            try await store.setUpWebDav(newCfg, masterPassword: "wrong-pw")
+            XCTFail("Expected wrong master password error on initial WebDAV upload")
+        } catch {
+            XCTAssertEqual(error.vaultMessage, L("err_wrong_password"))
+        }
+        XCTAssertEqual(store.prefs.source, .local(name: "Phone Only.kdbx"))
+        let localCacheAfterFail = try Prefs.cacheDirectory.appendingPathComponent("vault.kdbx").resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(localCacheAfterFail.isExcludedFromBackup, false)
+        do {
+            _ = try await offMain { try webdavFetch(config: newCfg) }
+            XCTFail("Expected remote path to remain absent after wrong password")
+        } catch let VaultError.Failed(code, _) {
+            XCTAssertEqual(code, "not-found")
+        }
+
+        try await store.setUpWebDav(newCfg, masterPassword: "pw")
+        XCTAssertTrue(store.isWebDav)
+        XCTAssertNotNil(store.prefs.etag)
+        XCTAssertFalse(store.prefs.pendingUpload)
+        let cacheValues = try Prefs.cacheDirectory.appendingPathComponent("vault.kdbx").resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(cacheValues.isExcludedFromBackup, true)
+        let uploaded = try await offMain { try webdavFetch(config: newCfg) }
+        let remoteAfterInit = try openVault(bytes: uploaded.bytes, password: "pw")
+        XCTAssertEqual(remoteAfterInit.items().map(\.title), ["Local Item"])
+
+        // Negative: different master passwords between local (pwA) and remote (pwB) report canMerge == false.
+        let diffRemote = try createVault(name: "Diff PW Server", password: "pwB")
+        _ = try diffRemote.saveItem(input: ItemInput(
+            id: nil, title: "Remote B", username: "rb", password: "rpb",
+            urls: ["https://b.example"], notes: "", favorite: false, totp: nil
+        ))
+        server.seed(path: "/Keepveil/DiffPw.kdbx", data: try diffRemote.serialize())
+        let diffStore = VaultStore(canSync: true, publishesIdentities: false)
+        diffStore.prefs.proUnlocked = true
+        try await diffStore.createLocalVault(name: "Phone A", masterPassword: "pwA")
+        _ = try await diffStore.saveItem(ItemInput(
+            id: nil, title: "Local A", username: "la", password: "lpa",
+            urls: ["https://a.example"], notes: "", favorite: false, totp: nil
+        ))
+        let diffCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/DiffPw.kdbx")
+        do {
+            try await diffStore.setUpWebDav(diffCfg, masterPassword: "pwA", mode: .auto)
+            XCTFail("Expected err_wrong_password when remote uses pwB")
+        } catch {
+            XCTAssertEqual(error.vaultMessage, L("err_wrong_password"))
+        }
+        XCTAssertEqual(diffStore.prefs.source, .local(name: "Phone A.kdbx"))
+        do {
+            try await diffStore.setUpWebDav(diffCfg, masterPassword: "pwB", mode: .auto)
+            XCTFail("Expected WebDavExistingVaultConflict with canMerge == false")
+        } catch let conflict as WebDavExistingVaultConflict {
+            XCTAssertFalse(conflict.canMerge)
+        }
+
+        // 2. Local vault -> existing WebDAV vault (same password): auto throws conflict, merge combines both.
+        let existingVault = try createVault(name: "Existing Server", password: "pw")
+        _ = try existingVault.saveItem(input: ItemInput(
+            id: nil, title: "Server Item", username: "s1", password: "sp1",
+            urls: ["https://server.example"], notes: "", favorite: false, totp: nil
+        ))
+        server.seed(path: "/Keepveil/Existing.kdbx", data: try existingVault.serialize())
+
+        let mergeStore = VaultStore(canSync: true, publishesIdentities: false)
+        mergeStore.prefs.proUnlocked = true
+        try await mergeStore.createLocalVault(name: "Phone Merge", masterPassword: "pw")
+        _ = try await mergeStore.saveItem(ItemInput(
+            id: nil, title: "Phone Item", username: "p1", password: "pp1",
+            urls: ["https://phone.example"], notes: "", favorite: false, totp: nil
+        ))
+        let existingCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/Existing.kdbx")
+        do {
+            try await mergeStore.setUpWebDav(existingCfg, masterPassword: "pw", mode: .auto)
+            XCTFail("Expected WebDavExistingVaultConflict")
+        } catch let conflict as WebDavExistingVaultConflict {
+            XCTAssertTrue(conflict.canMerge)
+        }
+
+        try await mergeStore.setUpWebDav(existingCfg, masterPassword: "pw", mode: .mergeWithCurrent)
+        XCTAssertEqual(Set(mergeStore.vault?.items().map(\.title) ?? []), ["Phone Item", "Server Item"])
+        await mergeStore.syncNow()
+        XCTAssertEqual(mergeStore.sync, .idle)
+        let mergedDownload = try await offMain { try webdavFetch(config: existingCfg) }
+        let mergedRemote = try openVault(bytes: mergedDownload.bytes, password: "pw")
+        XCTAssertEqual(Set(mergedRemote.items().map(\.title)), ["Phone Item", "Server Item"])
+
+        // 3. Local vault -> existing WebDAV vault with replaceCurrent keeps only server vault.
+        let replaceStore = VaultStore(canSync: true, publishesIdentities: false)
+        replaceStore.prefs.proUnlocked = true
+        try await replaceStore.createLocalVault(name: "Phone Replace", masterPassword: "pw")
+        _ = try await replaceStore.saveItem(ItemInput(
+            id: nil, title: "Temp Item", username: "t1", password: "tp1",
+            urls: ["https://temp.example"], notes: "", favorite: false, totp: nil
+        ))
+        let serverOnlyVault = try createVault(name: "Server Only", password: "pw")
+        _ = try serverOnlyVault.saveItem(input: ItemInput(
+            id: nil, title: "Only Server", username: "os", password: "osp",
+            urls: ["https://only.example"], notes: "", favorite: false, totp: nil
+        ))
+        server.seed(path: "/Keepveil/Replace.kdbx", data: try serverOnlyVault.serialize())
+        let replaceCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/Replace.kdbx")
+        try await replaceStore.setUpWebDav(replaceCfg, masterPassword: "pw", mode: .replaceCurrent)
+        XCTAssertEqual(replaceStore.vault?.items().map(\.title), ["Only Server"])
     }
 }
 

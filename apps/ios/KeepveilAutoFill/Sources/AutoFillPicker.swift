@@ -19,7 +19,7 @@ struct AutoFillPicker: View {
                         PickerList(vault: vault, services: services, wanted: wanted, onPick: onPick)
                     }
                 } else {
-                    AuthShell(title: L("autofill_pro_title"), subtitle: L("autofill_pro_body")) {
+                    AuthShell(title: L("autofill_pro_title"), subtitle: L("autofill_pro_body"), showCard: false) {
                         EmptyView()
                     } footer: {
                         EmptyView()

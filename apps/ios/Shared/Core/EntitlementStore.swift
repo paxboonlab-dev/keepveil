@@ -53,13 +53,16 @@ final class EntitlementStore: ObservableObject {
 
     var onProStateChanged: ((Bool) -> Void)?
 
-    private static var hasCachedAppStoreReceipt: Bool {
+    private static var shouldAutoCheckAppTransaction: Bool {
         #if DEBUG
         return false
         #else
-        guard let url = Bundle.main.appStoreReceiptURL else { return false }
-        return FileManager.default.fileExists(atPath: url.path)
+        return true
         #endif
+    }
+
+    var shouldCheckLegacyAppTransaction: Bool {
+        !prefs.proUnlocked && !prefs.legacyAppTransactionChecked && Self.shouldAutoCheckAppTransaction
     }
 
     init(
@@ -107,7 +110,7 @@ final class EntitlementStore: ObservableObject {
                 guard let self else { return }
                 await self.loadProduct()
                 await self.refreshEntitlements(
-                    checkLegacyAppTransaction: !self.prefs.proUnlocked && Self.hasCachedAppStoreReceipt
+                    checkLegacyAppTransaction: self.shouldCheckLegacyAppTransaction
                 )
             }
         }
@@ -150,6 +153,7 @@ final class EntitlementStore: ObservableObject {
            let appTxResult = try? await AppTransaction.shared,
            case let .verified(appTx) = appTxResult {
             appTransactionVerified = true
+            prefs.legacyAppTransactionChecked = true
             hasLegacy = ProProduct.isLegacyPaidVersion(appTx.originalAppVersion)
         }
 

@@ -232,10 +232,12 @@ struct PrimaryButton: View {
         let on = enabled && !busy
         Button(action: action) {
             ZStack {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(on ? .white : p.faint)
+                    .opacity(busy ? 0 : 1)
                 if busy {
                     ProgressView().tint(.white)
-                } else {
-                    Text(title).font(.headline).foregroundStyle(on ? .white : p.faint)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -243,6 +245,7 @@ struct PrimaryButton: View {
             .background(on || busy ? p.accent : p.surface3, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title)
         .disabled(!on)
     }
 }

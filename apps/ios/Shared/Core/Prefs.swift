@@ -135,6 +135,12 @@ final class Prefs {
         set { d.set(newValue, forKey: "pro_unlocked") }
     }
 
+    /// Whether `AppTransaction.shared` has already been verified for legacy paid-upfront buyers.
+    var legacyAppTransactionChecked: Bool {
+        get { d.bool(forKey: "pro_legacy_checked") }
+        set { d.set(newValue, forKey: "pro_legacy_checked") }
+    }
+
     /// How Pro was unlocked: `"iap"` or `"legacy"`.
     var proSource: String? {
         get { d.string(forKey: "pro_source") }
@@ -152,15 +158,14 @@ final class Prefs {
         get { d.bool(forKey: "debug_simulating_revoked") }
         set { d.set(newValue, forKey: "debug_simulating_revoked") }
     }
-    #endif
 
     func resetProForTesting() {
         d.removeObject(forKey: "pro_unlocked")
         d.removeObject(forKey: "pro_source")
-        #if DEBUG
+        d.removeObject(forKey: "pro_legacy_checked")
         d.removeObject(forKey: "debug_simulating_revoked")
-        #endif
     }
+    #endif
 
     /// Lock after this many minutes in the background; 0 = immediately, -1 = never.
     var autoLockMinutes: Int {

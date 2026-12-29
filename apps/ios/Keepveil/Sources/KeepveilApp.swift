@@ -69,7 +69,11 @@ struct KeepveilApp: App {
                     backgroundSince = Date()
                     if store.prefs.autoLockMinutes == 0 { store.lock() }
                 case .active:
-                    Task { await entitlements.refreshEntitlements() }
+                    Task {
+                        await entitlements.refreshEntitlements(
+                            checkLegacyAppTransaction: entitlements.shouldCheckLegacyAppTransaction
+                        )
+                    }
                     if let since = backgroundSince {
                         backgroundSince = nil
                         let minutes = store.prefs.autoLockMinutes
@@ -123,8 +127,10 @@ struct RootView: View {
         }
         .task(id: store.reviewPromptNonce) {
             guard store.reviewPromptNonce > 0 else { return }
+            #if DEBUG
             let args = ProcessInfo.processInfo.arguments
             guard !args.contains("--appstore-demo") && !args.contains("--uitesting-reset") else { return }
+            #endif
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled && phase == .active && store.isUnlocked else { return }
             requestReview()

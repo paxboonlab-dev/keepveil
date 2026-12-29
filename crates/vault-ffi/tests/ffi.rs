@@ -83,7 +83,21 @@ fn open_browse_edit() {
     assert!(matches!(v.save_item(input("  ")), Err(VaultError::Failed { code, .. }) if code == "invalid-argument"));
     v.trash_item(id.clone()).unwrap();
     assert!(v.item(id.clone()).is_none());
-    assert!(v.trash_item(id).is_err());
+    assert!(v.trash_item(id.clone()).is_err());
+    assert_eq!(v.trashed_items().iter().map(|i| i.id.as_str()).collect::<Vec<_>>(), [id.as_str()]);
+
+    // Restore from trash, then trash again and permanently purge.
+    v.restore_item(id.clone()).unwrap();
+    assert!(v.trashed_items().is_empty());
+    assert!(v.item(id.clone()).is_some());
+    assert!(v.restore_item(id.clone()).is_err());
+
+    v.trash_item(id.clone()).unwrap();
+    assert_eq!(v.trashed_items().len(), 1);
+    v.purge_item(id.clone()).unwrap();
+    assert!(v.trashed_items().is_empty());
+    assert!(v.item(id.clone()).is_none());
+    assert!(v.purge_item(id).is_err());
 
     // The cache round-trips.
     let again = open_vault(v.serialize().unwrap(), PW.into()).unwrap();

@@ -5,10 +5,10 @@ final class KeepveilUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func dismissSystemPasswordPromptIfNeeded() {
+    private func dismissSystemPasswordPromptIfNeeded(timeout: TimeInterval = 0.5) {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let notNow = springboard.buttons["Not Now"]
-        if notNow.waitForExistence(timeout: 0.5) {
+        if notNow.waitForExistence(timeout: timeout) {
             notNow.tap()
         }
     }
@@ -435,5 +435,161 @@ final class KeepveilUITests: XCTestCase {
         let topDone = doneButtons.allElementsBoundByIndex.last(where: { $0.isHittable }) ?? doneButtons.element(boundBy: doneButtons.count - 1)
         topDone.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    }
+
+    private func dismissConfirmationDialog(_ app: XCUIApplication) {
+        if app.buttons["Cancel"].exists && app.buttons["Cancel"].isHittable {
+            app.buttons["Cancel"].tap()
+            return
+        }
+        let dismissRegions = app.otherElements.matching(identifier: "PopoverDismissRegion")
+        if let topRegion = dismissRegions.allElementsBoundByIndex.last(where: { $0.isHittable }) {
+            topRegion.tap()
+        } else if dismissRegions.firstMatch.exists {
+            dismissRegions.firstMatch.tap()
+        }
+    }
+
+    private func confirmMoveToTrash(_ app: XCUIApplication) {
+        let confirmSheetBtn = app.sheets.buttons["Move to trash"].firstMatch
+        if confirmSheetBtn.waitForExistence(timeout: 3) {
+            confirmSheetBtn.tap()
+        } else {
+            let matches = app.buttons.matching(identifier: "Move to trash")
+            matches.element(boundBy: max(matches.count - 1, 0)).tap()
+        }
+    }
+
+    private func swipeTopListUp(_ app: XCUIApplication) {
+        if let topList = app.collectionViews.allElementsBoundByIndex.last(where: { $0.isHittable }) {
+            topList.swipeUp()
+        } else {
+            app.swipeUp()
+        }
+    }
+
+    private func tapDetailEdit(_ app: XCUIApplication) {
+        let editBtn = app.buttons["detail-edit"]
+        XCTAssertTrue(editBtn.waitForExistence(timeout: 8))
+        dismissSystemPasswordPromptIfNeeded(timeout: 2.5)
+        // Tap by frame center to avoid iOS 27.3 XCUITest scrollToVisible {-1, -1} on NavigationBar buttons right after programmatic push.
+        editBtn.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        if !app.buttons["edit-save"].waitForExistence(timeout: 2.5) {
+            dismissSystemPasswordPromptIfNeeded(timeout: 1.0)
+            editBtn.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(app.buttons["edit-save"].waitForExistence(timeout: 5))
+    }
+
+    private func navigateBackFromTrash(_ app: XCUIApplication) {
+        let trashBack = app.navigationBars["Trash"].buttons.firstMatch
+        if trashBack.exists && trashBack.isHittable {
+            trashBack.tap()
+        } else if app.navigationBars.buttons["Settings"].exists {
+            app.navigationBars.buttons["Settings"].tap()
+        } else {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+    }
+
+    func testTrashLifecycleAndLocalSafetyDialogs() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting-reset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+
+        // 1. Create a local vault.
+        XCTAssertTrue(app.buttons["setup-create"].waitForExistence(timeout: 8))
+        app.buttons["setup-create"].tap()
+        let eyeButtons = app.buttons.matching(identifier: "eye")
+        XCTAssertTrue(eyeButtons.element(boundBy: 0).waitForExistence(timeout: 5))
+        eyeButtons.element(boundBy: 0).tap()
+        eyeButtons.element(boundBy: 0).tap()
+        typeInto(field(app, "create-master-password"), "Master123!")
+        typeInto(field(app, "create-confirm-password"), "Master123!")
+        if !app.buttons["create-submit"].isHittable { app.swipeUp() }
+        app.buttons["create-submit"].tap()
+        XCTAssertTrue(app.buttons["vault-new"].waitForExistence(timeout: 12))
+
+        // 2. Create a login item.
+        app.buttons["vault-new"].tap()
+        typeInto(field(app, "edit-title"), "GitHub")
+        typeInto(field(app, "edit-username"), "octocat")
+        app.buttons["edit-generate"].tap()
+        app.buttons["edit-save"].tap()
+
+        // 3. Move to trash and verify updated Guideline 4.2 confirmation copy references Settings → Trash.
+        tapDetailEdit(app)
+        let trashBtn = app.buttons["edit-trash"]
+        for _ in 0..<5 where !trashBtn.exists || !trashBtn.isHittable { swipeTopListUp(app) }
+        XCTAssertTrue(trashBtn.waitForExistence(timeout: 5))
+        trashBtn.tap()
+        XCTAssertTrue(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Settings'")).firstMatch.waitForExistence(timeout: 3),
+            "Expected trash confirmation to reference Settings → Trash"
+        )
+        confirmMoveToTrash(app)
+
+        // 4. Open Settings -> verify overwrite guard on "Open another iCloud / Files vault…".
+        XCTAssertTrue(app.buttons["vault-more"].waitForExistence(timeout: 5))
+        app.buttons["vault-more"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        let openIcloudBtn = app.buttons["settings-open-icloud"]
+        for _ in 0..<3 where !openIcloudBtn.exists || !openIcloudBtn.isHittable { swipeTopListUp(app) }
+        XCTAssertTrue(openIcloudBtn.waitForExistence(timeout: 5))
+        openIcloudBtn.tap()
+        XCTAssertTrue(app.buttons["Replace current vault"].waitForExistence(timeout: 5))
+        dismissConfirmationDialog(app)
+
+        // 5. Open Trash -> verify GitHub is listed -> Restore -> confirm empty.
+        let trashNav = app.buttons["settings-trash"]
+        for _ in 0..<3 where !trashNav.exists || !trashNav.isHittable { swipeTopListUp(app) }
+        XCTAssertTrue(trashNav.waitForExistence(timeout: 5))
+        trashNav.tap()
+        XCTAssertTrue(app.staticTexts["GitHub"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["trash-restore"].waitForExistence(timeout: 5))
+        app.buttons["trash-restore"].tap()
+        XCTAssertTrue(app.staticTexts["trash-empty"].waitForExistence(timeout: 5))
+
+        // Navigate back to Settings and dismiss back to vault list.
+        navigateBackFromTrash(app)
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["GitHub"].waitForExistence(timeout: 5))
+
+        // 6. Move GitHub to trash again -> open Trash -> permanently delete via single-layer alert.
+        if !app.buttons["detail-edit"].isHittable {
+            app.staticTexts["GitHub"].firstMatch.tap()
+        }
+        tapDetailEdit(app)
+        let trashBtn2 = app.buttons["edit-trash"]
+        for _ in 0..<5 where !trashBtn2.exists || !trashBtn2.isHittable { swipeTopListUp(app) }
+        XCTAssertTrue(trashBtn2.waitForExistence(timeout: 5))
+        trashBtn2.tap()
+        confirmMoveToTrash(app)
+
+        XCTAssertTrue(app.buttons["vault-more"].waitForExistence(timeout: 5))
+        app.buttons["vault-more"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        let trashNav2 = app.buttons["settings-trash"]
+        for _ in 0..<3 where !trashNav2.exists || !trashNav2.isHittable { swipeTopListUp(app) }
+        XCTAssertTrue(trashNav2.waitForExistence(timeout: 5))
+        trashNav2.tap()
+        XCTAssertTrue(app.buttons["trash-purge"].waitForExistence(timeout: 5))
+        app.buttons["trash-purge"].tap()
+        let purgeAlert = app.alerts.firstMatch
+        XCTAssertTrue(purgeAlert.waitForExistence(timeout: 5))
+        purgeAlert.buttons["Delete permanently"].tap()
+        XCTAssertTrue(app.staticTexts["trash-empty"].waitForExistence(timeout: 5))
+
+        // Navigate back to Settings and verify .local sign-out warning deletes vault cleanly.
+        navigateBackFromTrash(app)
+        let signOutBtn = app.buttons["settings-sign-out"]
+        for _ in 0..<5 where !signOutBtn.exists || !signOutBtn.isHittable { swipeTopListUp(app) }
+        XCTAssertTrue(signOutBtn.waitForExistence(timeout: 5))
+        signOutBtn.tap()
+        let deleteLocalBtn = app.buttons["Delete local vault"]
+        XCTAssertTrue(deleteLocalBtn.waitForExistence(timeout: 5))
+        deleteLocalBtn.tap()
+        XCTAssertTrue(app.buttons["setup-create"].waitForExistence(timeout: 8))
     }
 }

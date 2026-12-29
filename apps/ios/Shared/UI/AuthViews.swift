@@ -42,6 +42,7 @@ struct AuthShell<Content: View, Footer: View>: View {
     @Environment(\.palette) private var p
     let title: String
     var subtitle: String? = nil
+    var showCard = true
     @ViewBuilder let content: () -> Content
     @ViewBuilder let footer: () -> Footer
 
@@ -53,12 +54,14 @@ struct AuthShell<Content: View, Footer: View>: View {
                 if let subtitle {
                     Text(subtitle).font(.callout).foregroundStyle(p.muted).multilineTextAlignment(.center).frame(maxWidth: 340).padding(.top, 6)
                 }
-                VStack(spacing: 16, content: content)
-                    .padding(20)
-                    .frame(maxWidth: 440)
-                    .background(p.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .shadow(color: p.dark ? .clear : p.text.opacity(0.12), radius: 18, y: 8)
-                    .padding(.top, 28)
+                if showCard {
+                    VStack(spacing: 16, content: content)
+                        .padding(20)
+                        .frame(maxWidth: 440)
+                        .background(p.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .shadow(color: p.dark ? .clear : p.text.opacity(0.12), radius: 18, y: 8)
+                        .padding(.top, 28)
+                }
                 VStack(spacing: 4, content: footer).frame(maxWidth: 440).padding(.top, 16)
                 Spacer(minLength: 32)
             }
@@ -90,7 +93,7 @@ struct OpenAppFirst: View {
     @Environment(\.palette) private var p
 
     var body: some View {
-        AuthShell(title: L("open_app_first_title"), subtitle: L("open_app_first_body")) {
+        AuthShell(title: L("open_app_first_title"), subtitle: L("open_app_first_body"), showCard: false) {
             EmptyView()
         } footer: {
             EmptyView()
@@ -279,6 +282,7 @@ struct WebDavSetupView: View {
     @State private var master = ""
     @State private var busy = false
     @State private var error: String?
+    @State private var existingConflict: WebDavExistingVaultConflict?
 
     init(
         initialURL: String? = nil,
@@ -319,17 +323,36 @@ struct WebDavSetupView: View {
         } footer: {
             Button(dismissLabel) { onBack() }.font(.subheadline).foregroundStyle(p.muted).padding(8)
         }
+        .confirmationDialog(
+            L("webdav_existing_confirm"),
+            isPresented: Binding(get: { existingConflict != nil }, set: { if !$0 { existingConflict = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let conflict = existingConflict, conflict.canMerge {
+                Button(L("webdav_merge_both")) {
+                    existingConflict = nil
+                    connect(mode: .mergeWithCurrent)
+                }
+            }
+            Button(L("webdav_use_remote"), role: .destructive) {
+                existingConflict = nil
+                connect(mode: .replaceCurrent)
+            }
+            Button(L("cancel"), role: .cancel) { existingConflict = nil }
+        }
     }
 
-    private func connect() {
+    private func connect(mode: WebDavConnectMode = .auto) {
         guard !busy, ready else { return }
         busy = true
         error = nil
         let config = WebDavConfig(url: url.trimmingCharacters(in: .whitespaces), username: user.trimmingCharacters(in: .whitespaces), password: appPassword, remotePath: path.trimmingCharacters(in: .whitespaces))
         Task {
             do {
-                try await store.setUpWebDav(config, masterPassword: master)
+                try await store.setUpWebDav(config, masterPassword: master, mode: mode)
                 onSuccess?()
+            } catch let conflict as WebDavExistingVaultConflict {
+                existingConflict = conflict
             } catch {
                 self.error = error.vaultMessage
             }
@@ -380,8 +403,14 @@ struct UnlockView: View {
                 maybeAutoUnlock()
             }
         }
-        .confirmationDialog(L("sign_out_confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button(L("sign_out"), role: .destructive) { store.signOut() }
+        .confirmationDialog(
+            L(store.prefs.source?.isLocal == true ? "sign_out_confirm_local" : "sign_out_confirm"),
+            isPresented: $confirmSignOut,
+            titleVisibility: .visible
+        ) {
+            Button(L(store.prefs.source?.isLocal == true ? "sign_out_delete_local" : "sign_out"), role: .destructive) {
+                store.signOut()
+            }
             Button(L("cancel"), role: .cancel) {}
         }
     }
