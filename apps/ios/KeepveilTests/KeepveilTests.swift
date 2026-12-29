@@ -1272,6 +1272,198 @@ final class KeepveilTests: XCTestCase {
         XCTAssertTrue(store.isPro)
         XCTAssertTrue(store.isLegacyBuyer)
     }
+
+    private final class OffMainPauseGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var entered = false
+        private var enteredCont: CheckedContinuation<Void, Never>?
+        private let resumeSem = DispatchSemaphore(value: 0)
+
+        func pauseFromBackground() {
+            lock.lock()
+            entered = true
+            let waiter = enteredCont
+            enteredCont = nil
+            lock.unlock()
+            waiter?.resume()
+            resumeSem.wait()
+        }
+
+        func waitUntilPaused() async {
+            await withCheckedContinuation { c in
+                lock.lock()
+                if entered {
+                    lock.unlock()
+                    c.resume()
+                } else {
+                    enteredCont = c
+                    lock.unlock()
+                }
+            }
+        }
+
+        func resume() {
+            resumeSem.signal()
+        }
+    }
+
+    private func makeRefreshedBookmark(for fileURL: URL, oldBookmark: Data) throws -> Data {
+        let candidates: [Data] = [
+            try fileURL.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil),
+            try fileURL.bookmarkData(options: [], includingResourceValuesForKeys: [.fileSizeKey], relativeTo: nil),
+            try fileURL.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: [.fileSizeKey, .contentModificationDateKey], relativeTo: nil),
+        ]
+        if let diff = candidates.first(where: { $0 != oldBookmark }) {
+            return diff
+        }
+        // Fallback: touch a bookmark option with different resource metadata via symlink path if needed.
+        let aliasDir = fileURL.deletingLastPathComponent().appendingPathComponent("alias-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: aliasDir, withIntermediateDirectories: true)
+        let copyURL = aliasDir.appendingPathComponent(fileURL.lastPathComponent)
+        try FileManager.default.copyItem(at: fileURL, to: copyURL)
+        return try copyURL.bookmarkData()
+    }
+
+    private func makeTempFileVaultStore(dir: URL, name: String = "FileRace") async throws -> (VaultStore, URL, Data) {
+        let fileURL = dir.appendingPathComponent("\(name).kdbx")
+        let initial = try createVault(name: name, password: "pw")
+        try VaultFile.write(try initial.serialize(), to: fileURL)
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        try await store.setUpFile(fileURL, masterPassword: "pw")
+        guard case let .file(bookmark, _) = store.prefs.source else {
+            throw XCTSkip("Expected .file source after setUpFile")
+        }
+        return (store, fileURL, bookmark)
+    }
+
+    // Test 8: bookmark refresh mid-save must still succeed and persist exactly one new item.
+    func testSaveItemSucceedsWhenFileBookmarkRefreshesMidSave() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-bm-save-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let (store, fileURL, oldBookmark) = try await makeTempFileVaultStore(dir: dir)
+        let newBookmark = try makeRefreshedBookmark(for: fileURL, oldBookmark: oldBookmark)
+        XCTAssertNotEqual(newBookmark, oldBookmark, "Test requires distinct bookmark bytes")
+
+        let gate = OffMainPauseGate()
+        store.debugChangeOffMainHook = { gate.pauseFromBackground() }
+        let saveTask = Task {
+            try await store.saveItem(ItemInput(
+                id: nil, title: "Bookmark Refresh Item", username: "u", password: "p",
+                urls: ["https://bm.example"], notes: "", favorite: false, totp: nil
+            ))
+        }
+        await gate.waitUntilPaused()
+        store.prefs.updateFileBookmark(newBookmark)
+        gate.resume()
+
+        let id = try await saveTask.value
+        XCTAssertFalse(id.isEmpty)
+        XCTAssertEqual(store.vault?.items().map(\.title), ["Bookmark Refresh Item"])
+        XCTAssertTrue(store.prefs.pendingUpload || store.vault?.pendingUpload() == false)
+
+        store.lock()
+        try await store.unlock(masterPassword: "pw")
+        XCTAssertEqual(store.vault?.items().map(\.title), ["Bookmark Refresh Item"])
+    }
+
+    // Test 9: bookmark refresh + lock mid-save must still write cache and set pendingUpload.
+    func testSaveItemPersistsCacheWhenBookmarkRefreshesThenLocksMidSave() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-bm-lock-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let (store, fileURL, oldBookmark) = try await makeTempFileVaultStore(dir: dir)
+        let newBookmark = try makeRefreshedBookmark(for: fileURL, oldBookmark: oldBookmark)
+        XCTAssertNotEqual(newBookmark, oldBookmark, "Test requires distinct bookmark bytes")
+
+        let gate = OffMainPauseGate()
+        store.debugChangeOffMainHook = { gate.pauseFromBackground() }
+        let saveTask = Task {
+            try await store.saveItem(ItemInput(
+                id: nil, title: "Locked After Refresh", username: "u", password: "p",
+                urls: ["https://bm-lock.example"], notes: "", favorite: false, totp: nil
+            ))
+        }
+        await gate.waitUntilPaused()
+        store.prefs.updateFileBookmark(newBookmark)
+        store.lock()
+        gate.resume()
+
+        _ = try await saveTask.value
+        XCTAssertTrue(store.prefs.pendingUpload)
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+        let cachedVault = try openVault(bytes: Data(contentsOf: cacheURL), password: "pw")
+        XCTAssertEqual(cachedVault.items().map(\.title), ["Locked After Refresh"])
+
+        try await store.unlock(masterPassword: "pw")
+        XCTAssertEqual(store.vault?.items().map(\.title), ["Locked After Refresh"])
+    }
+
+    // Test 10: signOut mid-save must throw, not recreate cache, and leave prefs.source == nil.
+    func testSaveItemThrowsAndDoesNotRecreateCacheWhenSignedOutMidSave() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-signout-save-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let (store, _, _) = try await makeTempFileVaultStore(dir: dir)
+        let gate = OffMainPauseGate()
+        store.debugChangeOffMainHook = { gate.pauseFromBackground() }
+        let saveTask = Task {
+            try await store.saveItem(ItemInput(
+                id: nil, title: "Should Be Dropped", username: "u", password: "p",
+                urls: [], notes: "", favorite: false, totp: nil
+            ))
+        }
+        await gate.waitUntilPaused()
+        store.signOut()
+        gate.resume()
+
+        do {
+            _ = try await saveTask.value
+            XCTFail("Expected locked error when signed out mid-save")
+        } catch let VaultError.Failed(code, _) {
+            XCTAssertEqual(code, "locked")
+        }
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: cacheURL.path))
+        XCTAssertNil(store.prefs.source)
+    }
+
+    // Test 11: signOut + create new local vault mid-save must throw and not overwrite new vault cache.
+    func testSaveItemThrowsAndDoesNotOverwriteNewVaultWhenSwitchedMidSave() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-switch-save-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let (store, _, _) = try await makeTempFileVaultStore(dir: dir)
+        let gate = OffMainPauseGate()
+        store.debugChangeOffMainHook = { gate.pauseFromBackground() }
+        let saveTask = Task {
+            try await store.saveItem(ItemInput(
+                id: nil, title: "Old Vault Item", username: "u", password: "p",
+                urls: [], notes: "", favorite: false, totp: nil
+            ))
+        }
+        await gate.waitUntilPaused()
+        store.debugChangeOffMainHook = nil
+        store.signOut()
+        try await store.createLocalVault(name: "Fresh Local", masterPassword: "new-pw")
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+        let freshCacheBytes = try Data(contentsOf: cacheURL)
+        gate.resume()
+
+        do {
+            _ = try await saveTask.value
+            XCTFail("Expected locked error when switched to a new vault mid-save")
+        } catch let VaultError.Failed(code, _) {
+            XCTAssertEqual(code, "locked")
+        }
+        XCTAssertEqual(try Data(contentsOf: cacheURL), freshCacheBytes)
+        XCTAssertEqual(store.vault?.name(), "Fresh Local")
+        XCTAssertTrue(store.vault?.items().isEmpty == true)
+    }
 }
 
 /// Minimal in-process HTTP/1.1 WebDAV mock server using Network.framework (`127.0.0.1:0`).

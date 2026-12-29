@@ -1080,4 +1080,303 @@ mod tests {
         assert!(urls.contains(&Some("https://two.example")));
         assert!(!urls.contains(&Some("https://final.example")));
     }
+
+    fn make_entry_snapshot(
+        eid: keepass::db::EntryId,
+        root_gid: keepass::db::GroupId,
+        title: &str,
+        password: &str,
+        modified: chrono::NaiveDateTime,
+    ) -> keepass::db::Entry {
+        use keepass::db::Database;
+        let mut tmp = Database::new_with_root_id(root_gid);
+        let mut root = tmp.root_mut();
+        let mut e = root.add_entry_with_id(eid).unwrap();
+        e.history = None;
+        e.set_unprotected("Title", title);
+        e.set_protected("Password", password);
+        e.set_unprotected("_keepveil_kind", "login");
+        e.times.last_modification = Some(modified);
+        (*e).clone()
+    }
+
+    fn build_vault_with_25_history(
+        max_items: Option<isize>,
+    ) -> (Vault, Uuid, chrono::DateTime<chrono::Utc>, Vec<String>) {
+        use keepass::db::{EntryId, History};
+
+        let mut v = Vault::create_with_kdf("Hist25", KdfParams::fast());
+        v.database_mut().meta.history_max_items = max_items;
+        let mut it = Item::new(ItemKind::Login, "H");
+        it.password = "v25".into();
+        let t0 = it.modified;
+        let saved = v.upsert_item_at(it, Some(t0 + Duration::seconds(25))).unwrap();
+        let eid = EntryId::from(saved.id);
+        let root_gid = v.database().root().id();
+
+        let mut hist = History::default();
+        let mut expected = Vec::with_capacity(25);
+        for i in 0..25 {
+            let pw = format!("v{i}");
+            expected.push(pw.clone());
+            let he = make_entry_snapshot(
+                eid,
+                root_gid,
+                "H",
+                &pw,
+                (t0 + Duration::seconds(i)).naive_utc(),
+            );
+            hist.add_entry(he);
+        }
+        expected.reverse();
+        {
+            let mut em = v.database_mut().entry_mut(eid).unwrap();
+            em.history = Some(hist);
+        }
+        (v, saved.id, t0, expected)
+    }
+
+    #[test]
+    fn merge_identical_25_history_versions_preserves_all_and_stays_clean() {
+        for max_opt in [Some(10), None, Some(50), Some(-1)] {
+            let (mut base, id, _t0, expected_25) = build_vault_with_25_history(max_opt);
+            let bytes = base.save(&Credentials::password("p")).unwrap();
+            let mut v1 = Vault::open(&bytes, &Credentials::password("p")).unwrap();
+            let v2 = Vault::open(&bytes, &Credentials::password("p")).unwrap();
+            assert_eq!(hist_passwords(&v1, id), expected_25, "max_opt={max_opt:?}");
+            assert!(!v1.has_unsaved_changes(), "max_opt={max_opt:?}");
+
+            let r = v1.merge_from(&v2);
+            assert!(r.is_empty(), "max_opt={max_opt:?}: {r:?}");
+            assert!(
+                !v1.has_unsaved_changes(),
+                "identical merge must not mark vault dirty (max_opt={max_opt:?})"
+            );
+            assert_eq!(
+                hist_passwords(&v1, id),
+                expected_25,
+                "identical merge must preserve all 25 history versions in order (max_opt={max_opt:?})"
+            );
+        }
+
+        // Test 2: edit another entry with history_max_items = Some(10), save/reopen, merge to remote.
+        let (mut base, id, t0, expected_25) = build_vault_with_25_history(Some(10));
+        let mut other = Item::new(ItemKind::Login, "Other");
+        other.password = "o0".into();
+        let other_saved = base.upsert_item_at(other, Some(t0)).unwrap();
+        let bytes = base.save(&Credentials::password("p")).unwrap();
+
+        let mut local = Vault::open(&bytes, &Credentials::password("p")).unwrap();
+        let mut remote = Vault::open(&bytes, &Credentials::password("p")).unwrap();
+        let mut edited = local.item(other_saved.id).unwrap();
+        edited.password = "o1".into();
+        local.upsert_item_at(edited, Some(t0 + Duration::seconds(60))).unwrap();
+        let local_bytes = local.save(&Credentials::password("p")).unwrap();
+        let local_re = Vault::open(&local_bytes, &Credentials::password("p")).unwrap();
+
+        let r = remote.merge_from(&local_re);
+        assert_eq!(r.updated, 1);
+        assert_eq!(remote.item(other_saved.id).unwrap().password, "o1");
+        assert_eq!(hist_passwords(&remote, id), expected_25);
+
+        let remote_bytes = remote.save(&Credentials::password("p")).unwrap();
+        let remote_re = Vault::open(&remote_bytes, &Credentials::password("p")).unwrap();
+        assert_eq!(remote_re.item(other_saved.id).unwrap().password, "o1");
+        assert_eq!(hist_passwords(&remote_re, id), expected_25);
+    }
+
+    #[test]
+    fn merge_history_limit_respects_max_of_10_self_and_other() {
+        use keepass::db::{EntryId, History};
+
+        // Test 3: both have 25 history entries; other adds one new edit (v26 -> 26 history entries).
+        for max_opt in [Some(50), Some(-1), Some(10), None] {
+            let (mut base, id, t0, expected_25) = build_vault_with_25_history(max_opt);
+            let bytes = base.save(&Credentials::password("p")).unwrap();
+            let mut a = Vault::open(&bytes, &Credentials::password("p")).unwrap();
+            let mut b = Vault::open(&bytes, &Credentials::password("p")).unwrap();
+
+            let eid = EntryId::from(id);
+            let prev_v25 = {
+                let mut e = (*b.database().entry(eid).unwrap()).clone();
+                e.history = None;
+                e
+            };
+            {
+                let mut em = b.database_mut().entry_mut(eid).unwrap();
+                let mut new_hist = History::default();
+                new_hist.add_entry(prev_v25);
+                if let Some(old_hist) = em.history.take() {
+                    for he in old_hist.get_entries() {
+                        new_hist.add_entry(he.clone());
+                    }
+                }
+                em.set_protected("Password", "v26");
+                em.times.last_modification = Some((t0 + Duration::seconds(26)).naive_utc());
+                em.history = Some(new_hist);
+            }
+
+            let r = a.merge_from(&b);
+            assert_eq!(r.updated, 1, "max_opt={max_opt:?}");
+            assert_eq!(a.item(id).unwrap().password, "v26");
+            let got = hist_passwords(&a, id);
+            match max_opt {
+                Some(50) | Some(-1) => {
+                    let mut exp = Vec::with_capacity(26);
+                    exp.push("v25".to_string());
+                    exp.extend(expected_25.iter().cloned());
+                    assert_eq!(got, exp, "max_opt={max_opt:?}");
+                }
+                Some(10) | None => {
+                    let exp: Vec<String> = (16..=25).rev().map(|i| format!("v{i}")).collect();
+                    assert_eq!(got, exp, "max_opt={max_opt:?}");
+                }
+                _ => unreachable!(),
+            }
+        }
+
+        // Test 4: merge 25-history source into empty vault whose history_max_items is Some(10).
+        for max_opt in [Some(50), Some(-1), Some(10), None] {
+            let (mut src, id, _t0, expected_25) = build_vault_with_25_history(max_opt);
+            let src_bytes = src.save(&Credentials::password("p")).unwrap();
+            let src_re = Vault::open(&src_bytes, &Credentials::password("p")).unwrap();
+
+            let mut dst = Vault::create_with_kdf("EmptyDst", KdfParams::fast());
+            dst.database_mut().meta.history_max_items = Some(10);
+            let r = dst.merge_from(&src_re);
+            assert_eq!(r.added, 1, "max_opt={max_opt:?}");
+            let got = hist_passwords(&dst, id);
+            match max_opt {
+                Some(50) | Some(-1) => {
+                    assert_eq!(got, expected_25, "max_opt={max_opt:?}");
+                }
+                Some(10) | None => {
+                    let exp: Vec<String> = (15..=24).rev().map(|i| format!("v{i}")).collect();
+                    assert_eq!(got, exp, "max_opt={max_opt:?}");
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+
+    #[test]
+    fn merge_custom_icon_deduplicated_across_20_sync_rounds_and_distinct_icons_kept() {
+        use keepass::db::EntryId;
+
+        let icon_a = b"fake-png-icon-alpha-keepveil-0001".to_vec();
+        let icon_b = b"fake-png-icon-beta-keepveil-0002".to_vec();
+
+        // Test 5: B sets icon_a, edits & syncs 20 rounds while A pulls each round.
+        let mut base = Vault::create_with_kdf("Icon20B", KdfParams::fast());
+        let base_bytes = base.save(&Credentials::password("p")).unwrap();
+        let mut remote = Vault::open(&base_bytes, &Credentials::password("p")).unwrap();
+        let mut a = Vault::open(&base_bytes, &Credentials::password("p")).unwrap();
+        let mut b = Vault::open(&base_bytes, &Credentials::password("p")).unwrap();
+
+        let mut it = Item::new(ItemKind::Login, "Iconed");
+        it.password = "r0".into();
+        let t0 = it.modified;
+        let saved = b.upsert_item_at(it, Some(t0)).unwrap();
+        {
+            let mut em = b.database_mut().entry_mut(EntryId::from(saved.id)).unwrap();
+            let mut ci = em.set_icon_custom_new(icon_a.clone());
+            ci.name = Some("alpha.png".into());
+        }
+        remote.merge_from(&b);
+        a.merge_from(&remote);
+
+        for round in 1..=20 {
+            let mut cur = b.item(saved.id).unwrap();
+            cur.password = format!("r{round}");
+            b.upsert_item_at(cur, Some(t0 + Duration::seconds(round * 10))).unwrap();
+            remote.merge_from(&b);
+            a.merge_from(&remote);
+        }
+
+        for (label, vault) in [("a", &mut a), ("b", &mut b), ("remote", &mut remote)] {
+            assert_eq!(
+                vault.database().iter_all_custom_icons().count(),
+                1,
+                "test5 {label} before reopen must have 1 custom icon"
+            );
+            let bytes = vault.save(&Credentials::password("p")).unwrap();
+            let re = Vault::open(&bytes, &Credentials::password("p")).unwrap();
+            let icons: Vec<_> = re.database().iter_all_custom_icons().collect();
+            assert_eq!(icons.len(), 1, "test5 {label} after reopen must have 1 custom icon");
+            assert_eq!(icons[0].data, icon_a, "test5 {label} icon bytes mismatch");
+        }
+
+        // Test 6: A and B alternate editing & syncing for 20 rounds.
+        let mut remote2 = Vault::open(&base_bytes, &Credentials::password("p")).unwrap();
+        let mut a2 = Vault::open(&base_bytes, &Credentials::password("p")).unwrap();
+        let mut b2 = Vault::open(&base_bytes, &Credentials::password("p")).unwrap();
+
+        let mut it2 = Item::new(ItemKind::Login, "AltIconed");
+        it2.password = "alt0".into();
+        let t2 = it2.modified;
+        let saved2 = b2.upsert_item_at(it2, Some(t2)).unwrap();
+        {
+            let mut em = b2.database_mut().entry_mut(EntryId::from(saved2.id)).unwrap();
+            em.set_icon_custom_new(icon_a.clone());
+        }
+        remote2.merge_from(&b2);
+        a2.merge_from(&remote2);
+
+        for round in 1..=20 {
+            let ts = t2 + Duration::seconds(round * 10);
+            if round % 2 == 1 {
+                let mut cur = a2.item(saved2.id).unwrap();
+                cur.password = format!("a{round}");
+                a2.upsert_item_at(cur, Some(ts)).unwrap();
+                remote2.merge_from(&a2);
+                b2.merge_from(&remote2);
+            } else {
+                let mut cur = b2.item(saved2.id).unwrap();
+                cur.password = format!("b{round}");
+                b2.upsert_item_at(cur, Some(ts)).unwrap();
+                remote2.merge_from(&b2);
+                a2.merge_from(&remote2);
+            }
+        }
+
+        for (label, vault) in [("a2", &mut a2), ("b2", &mut b2), ("remote2", &mut remote2)] {
+            assert_eq!(
+                vault.database().iter_all_custom_icons().count(),
+                1,
+                "test6 {label} before reopen must have 1 custom icon"
+            );
+            let bytes = vault.save(&Credentials::password("p")).unwrap();
+            let re = Vault::open(&bytes, &Credentials::password("p")).unwrap();
+            let icons: Vec<_> = re.database().iter_all_custom_icons().collect();
+            assert_eq!(icons.len(), 1, "test6 {label} after reopen must have 1 custom icon");
+            assert_eq!(icons[0].data, icon_a, "test6 {label} icon bytes mismatch");
+        }
+
+        // Test 7: two distinct custom icons stay distinct with right data on each entry.
+        let mut src = Vault::create_with_kdf("TwoIconsSrc", KdfParams::fast());
+        let i1 = src.upsert_item(Item::new(ItemKind::Login, "Alpha")).unwrap();
+        let i2 = src.upsert_item(Item::new(ItemKind::Login, "Beta")).unwrap();
+        {
+            let mut em = src.database_mut().entry_mut(EntryId::from(i1.id)).unwrap();
+            em.set_icon_custom_new(icon_a.clone());
+        }
+        {
+            let mut em = src.database_mut().entry_mut(EntryId::from(i2.id)).unwrap();
+            em.set_icon_custom_new(icon_b.clone());
+        }
+        let mut dst = Vault::create_with_kdf("TwoIconsDst", KdfParams::fast());
+        dst.merge_from(&src);
+        assert_eq!(dst.database().iter_all_custom_icons().count(), 2);
+        let dst_bytes = dst.save(&Credentials::password("p")).unwrap();
+        let dst_re = Vault::open(&dst_bytes, &Credentials::password("p")).unwrap();
+        assert_eq!(dst_re.database().iter_all_custom_icons().count(), 2);
+        assert_eq!(
+            dst_re.database().entry(EntryId::from(i1.id)).unwrap().custom_icon().unwrap().data,
+            icon_a
+        );
+        assert_eq!(
+            dst_re.database().entry(EntryId::from(i2.id)).unwrap().custom_icon().unwrap().data,
+            icon_b
+        );
+    }
 }

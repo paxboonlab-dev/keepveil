@@ -780,15 +780,21 @@ impl Vault {
     /// - Reuses attachment references within the database via a draft table (`attachment set ->
     ///   Entry clone`) processed from fewest to most attachments.
     /// - Deduplicates custom icons across versions and entries via `icon_map` (reusing any icon
-    ///   ID already present in `self`).
+    ///   ID or identical raw bytes already present in `self`).
     /// - Merges history from both sides plus the losing current version, deduplicating by
-    ///   `(last_modification, fields, tags, attachments)`, sorting newest-first, and keeping 10.
+    ///   `(last_modification, fields, tags, attachments)`, sorting newest-first, and capping
+    ///   using `max(10, self.meta.history_max_items, other.meta.history_max_items)` (negative =
+    ///   unlimited).
     pub(crate) fn merge_entry_from(
         &mut self,
         other: &Vault,
         id: Uuid,
         icon_map: &mut HashMap<keepass::db::CustomIconId, keepass::db::CustomIconId>,
     ) -> Result<EntryMergeOutcome> {
+        let history_limit = effective_history_limit(
+            self.db.meta.history_max_items,
+            other.db.meta.history_max_items,
+        );
         let eid = EntryId::from(id);
         let (other_cur, other_hist, oi, other_had_history_field) = {
             let oe = other
@@ -811,7 +817,9 @@ impl Vault {
         let (outcome, winner, winner_folder, winner_deleted, deduped_history, winner_had_history_field) =
             if !existing {
                 let mut hist = dedup_and_sort_history(other_hist, &other_cur);
-                hist.truncate(10);
+                if let Some(limit) = history_limit {
+                    hist.truncate(limit);
+                }
                 (
                     EntryMergeOutcome::Added,
                     other_cur,
@@ -837,6 +845,19 @@ impl Vault {
                     }
                     (li, cur, hist)
                 };
+
+                if li.modified >= oi.modified {
+                    let has_rev = |snap: &VersionSnapshot| {
+                        version_snapshots_same_revision(&local_cur, snap)
+                            || local_hist
+                                .iter()
+                                .any(|lh| version_snapshots_same_revision(lh, snap))
+                    };
+                    let other_cur_covered = li.modified == oi.modified || has_rev(&other_cur);
+                    if other_cur_covered && other_hist.iter().all(has_rev) {
+                        return Ok(EntryMergeOutcome::KeptLocal);
+                    }
+                }
 
                 let (outcome, winner, winner_folder, winner_deleted, candidates) =
                     if oi.modified > li.modified {
@@ -877,7 +898,9 @@ impl Vault {
                     };
 
                 let mut merged_hist = dedup_and_sort_history(candidates, &winner);
-                merged_hist.truncate(10);
+                if let Some(limit) = history_limit {
+                    merged_hist.truncate(limit);
+                }
 
                 if matches!(outcome, EntryMergeOutcome::KeptLocal)
                     && merged_hist.len() == local_hist.len()
@@ -1232,6 +1255,15 @@ fn version_snapshots_same_revision(a: &VersionSnapshot, b: &VersionSnapshot) -> 
         && icon_content_eq(&a.icon, &b.icon)
 }
 
+fn effective_history_limit(self_max: Option<isize>, other_max: Option<isize>) -> Option<usize> {
+    if matches!(self_max, Some(n) if n < 0) || matches!(other_max, Some(n) if n < 0) {
+        return None;
+    }
+    let a = self_max.map_or(10usize, |n| n as usize);
+    let b = other_max.map_or(10usize, |n| n as usize);
+    Some(10usize.max(a).max(b))
+}
+
 fn dedup_and_sort_history(
     candidates: Vec<VersionSnapshot>,
     winner: &VersionSnapshot,
@@ -1283,11 +1315,21 @@ fn apply_icon_spec(
             } else if let Some(&mapped) = icon_map.get(source_id) {
                 let _ = dest.set_icon_custom(mapped);
             } else {
-                let mut added = dest.set_icon_custom_new(data.to_vec());
-                added.name = name.clone();
-                added.last_modification_time = *last_modification_time;
-                let new_id = added.id();
-                icon_map.insert(*source_id, new_id);
+                let existing_id = dest
+                    .database_mut()
+                    .iter_all_custom_icons()
+                    .find(|ci| ci.data.as_slice() == data.as_ref())
+                    .map(|ci| ci.id());
+                if let Some(existing_id) = existing_id {
+                    icon_map.insert(*source_id, existing_id);
+                    let _ = dest.set_icon_custom(existing_id);
+                } else {
+                    let mut added = dest.set_icon_custom_new(data.to_vec());
+                    added.name = name.clone();
+                    added.last_modification_time = *last_modification_time;
+                    let new_id = added.id();
+                    icon_map.insert(*source_id, new_id);
+                }
             }
         }
     }

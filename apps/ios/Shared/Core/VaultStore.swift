@@ -61,7 +61,11 @@ final class VaultStore: ObservableObject {
 
     private var syncing = false
     private var syncRequested = false
+    private var sourceEpoch: UInt64 = 0
     private(set) var suppressAutoBiometric = false
+    #if DEBUG
+    var debugChangeOffMainHook: (@Sendable () -> Void)?
+    #endif
 
     init(canSync: Bool = true, publishesIdentities: Bool = true) {
         self.canSync = canSync
@@ -138,6 +142,7 @@ final class VaultStore: ObservableObject {
             _ = try ensureSameVaultState()
             try writeCache(r.vaultBytes, excludeFromBackup: true)
             try prefs.setWebdav(config)
+            sourceEpoch &+= 1
             prefs.etag = r.etag
             prefs.pendingUpload = r.pendingUpload
             sync = .idle
@@ -160,6 +165,7 @@ final class VaultStore: ObservableObject {
             _ = try ensureSameVaultState()
             try writeCache(mergedBytes, excludeFromBackup: true)
             try prefs.setWebdav(config)
+            sourceEpoch &+= 1
             prefs.etag = download.etag
             prefs.pendingUpload = needsUpload
             sync = .idle
@@ -186,6 +192,7 @@ final class VaultStore: ObservableObject {
             Keychain.delete(.masterPassword)
         }
         try prefs.setWebdav(config)
+        sourceEpoch &+= 1
         prefs.etag = download.etag
         prefs.pendingUpload = false
         sync = .idle
@@ -226,6 +233,7 @@ final class VaultStore: ObservableObject {
         }
         Keychain.delete(.webdavPassword)
         prefs.source = .file(bookmark: bookmark, name: url.lastPathComponent)
+        sourceEpoch &+= 1
         prefs.etag = nil
         prefs.pendingUpload = false
         sync = .idle
@@ -244,6 +252,7 @@ final class VaultStore: ObservableObject {
         try writeCache(bytes, excludeFromBackup: false)
         let fileName = cleanName.hasSuffix(".kdbx") ? cleanName : "\(cleanName).kdbx"
         prefs.source = .local(name: fileName)
+        sourceEpoch &+= 1
         prefs.etag = nil
         prefs.pendingUpload = false
         vault.markUploaded()
@@ -284,6 +293,7 @@ final class VaultStore: ObservableObject {
         }
         try? writeCache(bytes, excludeFromBackup: true)
         prefs.source = .local(name: "Keepveil.kdbx")
+        sourceEpoch &+= 1
         prefs.etag = nil
         prefs.pendingUpload = false
         vault.markUploaded()
@@ -400,6 +410,7 @@ final class VaultStore: ObservableObject {
         suppressAutoBiometric = false
         try? FileManager.default.removeItem(at: cache)
         prefs.clear()
+        sourceEpoch &+= 1
         if publishesIdentities { CredentialIdentities.removeAll() }
         state = .notConfigured
     }
@@ -464,6 +475,7 @@ final class VaultStore: ObservableObject {
         try writeCache(finalBytes, excludeFromBackup: true)
         Keychain.delete(.webdavPassword)
         prefs.source = .file(bookmark: bookmark, name: url.lastPathComponent)
+        sourceEpoch &+= 1
         prefs.etag = nil
         prefs.pendingUpload = false
         initialVault.setSyncState(etag: nil, pendingUpload: false)
@@ -495,20 +507,27 @@ final class VaultStore: ObservableObject {
 
     private func change<T>(_ edit: @escaping (Vault) throws -> T) async throws -> T {
         guard let vault else { throw VaultError.Failed(code: "locked", detail: "the vault is locked") }
-        let initialSource = prefs.source
+        let initialEpoch = sourceEpoch
+        #if DEBUG
+        let offMainHook = debugChangeOffMainHook
+        #endif
         let (out, bytes) = try await offMain { () -> (T, Data) in
             let out = try edit(vault)
-            return (out, try vault.serialize())
+            let bytes = try vault.serialize()
+            #if DEBUG
+            offMainHook?()
+            #endif
+            return (out, bytes)
         }
-        guard prefs.source != nil,
-              prefs.source == initialSource,
-              self.vault == nil || self.vault === vault else {
+        let sameOpenVault = self.vault === vault
+        let lockedWithoutSwitch = self.vault == nil && prefs.source != nil && sourceEpoch == initialEpoch
+        guard sameOpenVault || lockedWithoutSwitch else {
             throw VaultError.Failed(code: "locked", detail: "vault changed or signed out")
         }
         prefs.pendingUpload = true
-        try writeCache(bytes, excludeFromBackup: !(initialSource?.isLocal == true))
+        try writeCache(bytes, excludeFromBackup: !(prefs.source?.isLocal == true))
         revision += 1
-        if self.vault === vault {
+        if sameOpenVault {
             syncCredentialIdentities()
             syncInBackground()
         }
