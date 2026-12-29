@@ -42,6 +42,7 @@ final class EntitlementStore: ObservableObject {
     private let appTransactionProvider: @Sendable () async -> VerifiedAppTransactionInfo?
     private let currentEntitlementsProvider: @Sendable () async -> Bool
     private var updatesTask: Task<Void, Never>?
+    private var inFlightAppTransactionTask: Task<VerifiedAppTransactionInfo?, Never>?
     private var entitlementMutationEpoch: UInt64 = 0
 
     @Published private(set) var isPro: Bool
@@ -126,12 +127,15 @@ final class EntitlementStore: ObservableObject {
         }
 
         if debugForcePro == nil && listenToTransactions {
-            updatesTask = Task.detached(priority: .background) { [weak self] in
+            updatesTask = Task { [weak self] in
                 for await result in Transaction.updates {
                     guard case let .verified(transaction) = result else { continue }
                     if transaction.productID == ProProduct.id {
                         await transaction.finish()
-                        await self?.refreshEntitlements()
+                        guard let self else { return }
+                        await self.refreshEntitlements(
+                            checkLegacyAppTransaction: self.shouldCheckLegacyAppTransaction
+                        )
                     }
                 }
             }
@@ -161,6 +165,18 @@ final class EntitlementStore: ObservableObject {
         }
     }
 
+    private func fetchAppTransactionCoalesced() async -> VerifiedAppTransactionInfo? {
+        if let inFlight = inFlightAppTransactionTask {
+            return await inFlight.value
+        }
+        let provider = appTransactionProvider
+        let task = Task { await provider() }
+        inFlightAppTransactionTask = task
+        let result = await task.value
+        inFlightAppTransactionTask = nil
+        return result
+    }
+
     func refreshEntitlements(checkLegacyAppTransaction: Bool = false) async {
         if debugForcePro != nil { return }
         #if DEBUG
@@ -172,7 +188,7 @@ final class EntitlementStore: ObservableObject {
         var hasLegacy = false
         var appTransactionVerified = false
         if checkLegacyAppTransaction,
-           let appTx = await appTransactionProvider() {
+           let appTx = await fetchAppTransactionCoalesced() {
             appTransactionVerified = true
             hasLegacy = ProProduct.isLegacyPaidVersion(appTx.originalAppVersion)
             if appTx.isProduction {

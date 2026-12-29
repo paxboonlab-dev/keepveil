@@ -288,3 +288,40 @@ fn create_vault_round_trip() {
     let default_name = create_vault("   ".into(), PW.into()).unwrap();
     assert_eq!(default_name.name(), "Keepveil");
 }
+
+#[test]
+fn merge_file_existing_item_newer_either_side() {
+    let bytes = new_vault_bytes();
+
+    // Case 1: other is newer.
+    let v_self = open_vault(bytes.clone(), PW.into()).unwrap();
+    let v_other = open_vault(bytes.clone(), PW.into()).unwrap();
+    let gh_id = v_self.items().into_iter().find(|i| i.title == "GitHub").unwrap().id;
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    let mut edit = input("GitHub");
+    edit.id = Some(gh_id.clone());
+    edit.password = "from-other".into();
+    v_other.save_item(edit).unwrap();
+    assert!(!v_self.pending_upload());
+    let out_other = v_self.merge_file(v_other.serialize().unwrap()).unwrap();
+    assert!(out_other.changed_locally || out_other.pending_upload);
+    assert!(out_other.changed_locally);
+    assert_eq!(v_self.item(gh_id.clone()).unwrap().password, "from-other");
+
+    // Case 2: self is newer.
+    let v_self2 = open_vault(bytes.clone(), PW.into()).unwrap();
+    let v_other2 = open_vault(bytes, PW.into()).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    let mut edit2 = input("GitHub");
+    edit2.id = Some(gh_id.clone());
+    edit2.password = "from-self".into();
+    v_self2.save_item(edit2).unwrap();
+    v_self2.mark_uploaded();
+    assert!(!v_self2.pending_upload());
+    let out_self = v_self2.merge_file(v_other2.serialize().unwrap()).unwrap();
+    assert!(
+        out_self.changed_locally || out_self.pending_upload,
+        "self newer must signal upload when other lacks self's revision: {out_self:?}"
+    );
+    assert!(out_self.pending_upload);
+}

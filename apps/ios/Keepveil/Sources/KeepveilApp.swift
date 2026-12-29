@@ -8,6 +8,10 @@ struct KeepveilApp: App {
     @Environment(\.scenePhase) private var phase
     @State private var backgroundSince: Date?
 
+    #if DEBUG
+    private static let isHostedUnitTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    #endif
+
     init() {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
@@ -50,6 +54,12 @@ struct KeepveilApp: App {
             _entitlements = StateObject(wrappedValue: EntitlementStore(prefs: testStore.prefs, listenToTransactions: false, debugForcePro: forcePro))
             return
         }
+        if Self.isHostedUnitTest {
+            let hostStore = VaultStore(canSync: false, publishesIdentities: false)
+            _store = StateObject(wrappedValue: hostStore)
+            _entitlements = StateObject(wrappedValue: EntitlementStore(prefs: hostStore.prefs, listenToTransactions: false))
+            return
+        }
         #endif
         let vaultStore = VaultStore()
         _store = StateObject(wrappedValue: vaultStore)
@@ -69,11 +79,21 @@ struct KeepveilApp: App {
                     backgroundSince = Date()
                     if store.prefs.autoLockMinutes == 0 { store.lock() }
                 case .active:
+                    #if DEBUG
+                    if !Self.isHostedUnitTest {
+                        Task {
+                            await entitlements.refreshEntitlements(
+                                checkLegacyAppTransaction: entitlements.shouldCheckLegacyAppTransaction
+                            )
+                        }
+                    }
+                    #else
                     Task {
                         await entitlements.refreshEntitlements(
                             checkLegacyAppTransaction: entitlements.shouldCheckLegacyAppTransaction
                         )
                     }
+                    #endif
                     if let since = backgroundSince {
                         backgroundSince = nil
                         let minutes = store.prefs.autoLockMinutes

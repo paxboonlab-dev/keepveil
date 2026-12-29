@@ -1135,6 +1135,143 @@ final class KeepveilTests: XCTestCase {
         XCTAssertTrue(prefs.proUnlocked)
         XCTAssertEqual(prefs.proSource, "iap")
     }
+
+    func testSwitchToExportedFilePreservesNewerInMemoryEditsAndClearsPendingUpload() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-export-race-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        try await store.createLocalVault(name: "Export Race", masterPassword: "pw")
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "Initial", username: "u1", password: "p1",
+            urls: ["https://initial.example"], notes: "", favorite: false, totp: nil
+        ))
+
+        // Snapshot an older export copy before another edit lands in memory.
+        let staleExportBytes = try await store.serializeCurrentVault()
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "Added While Picker Open", username: "u2", password: "p2",
+            urls: ["https://newer.example"], notes: "", favorite: false, totp: nil
+        ))
+        XCTAssertTrue(store.vault?.pendingUpload() == true)
+
+        let exportURL = dir.appendingPathComponent("StaleExport.kdbx")
+        try VaultFile.write(staleExportBytes, to: exportURL)
+        try await store.switchToExportedFile(exportURL)
+
+        XCTAssertFalse(store.prefs.pendingUpload)
+        XCTAssertFalse(store.vault?.pendingUpload() == true, "Rust pending_upload must be cleared via markUploaded()")
+        let onDisk = try openVault(bytes: try VaultFile.read(exportURL), password: "pw")
+        XCTAssertEqual(Set(onDisk.items().map(\.title)), ["Initial", "Added While Picker Open"])
+
+        store.lock()
+        try await store.unlock(masterPassword: "pw")
+        XCTAssertEqual(Set(store.vault?.items().map(\.title) ?? []), ["Initial", "Added While Picker Open"])
+    }
+
+    func testSetUpFileGuardsAgainstLockedExistingSourceAndSignOut() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-setupfile-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let externalVault = try createVault(name: "External", password: "pw")
+        _ = try externalVault.saveItem(input: ItemInput(
+            id: nil, title: "External Item", username: "e", password: "ep",
+            urls: ["https://external.example"], notes: "", favorite: false, totp: nil
+        ))
+        let externalURL = dir.appendingPathComponent("External.kdbx")
+        try VaultFile.write(try externalVault.serialize(), to: externalURL)
+
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        try await store.createLocalVault(name: "Local Keep", masterPassword: "pw")
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+        let beforeBytes = try Data(contentsOf: cacheURL)
+        let beforeSource = store.prefs.source
+        store.lock()
+
+        do {
+            try await store.setUpFile(externalURL, masterPassword: "pw")
+            XCTFail("Expected locked error when existing vault is locked during setUpFile")
+        } catch let VaultError.Failed(code, _) {
+            XCTAssertEqual(code, "locked")
+        }
+        XCTAssertEqual(try Data(contentsOf: cacheURL), beforeBytes)
+        XCTAssertEqual(store.prefs.source, beforeSource)
+        XCTAssertFalse(store.isUnlocked)
+
+        // Happy path: sign out deletes cache, then unconfigured setUpFile succeeds.
+        store.signOut()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: cacheURL.path))
+        try await store.setUpFile(externalURL, masterPassword: "pw")
+        XCTAssertTrue(store.isUnlocked)
+        XCTAssertEqual(store.vault?.items().map(\.title), ["External Item"])
+    }
+
+    func testConcurrentAppTransactionChecksAreCoalesced() async throws {
+        let prefs = Prefs()
+        prefs.resetProForTesting()
+        defer { prefs.resetProForTesting() }
+
+        final class CounterGate: @unchecked Sendable {
+            private let lock = NSLock()
+            private(set) var calls = 0
+            private var cont: CheckedContinuation<VerifiedAppTransactionInfo?, Never>?
+            private var enteredCont: CheckedContinuation<Void, Never>?
+
+            func waitForEntry() async {
+                await withCheckedContinuation { c in
+                    lock.lock()
+                    if calls > 0 {
+                        lock.unlock()
+                        c.resume()
+                    } else {
+                        enteredCont = c
+                        lock.unlock()
+                    }
+                }
+            }
+
+            func suspend() async -> VerifiedAppTransactionInfo? {
+                await withCheckedContinuation { c in
+                    lock.lock()
+                    calls += 1
+                    cont = c
+                    let waiter = enteredCont
+                    enteredCont = nil
+                    lock.unlock()
+                    waiter?.resume()
+                }
+            }
+
+            func resume(_ info: VerifiedAppTransactionInfo?) {
+                lock.lock()
+                let c = cont
+                cont = nil
+                lock.unlock()
+                c?.resume(returning: info)
+            }
+        }
+
+        let gate = CounterGate()
+        let store = EntitlementStore(
+            prefs: prefs,
+            listenToTransactions: false,
+            appTransactionProvider: { await gate.suspend() },
+            currentEntitlementsProvider: { false }
+        )
+        let t1 = Task { await store.refreshEntitlements(checkLegacyAppTransaction: true) }
+        await gate.waitForEntry()
+        let t2 = Task { await store.refreshEntitlements(checkLegacyAppTransaction: true) }
+        try await Task.sleep(for: .milliseconds(50))
+        gate.resume(VerifiedAppTransactionInfo(originalAppVersion: "1", isProduction: true))
+        await t1.value
+        await t2.value
+
+        XCTAssertEqual(gate.calls, 1, "Concurrent AppTransaction checks must coalesce into one request")
+        XCTAssertTrue(store.isPro)
+        XCTAssertTrue(store.isLegacyBuyer)
+    }
 }
 
 /// Minimal in-process HTTP/1.1 WebDAV mock server using Network.framework (`127.0.0.1:0`).

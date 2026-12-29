@@ -629,6 +629,9 @@ impl Vault {
             }
             None => {}
         }
+        if exists && self.db.num_attachments() > 0 {
+            self.db.remove_unused_attachments();
+        }
         self.dirty = true;
         self.item(eid.uuid()).ok_or_else(|| Error::NotFound("item".into()))
     }
@@ -703,12 +706,19 @@ impl Vault {
     }
 
     pub(crate) fn record_deleted(&mut self, id: Uuid, at: Option<DateTime<Utc>>) {
-        let entry = self.db.deleted_objects.entry(id).or_insert(None);
         let new = at.map(to_naive);
-        if new > *entry {
-            *entry = new;
+        match self.db.deleted_objects.get_mut(&id) {
+            Some(existing) => {
+                if new > *existing {
+                    *existing = new;
+                    self.dirty = true;
+                }
+            }
+            None => {
+                self.db.deleted_objects.insert(id, new);
+                self.dirty = true;
+            }
         }
-        self.dirty = true;
     }
 
     /// Folder modification times (for merge).
@@ -724,23 +734,173 @@ impl Vault {
         }
     }
 
-    /// Copy a missing entry from `other` into `self`, preserving KDBX history, binary
-    /// attachments (remapped to fresh IDs in `self`), and icons.
-    pub(crate) fn copy_item_from(
+    /// Check whether two same-timestamp entries have matching fields, location, and attachments.
+    pub(crate) fn entries_match_at_same_timestamp(
+        &self,
+        other: &Vault,
+        id: Uuid,
+        li: &Item,
+        oi: &Item,
+    ) -> bool {
+        let mut a = li.clone();
+        let mut b = oi.clone();
+        a.last_used = None;
+        b.last_used = None;
+        if a != b {
+            return false;
+        }
+        let eid = EntryId::from(id);
+        match (self.db.entry(eid), other.db.entry(eid)) {
+            (Some(le), Some(oe)) => {
+                if le.times.expires != oe.times.expires
+                    || le.times.expiry != oe.times.expiry
+                    || le.autotype != oe.autotype
+                    || le.custom_data != oe.custom_data
+                    || le.foreground_color != oe.foreground_color
+                    || le.background_color != oe.background_color
+                    || le.override_url != oe.override_url
+                    || le.quality_check != oe.quality_check
+                    || !entry_icons_equal(&le, &oe)
+                {
+                    return false;
+                }
+                if le.attachments_named().next().is_none() && oe.attachments_named().next().is_none() {
+                    true
+                } else {
+                    extract_attachment_set(&le) == extract_attachment_set(&oe)
+                }
+            }
+            (None, None) => true,
+            _ => false,
+        }
+    }
+
+    /// Unified merge for both newly added and existing entries.
+    ///
+    /// - Reuses attachment references within the database via a draft table (`attachment set ->
+    ///   Entry clone`) processed from fewest to most attachments.
+    /// - Deduplicates custom icons across versions and entries via `icon_map` (reusing any icon
+    ///   ID already present in `self`).
+    /// - Merges history from both sides plus the losing current version, deduplicating by
+    ///   `(last_modification, fields, tags, attachments)`, sorting newest-first, and keeping 10.
+    pub(crate) fn merge_entry_from(
         &mut self,
         other: &Vault,
         id: Uuid,
-        folder: Option<Uuid>,
-        deleted: bool,
-    ) -> Result<()> {
+        icon_map: &mut HashMap<keepass::db::CustomIconId, keepass::db::CustomIconId>,
+    ) -> Result<EntryMergeOutcome> {
         let eid = EntryId::from(id);
-        let source = other
-            .db
-            .entry(eid)
-            .ok_or_else(|| Error::NotFound(format!("item {id}")))?;
+        let (other_cur, other_hist, oi, other_had_history_field) = {
+            let oe = other
+                .db
+                .entry(eid)
+                .ok_or_else(|| Error::NotFound(format!("item {id}")))?;
+            let oi = other.item_from_entry(&oe);
+            let cur = snapshot_entry_ref(&oe, true);
+            let hlen = oe.history.as_ref().map_or(0, |h| h.get_entries().len());
+            let mut hist = Vec::with_capacity(hlen);
+            for i in 0..hlen {
+                if let Some(hr) = oe.historical(i) {
+                    hist.push(snapshot_entry_ref(&hr, true));
+                }
+            }
+            (cur, hist, oi, oe.history.is_some())
+        };
+
+        let existing = self.db.entry(eid).is_some();
+        let (outcome, winner, winner_folder, winner_deleted, deduped_history, winner_had_history_field) =
+            if !existing {
+                let mut hist = dedup_and_sort_history(other_hist, &other_cur);
+                hist.truncate(10);
+                (
+                    EntryMergeOutcome::Added,
+                    other_cur,
+                    oi.folder.filter(|f| self.folder(*f).is_some()),
+                    oi.deleted,
+                    hist,
+                    other_had_history_field,
+                )
+            } else {
+                let (li, local_cur, local_hist) = {
+                    let le = self.db.entry(eid).ok_or_else(|| Error::NotFound(format!("item {id}")))?;
+                    let li = self.item_from_entry(&le);
+                    if li.modified == oi.modified && other_hist.is_empty() {
+                        return Ok(EntryMergeOutcome::KeptLocal);
+                    }
+                    let cur = snapshot_entry_ref(&le, false);
+                    let hlen = le.history.as_ref().map_or(0, |h| h.get_entries().len());
+                    let mut hist = Vec::with_capacity(hlen);
+                    for i in 0..hlen {
+                        if let Some(hr) = le.historical(i) {
+                            hist.push(snapshot_entry_ref(&hr, false));
+                        }
+                    }
+                    (li, cur, hist)
+                };
+
+                let (outcome, winner, winner_folder, winner_deleted, candidates) =
+                    if oi.modified > li.modified {
+                        let mut c = Vec::with_capacity(other_hist.len() + 1 + local_hist.len());
+                        c.extend(other_hist);
+                        c.push(local_cur);
+                        c.extend(local_hist.clone());
+                        (
+                            EntryMergeOutcome::UpdatedFromOther,
+                            other_cur,
+                            oi.folder.filter(|f| self.folder(*f).is_some()),
+                            oi.deleted,
+                            c,
+                        )
+                    } else if li.modified > oi.modified {
+                        let mut c = Vec::with_capacity(local_hist.len() + 1 + other_hist.len());
+                        c.extend(local_hist.clone());
+                        c.push(other_cur);
+                        c.extend(other_hist);
+                        (
+                            EntryMergeOutcome::KeptLocal,
+                            local_cur,
+                            li.folder.filter(|f| self.folder(*f).is_some()),
+                            li.deleted,
+                            c,
+                        )
+                    } else {
+                        let mut c = Vec::with_capacity(local_hist.len() + other_hist.len());
+                        c.extend(local_hist.clone());
+                        c.extend(other_hist);
+                        (
+                            EntryMergeOutcome::KeptLocal,
+                            local_cur,
+                            li.folder.filter(|f| self.folder(*f).is_some()),
+                            li.deleted,
+                            c,
+                        )
+                    };
+
+                let mut merged_hist = dedup_and_sort_history(candidates, &winner);
+                merged_hist.truncate(10);
+
+                if matches!(outcome, EntryMergeOutcome::KeptLocal)
+                    && merged_hist.len() == local_hist.len()
+                    && merged_hist
+                        .iter()
+                        .zip(&local_hist)
+                        .all(|(a, b)| version_snapshots_same_revision(a, b))
+                {
+                    return Ok(EntryMergeOutcome::KeptLocal);
+                }
+
+                (
+                    outcome,
+                    winner,
+                    winner_folder,
+                    winner_deleted,
+                    merged_hist,
+                    true,
+                )
+            };
 
         let root = self.root_id();
-        let target_group = match folder {
+        let target_group = match winner_folder {
             Some(f) => {
                 let gid = GroupId::from(f);
                 if self.db.group(gid).is_none() || self.in_recycle_bin(gid) {
@@ -750,35 +910,177 @@ impl Vault {
             }
             None => root,
         };
-        let bin = if deleted {
+        let bin = if winner_deleted {
             Some(self.ensure_recycle_bin())
         } else {
             None
         };
 
-        let template = {
+        struct Draft {
+            attachments: AttachmentSet,
+            entry: Entry,
+            valid_for_current: bool,
+        }
+
+        let mut drafts: Vec<Draft> = vec![Draft {
+            attachments: AttachmentSet::new(),
+            entry: blank_entry_with_id_and_parent(eid, target_group),
+            valid_for_current: true,
+        }];
+
+        if existing {
+            // Capture historical drafts first (valid_for_current = false because their parent
+            // group may no longer exist in `self.db`).
+            {
+                let le = self.db.entry(eid).ok_or_else(|| Error::NotFound("item".into()))?;
+                let hlen = le.history.as_ref().map_or(0, |h| h.get_entries().len());
+                for i in 0..hlen {
+                    if let Some(hr) = le.historical(i) {
+                        let atts = extract_attachment_set(&hr);
+                        if !atts.is_empty()
+                            && !drafts
+                                .iter()
+                                .any(|d| d.attachments == atts && !d.valid_for_current)
+                        {
+                            let mut e = (*hr).clone();
+                            e.history = None;
+                            drafts.push(Draft {
+                                attachments: atts,
+                                entry: e,
+                                valid_for_current: false,
+                            });
+                        }
+                    }
+                }
+            }
+
+            // Move the real entry to `target_group` before replacing contents so Group.entries
+            // stays consistent and `previous_parent_group` is updated properly if moved to bin.
+            let current_parent = self
+                .db
+                .entry(eid)
+                .ok_or_else(|| Error::NotFound("item".into()))?
+                .parent()
+                .id();
+            if current_parent != target_group {
+                let mut em = self
+                    .db
+                    .entry_mut(eid)
+                    .ok_or_else(|| Error::NotFound("item".into()))?;
+                em.move_to(target_group)
+                    .map_err(|e| Error::InvalidArgument(e.to_string()))?;
+            }
+
+            // Capture current draft after moving to `target_group`.
+            let cur_ref = self.db.entry(eid).ok_or_else(|| Error::NotFound("item".into()))?;
+            let cur_atts = extract_attachment_set(&cur_ref);
+            if !cur_atts.is_empty() {
+                let mut e = (*cur_ref).clone();
+                e.history = None;
+                drafts.push(Draft {
+                    attachments: cur_atts,
+                    entry: e,
+                    valid_for_current: true,
+                });
+            }
+        } else {
             let mut parent = self
                 .db
                 .group_mut(target_group)
                 .ok_or_else(|| Error::NotFound("folder".into()))?;
-            let mut entry = parent
+            parent
                 .add_entry_with_id(eid)
                 .map_err(|e| Error::InvalidArgument(e.to_string()))?;
-            entry.history = None;
-            (*entry).clone()
-        };
+        }
 
-        let history_len = source.history.as_ref().map_or(0, |h| h.get_entries().len());
-        let rebuilt_history = if source.history.is_some() {
+        // Index 0 is the current (winner) version; 1.. are history entries (newest-first).
+        let mut jobs: Vec<(&VersionSnapshot, bool)> = Vec::with_capacity(1 + deduped_history.len());
+        jobs.push((&winner, true));
+        for h in &deduped_history {
+            jobs.push((h, false));
+        }
+
+        let mut order: Vec<usize> = (0..jobs.len()).collect();
+        order.sort_by_key(|&idx| (jobs[idx].0.attachments.len(), !jobs[idx].1));
+
+        let mut materialized: Vec<Option<Entry>> = vec![None; jobs.len()];
+        for idx in order {
+            let (snap, is_current) = jobs[idx];
+            let best_idx = drafts
+                .iter()
+                .enumerate()
+                .filter(|(_, d)| {
+                    (!is_current || d.valid_for_current)
+                        && is_attachment_subset(&d.attachments, &snap.attachments)
+                })
+                .max_by_key(|(_, d)| (d.attachments.len(), d.valid_for_current as usize))
+                .map(|(i, _)| i)
+                .expect("blank draft is always valid and a subset of every attachment set");
+
+            let base_entry = drafts[best_idx].entry.clone();
+            let base_atts = drafts[best_idx].attachments.clone();
+            let base_valid = drafts[best_idx].valid_for_current;
+
+            let (built_entry, added_new_atts) = {
+                let mut dest = self
+                    .db
+                    .entry_mut(eid)
+                    .ok_or_else(|| Error::NotFound("item".into()))?;
+                *dest = base_entry;
+
+                let mut added = false;
+                for (name, (protected, bytes)) in &snap.attachments {
+                    if !base_atts.contains_key(name) {
+                        let val = if *protected {
+                            Value::protected(bytes.to_vec())
+                        } else {
+                            Value::unprotected(bytes.to_vec())
+                        };
+                        dest.add_attachment(name.clone(), val);
+                        added = true;
+                    }
+                }
+
+                let draft_entry = if added {
+                    let mut de = (*dest).clone();
+                    de.history = None;
+                    Some(de)
+                } else {
+                    None
+                };
+
+                dest.fields = snap.fields.clone();
+                dest.autotype = snap.autotype.clone();
+                dest.tags = snap.tags.clone();
+                dest.times = snap.times.clone();
+                dest.custom_data = snap.custom_data.clone();
+                dest.foreground_color = snap.foreground_color.clone();
+                dest.background_color = snap.background_color.clone();
+                dest.override_url = snap.override_url.clone();
+                dest.quality_check = snap.quality_check;
+                dest.history = None;
+
+                apply_icon_spec(&mut dest, &snap.icon, icon_map);
+
+                ((*dest).clone(), draft_entry)
+            };
+
+            if let Some(de) = added_new_atts {
+                drafts.push(Draft {
+                    attachments: snap.attachments.clone(),
+                    entry: de,
+                    valid_for_current: base_valid,
+                });
+            }
+
+            materialized[idx] = Some(built_entry);
+        }
+
+        let rebuilt_history = if !deduped_history.is_empty() || winner_had_history_field {
             let mut fresh = keepass::db::History::default();
-            for i in (0..history_len).rev() {
-                if let Some(h_ref) = source.historical(i) {
-                    let mut dest = self
-                        .db
-                        .entry_mut(eid)
-                        .ok_or_else(|| Error::NotFound("item".into()))?;
-                    populate_cloned_entry(&mut dest, &h_ref, &template);
-                    fresh.add_entry((*dest).clone());
+            for i in (1..jobs.len()).rev() {
+                if let Some(he) = materialized[i].take() {
+                    fresh.add_entry(he);
                 }
             }
             Some(fresh)
@@ -791,7 +1093,12 @@ impl Vault {
                 .db
                 .entry_mut(eid)
                 .ok_or_else(|| Error::NotFound("item".into()))?;
-            populate_cloned_entry(&mut dest, &source, &template);
+            if let Some(cur) = materialized[0].take() {
+                *dest = cur;
+            }
+            if let Some(keepass::db::Icon::Custom(cid)) = dest.icon().cloned() {
+                let _ = dest.set_icon_custom(cid);
+            }
             dest.history = rebuilt_history;
             if let Some(bin) = bin {
                 let saved_times = dest.times.clone();
@@ -803,7 +1110,7 @@ impl Vault {
 
         self.db.remove_unused_attachments();
         self.dirty = true;
-        Ok(())
+        Ok(outcome)
     }
 
     /// Two-way merge; see [`crate::merge`].
@@ -812,44 +1119,177 @@ impl Vault {
     }
 }
 
-fn populate_cloned_entry(
-    dest: &mut keepass::db::EntryMut<'_>,
-    src: &keepass::db::EntryRef<'_>,
-    template: &Entry,
-) {
-    **dest = template.clone();
-    dest.fields = src.fields.clone();
-    dest.autotype = src.autotype.clone();
-    dest.tags = src.tags.clone();
-    dest.times = src.times.clone();
-    dest.custom_data = src.custom_data.clone();
-    dest.foreground_color = src.foreground_color.clone();
-    dest.background_color = src.background_color.clone();
-    dest.override_url = src.override_url.clone();
-    dest.quality_check = src.quality_check;
-    dest.history = None;
+pub(crate) enum EntryMergeOutcome {
+    Added,
+    UpdatedFromOther,
+    KeptLocal,
+}
 
-    if let Some(ci) = src.custom_icon() {
-        let icon_id = ci.id();
-        if dest.set_icon_custom(icon_id).is_err() {
-            let data = ci.data.clone();
-            let name = ci.name.clone();
-            let modified = ci.last_modification_time;
-            let mut added = dest.set_icon_custom_new(data);
-            added.name = name;
-            added.last_modification_time = modified;
+type AttachmentSet = std::collections::BTreeMap<String, (bool, std::sync::Arc<[u8]>)>;
+
+#[derive(Clone)]
+enum IconSpec {
+    None,
+    BuiltIn(usize),
+    Custom {
+        source_id: keepass::db::CustomIconId,
+        from_other: bool,
+        name: Option<String>,
+        last_modification_time: Option<NaiveDateTime>,
+        data: std::sync::Arc<[u8]>,
+    },
+}
+
+#[derive(Clone)]
+struct VersionSnapshot {
+    fields: HashMap<String, Value<String>>,
+    autotype: Option<keepass::db::AutoType>,
+    tags: Vec<String>,
+    times: Times,
+    custom_data: HashMap<String, keepass::db::CustomDataItem>,
+    foreground_color: Option<keepass::db::Color>,
+    background_color: Option<keepass::db::Color>,
+    override_url: Option<String>,
+    quality_check: bool,
+    icon: IconSpec,
+    attachments: AttachmentSet,
+}
+
+fn extract_attachment_set(e: &keepass::db::EntryRef<'_>) -> AttachmentSet {
+    e.attachments_named()
+        .map(|(name, att)| {
+            (
+                name.to_string(),
+                (
+                    att.data.is_protected(),
+                    std::sync::Arc::<[u8]>::from(att.data.get().as_slice()),
+                ),
+            )
+        })
+        .collect()
+}
+
+fn snapshot_entry_ref(e: &keepass::db::EntryRef<'_>, from_other: bool) -> VersionSnapshot {
+    let icon = if let Some(ci) = e.custom_icon() {
+        IconSpec::Custom {
+            source_id: ci.id(),
+            from_other,
+            name: ci.name.clone(),
+            last_modification_time: ci.last_modification_time,
+            data: std::sync::Arc::<[u8]>::from(ci.data.as_slice()),
         }
-    } else if let Some(keepass::db::Icon::BuiltIn(i)) = src.icon() {
-        dest.set_icon_builtin(*i);
-    }
+    } else if let Some(keepass::db::Icon::BuiltIn(i)) = e.icon() {
+        IconSpec::BuiltIn(*i)
+    } else {
+        IconSpec::None
+    };
 
-    let mut attachments: Vec<(String, Value<Vec<u8>>)> = src
-        .attachments_named()
-        .map(|(name, att)| (name.to_string(), att.data.clone()))
-        .collect();
-    attachments.sort_by(|a, b| a.0.cmp(&b.0));
-    for (name, data) in attachments {
-        dest.add_attachment(name, data);
+    VersionSnapshot {
+        fields: e.fields.clone(),
+        autotype: e.autotype.clone(),
+        tags: e.tags.clone(),
+        times: e.times.clone(),
+        custom_data: e.custom_data.clone(),
+        foreground_color: e.foreground_color.clone(),
+        background_color: e.background_color.clone(),
+        override_url: e.override_url.clone(),
+        quality_check: e.quality_check,
+        icon,
+        attachments: extract_attachment_set(e),
+    }
+}
+
+fn icon_content_eq(a: &IconSpec, b: &IconSpec) -> bool {
+    match (a, b) {
+        (IconSpec::None, IconSpec::None) => true,
+        (IconSpec::BuiltIn(x), IconSpec::BuiltIn(y)) => x == y,
+        (IconSpec::Custom { data: x, .. }, IconSpec::Custom { data: y, .. }) => x == y,
+        _ => false,
+    }
+}
+
+fn entry_icons_equal(a: &keepass::db::EntryRef<'_>, b: &keepass::db::EntryRef<'_>) -> bool {
+    match (a.custom_icon(), b.custom_icon()) {
+        (Some(x), Some(y)) => x.data == y.data,
+        (None, None) => a.icon() == b.icon(),
+        _ => false,
+    }
+}
+
+fn version_snapshots_same_revision(a: &VersionSnapshot, b: &VersionSnapshot) -> bool {
+    a.times.last_modification == b.times.last_modification
+        && a.times.expires == b.times.expires
+        && a.times.expiry == b.times.expiry
+        && a.fields == b.fields
+        && a.tags == b.tags
+        && a.attachments == b.attachments
+        && a.autotype == b.autotype
+        && a.custom_data == b.custom_data
+        && a.foreground_color == b.foreground_color
+        && a.background_color == b.background_color
+        && a.override_url == b.override_url
+        && a.quality_check == b.quality_check
+        && icon_content_eq(&a.icon, &b.icon)
+}
+
+fn dedup_and_sort_history(
+    candidates: Vec<VersionSnapshot>,
+    winner: &VersionSnapshot,
+) -> Vec<VersionSnapshot> {
+    let mut out: Vec<VersionSnapshot> = Vec::with_capacity(candidates.len());
+    for snap in candidates {
+        if version_snapshots_same_revision(&snap, winner) {
+            continue;
+        }
+        if !out.iter().any(|existing| version_snapshots_same_revision(existing, &snap)) {
+            out.push(snap);
+        }
+    }
+    out.sort_by(|a, b| b.times.last_modification.cmp(&a.times.last_modification));
+    out
+}
+
+fn is_attachment_subset(sub: &AttachmentSet, sup: &AttachmentSet) -> bool {
+    sub.len() <= sup.len() && sub.iter().all(|(k, v)| sup.get(k) == Some(v))
+}
+
+fn blank_entry_with_id_and_parent(eid: EntryId, parent_group: GroupId) -> Entry {
+    let mut tmp = Database::new_with_root_id(parent_group);
+    let mut root = tmp.root_mut();
+    let mut entry = root
+        .add_entry_with_id(eid)
+        .expect("fresh database cannot contain duplicate entry id");
+    entry.history = None;
+    (*entry).clone()
+}
+
+fn apply_icon_spec(
+    dest: &mut keepass::db::EntryMut<'_>,
+    spec: &IconSpec,
+    icon_map: &mut HashMap<keepass::db::CustomIconId, keepass::db::CustomIconId>,
+) {
+    match spec {
+        IconSpec::None => dest.set_icon_none(),
+        IconSpec::BuiltIn(i) => dest.set_icon_builtin(*i),
+        IconSpec::Custom {
+            source_id,
+            from_other,
+            name,
+            last_modification_time,
+            data,
+        } => {
+            if !from_other || dest.database_mut().custom_icon(*source_id).is_some() {
+                let _ = dest.set_icon_custom(*source_id);
+            } else if let Some(&mapped) = icon_map.get(source_id) {
+                let _ = dest.set_icon_custom(mapped);
+            } else {
+                let mut added = dest.set_icon_custom_new(data.to_vec());
+                added.name = name.clone();
+                added.last_modification_time = *last_modification_time;
+                let new_id = added.id();
+                icon_map.insert(*source_id, new_id);
+            }
+        }
     }
 }
 
@@ -1074,5 +1514,57 @@ mod tests {
         assert!(gh.last_used.is_none());
         v.touch_used(gh.id);
         assert!(v.item(gh.id).unwrap().last_used.is_some());
+    }
+
+    #[test]
+    fn upsert_item_trim_history_evicts_orphaned_attachment() {
+        let mut v = Vault::create_with_kdf("TrimAtt", KdfParams::fast());
+        let mut it = Item::new(ItemKind::Login, "Entry");
+        it.password = "v0".into();
+        let t0 = it.modified;
+        let saved = v.upsert_item_at(it, Some(t0)).unwrap();
+        let eid = EntryId::from(saved.id);
+        let root_gid = v.root_id();
+
+        // Build v1 without v0's unique attachment so v0 is the only version referencing orphan.bin.
+        let orphan_entry = {
+            let mut em = v.db.entry_mut(eid).unwrap();
+            em.add_attachment("orphan.bin", Value::unprotected(b"only-in-v0".to_vec()));
+            (*em).clone()
+        };
+        let blank = blank_entry_with_id_and_parent(eid, root_gid);
+        {
+            let mut em = v.db.entry_mut(eid).unwrap();
+            *em = blank;
+            em.set_unprotected(fields::TITLE, "Entry");
+            em.set_protected(fields::PASSWORD, "v1");
+            em.set_unprotected(KIND_FIELD, "login");
+            em.times.creation = Some(to_naive(t0));
+            em.times.last_modification = Some(to_naive(t0 + chrono::Duration::seconds(1)));
+            em.times.last_access = Some(to_naive(t0));
+            em.times.location_changed = Some(to_naive(t0));
+            let mut hist = keepass::db::History::default();
+            hist.add_entry(orphan_entry);
+            em.history = Some(hist);
+        }
+        v.db.remove_unused_attachments();
+        assert_eq!(v.db.num_attachments(), 1);
+
+        // Push 10 more updates so v0 falls outside the 10-item history window.
+        for i in 2..=11 {
+            let mut edit = v.item(saved.id).unwrap();
+            edit.password = format!("v{i}");
+            v.upsert_item_at(edit, Some(t0 + chrono::Duration::seconds(i)))
+                .unwrap();
+        }
+        assert_eq!(
+            v.db.entry(eid).unwrap().history.as_ref().unwrap().get_entries().len(),
+            10
+        );
+        assert_eq!(v.db.num_attachments(), 0, "orphaned attachment from evicted history must be removed");
+
+        let bytes = v.save(&creds()).unwrap();
+        let reopened = Vault::open(&bytes, &creds()).unwrap();
+        assert_eq!(reopened.database().num_attachments(), 0);
     }
 }
