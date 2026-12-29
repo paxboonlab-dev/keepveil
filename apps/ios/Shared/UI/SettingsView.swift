@@ -101,8 +101,8 @@ struct SettingsView: View {
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "1.1.0"
-        let build = info?["CFBundleVersion"] as? String ?? "10"
+        let short = info?["CFBundleShortVersionString"] as? String ?? "1.2.0"
+        let build = info?["CFBundleVersion"] as? String ?? "11"
         return L("settings_version", short, build)
     }
 

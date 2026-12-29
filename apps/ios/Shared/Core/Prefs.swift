@@ -214,7 +214,7 @@ final class Prefs {
 
     func shouldPromptReview(
         now: Date = Date(),
-        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
     ) -> Bool {
         guard let first = firstUsedAt, now.timeIntervalSince(first) >= ReviewPrompt.minDaysSinceFirstUse else {
             return false
@@ -233,7 +233,7 @@ final class Prefs {
 
     func markReviewPrompted(
         now: Date = Date(),
-        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
     ) {
         lastReviewPromptAt = now
         lastReviewPromptVersion = currentVersion

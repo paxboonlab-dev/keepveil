@@ -384,7 +384,7 @@ final class VaultStore: ObservableObject {
 
     func recordPositiveAction(
         now: Date = Date(),
-        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
     ) {
         guard canSync else { return }
         if case .failed = sync { return }
