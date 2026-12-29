@@ -74,7 +74,7 @@
 "open" = "Ouvrir";
 "edit" = "Modifier";
 "favorite" = "Favori";
-"edit_on_desktop" = "Les cartes, identités et notes se modifient dans l’application de bureau.";
+"edit_on_desktop" = "Les cartes, identités, notes et identifiants API sont actuellement en lecture seule sur iOS.";
 "kind_login" = "Identifiant";
 "kind_note" = "Note sécurisée";
 "kind_card" = "Carte";
@@ -97,7 +97,7 @@
 "save" = "Enregistrer";
 "saved" = "Enregistré";
 "trash" = "Mettre à la corbeille";
-"trash_confirm" = "Déplacer cet élément vers la corbeille ? Vous pourrez le restaurer dans l’application de bureau.";
+"trash_confirm" = "Déplacer cet élément vers la corbeille ? Vous pourrez le restaurer à tout moment dans Réglages → Corbeille.";
 "trashed" = "Mis à la corbeille";
 "err_title" = "Saisissez un nom.";
 "err_totp" = "N’est pas un secret TOTP ni un lien otpauth:// valide.";
@@ -179,3 +179,22 @@
 "sync_pro_required" = "Sync WebDAV en pause · Pro requis";
 "err_webdav_pro_required" = "La synchro WebDAV nécessite Keepveil Pro. Débloquez Pro ou ouvrez un fichier .kdbx local / iCloud Drive.";
 "pro_unlock_short" = "Débloquer Pro";
+
+/* local safety, WebDAV migration & trash */
+"sign_out_confirm_local" = "Ce coffre est stocké uniquement sur cet appareil, sans synchronisation cloud. Le retirer supprimera définitivement tous ses mots de passe. Enregistrez d’abord une copie dans iCloud Drive si vous souhaitez les conserver.";
+"sign_out_delete_local" = "Supprimer le coffre local";
+"replace_local_confirm" = "Votre coffre actuel contient des modifications non synchronisées. Ouvrir un autre coffre remplacera la copie locale. Enregistrez d’abord une copie dans iCloud Drive.";
+"replace_local_continue" = "Remplacer le coffre actuel";
+"webdav_existing_confirm" = "Un coffre existe déjà à cet emplacement WebDAV et vous avez des données locales non synchronisées. Que souhaitez-vous faire ?";
+"webdav_merge_both" = "Fusionner les deux coffres";
+"webdav_use_remote" = "Utiliser uniquement le coffre serveur";
+"webdav_create_remote_title" = "Créer un coffre sur le serveur ?";
+"webdav_create_remote_body" = "Aucun coffre trouvé à l’emplacement %@. Téléverser votre coffre actuel pour créer un nouveau fichier à ce chemin ?";
+"webdav_create_remote_confirm" = "Téléverser le coffre actuel";
+"trash_bin" = "Corbeille";
+"trash_empty" = "La corbeille est vide";
+"restore" = "Restaurer";
+"restored" = "Restauré";
+"delete_permanently" = "Supprimer définitivement";
+"delete_permanently_confirm" = "Supprimer définitivement cet élément ? Cette action est irréversible.";
+"deleted_permanently" = "Supprimé définitivement";

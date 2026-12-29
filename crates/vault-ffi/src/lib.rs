@@ -357,7 +357,7 @@ impl Vault {
         Ok(saved.id.to_string())
     }
 
-    /// Move to the trash (restorable in the desktop app).
+    /// Move an item to the trash (restorable from Trash).
     pub fn trash_item(&self, id: String) -> Result<()> {
         let uuid = parse_id(&id)?;
         let mut g = self.lock();
@@ -365,6 +365,35 @@ impl Vault {
             return Err(failed("not-found", "no such item"));
         }
         g.vault.delete_item(uuid)?;
+        g.pending_upload = true;
+        Ok(())
+    }
+
+    /// Every item currently in the trash, sorted by title.
+    pub fn trashed_items(&self) -> Vec<ItemSummary> {
+        sorted(self.lock().vault.items().iter().filter(|i| i.deleted).map(summary).collect())
+    }
+
+    /// Restore an item from the trash to its previous folder (or the root).
+    pub fn restore_item(&self, id: String) -> Result<()> {
+        let uuid = parse_id(&id)?;
+        let mut g = self.lock();
+        if !g.vault.item(uuid).is_some_and(|i| i.deleted) {
+            return Err(failed("not-found", "no such trashed item"));
+        }
+        g.vault.restore_item(uuid)?;
+        g.pending_upload = true;
+        Ok(())
+    }
+
+    /// Permanently delete an item from the trash.
+    pub fn purge_item(&self, id: String) -> Result<()> {
+        let uuid = parse_id(&id)?;
+        let mut g = self.lock();
+        if !g.vault.item(uuid).is_some_and(|i| i.deleted) {
+            return Err(failed("not-found", "no such trashed item"));
+        }
+        g.vault.purge_item(uuid)?;
         g.pending_upload = true;
         Ok(())
     }

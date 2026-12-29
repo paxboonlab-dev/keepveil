@@ -60,6 +60,7 @@ struct ProPaywallView: View {
                         Text(L("pro_title"))
                             .font(.title2.weight(.semibold))
                             .foregroundStyle(p.text)
+                            .accessibilityIdentifier("pro-paywall")
                         Text(L("pro_subtitle"))
                             .font(.callout)
                             .foregroundStyle(p.muted)
@@ -130,8 +131,8 @@ struct ProPaywallView: View {
                         }
                         PrimaryButton(
                             title: purchaseButtonTitle,
-                            enabled: !entitlements.purchasing && !entitlements.restoring,
-                            busy: entitlements.purchasing
+                            enabled: !entitlements.purchasing && !entitlements.restoring && !entitlements.loadingProduct,
+                            busy: entitlements.purchasing || (entitlements.loadingProduct && entitlements.product == nil)
                         ) {
                             Task { await entitlements.purchase() }
                         }
@@ -178,10 +179,14 @@ struct ProPaywallView: View {
                     Button(L("done")) { dismiss() }
                 }
             }
-            .accessibilityIdentifier("pro-paywall")
         }
         .onChange(of: entitlements.isPro) { _, nowPro in
             if nowPro { dismiss() }
+        }
+        .task {
+            if entitlements.product == nil {
+                await entitlements.loadProduct()
+            }
         }
     }
 }

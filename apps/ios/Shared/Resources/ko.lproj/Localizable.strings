@@ -74,7 +74,7 @@
 "open" = "열기";
 "edit" = "편집";
 "favorite" = "즐겨찾기";
-"edit_on_desktop" = "카드, 신원 정보 및 메모는 데스크톱 앱에서 편집할 수 있습니다.";
+"edit_on_desktop" = "카드, 신원 정보, 메모 및 API 자격 증명은 현재 iOS에서 읽기 전용입니다.";
 "kind_login" = "로그인";
 "kind_note" = "보안 메모";
 "kind_card" = "카드";
@@ -97,7 +97,7 @@
 "save" = "저장";
 "saved" = "저장됨";
 "trash" = "휴지통으로 이동";
-"trash_confirm" = "이 항목을 휴지통으로 이동할까요? 데스크톱 앱에서 복원할 수 있습니다.";
+"trash_confirm" = "이 항목을 휴지통으로 이동할까요? '설정 → 휴지통'에서 언제든 복원할 수 있습니다.";
 "trashed" = "휴지통으로 이동됨";
 "err_title" = "이름을 입력하세요.";
 "err_totp" = "올바른 TOTP 시크릿 또는 otpauth:// 링크가 아닙니다.";
@@ -179,3 +179,22 @@
 "sync_pro_required" = "WebDAV 동기화 일시 중지 · Pro 필요";
 "err_webdav_pro_required" = "WebDAV 동기화에는 Keepveil Pro가 필요합니다. Pro를 잠금 해제하거나 로컬 / iCloud Drive의 .kdbx 파일을 열어주세요.";
 "pro_unlock_short" = "Pro 잠금 해제";
+
+/* local safety, WebDAV migration & trash */
+"sign_out_confirm_local" = "이 금고는 클라우드 동기화 없이 이 기기에만 저장되어 있습니다. 제거하면 모든 비밀번호가 영구적으로 삭제됩니다. 보관하려면 먼저 iCloud Drive에 저장하세요.";
+"sign_out_delete_local" = "로컬 금고 삭제";
+"replace_local_confirm" = "현재 금고에 동기화되지 않은 변경 사항이 있습니다. 다른 금고를 열면 이 기기의 사본이 대체됩니다. 보관하려면 먼저 iCloud Drive에 저장하세요.";
+"replace_local_continue" = "현재 금고 덮어쓰기";
+"webdav_existing_confirm" = "이 WebDAV 경로에 이미 금고가 있으며 이 기기에도 동기화되지 않은 데이터가 있습니다. 어떻게 할까요?";
+"webdav_merge_both" = "두 금고 병합";
+"webdav_use_remote" = "서버 금고만 사용";
+"webdav_create_remote_title" = "서버에 새 금고를 만들까요?";
+"webdav_create_remote_body" = "%@ 경로에서 금고를 찾을 수 없습니다. 현재 금고를 업로드하여 이 경로에 새 파일을 만들까요?";
+"webdav_create_remote_confirm" = "현재 금고 업로드";
+"trash_bin" = "휴지통";
+"trash_empty" = "휴지통이 비어 있습니다";
+"restore" = "복원";
+"restored" = "복원됨";
+"delete_permanently" = "영구 삭제";
+"delete_permanently_confirm" = "이 항목을 영구적으로 삭제할까요? 이 작업은 되돌릴 수 없습니다.";
+"deleted_permanently" = "영구 삭제됨";

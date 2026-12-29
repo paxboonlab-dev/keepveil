@@ -7,6 +7,21 @@ func offMain<T>(_ work: @escaping () throws -> T) async throws -> T {
     try await Task.detached(priority: .userInitiated) { try work() }.value
 }
 
+enum WebDavConnectMode {
+    case auto
+    case mergeWithCurrent
+    case replaceCurrent
+    case uploadCurrent
+}
+
+struct WebDavExistingVaultConflict: Error {
+    let canMerge: Bool
+}
+
+struct WebDavRemoteNotFoundConfirmation: Error, Equatable {
+    let remotePath: String
+}
+
 /// The open vault and everything around it, shared by the app's screens and the AutoFill
 /// extension (each process has its own instance).
 ///
@@ -46,7 +61,11 @@ final class VaultStore: ObservableObject {
 
     private var syncing = false
     private var syncRequested = false
+    private var sourceEpoch: UInt64 = 0
     private(set) var suppressAutoBiometric = false
+    #if DEBUG
+    var debugChangeOffMainHook: (@Sendable () -> Void)?
+    #endif
 
     init(canSync: Bool = true, publishesIdentities: Bool = true) {
         self.canSync = canSync
@@ -55,6 +74,7 @@ final class VaultStore: ObservableObject {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         cache = dir.appendingPathComponent("vault.kdbx")
         state = prefs.source == nil ? .notConfigured : .locked
+        syncCacheBackupPolicy()
     }
 
     var vault: Vault? {
@@ -69,39 +89,151 @@ final class VaultStore: ObservableObject {
         return false
     }
 
+    var hasUnsyncedLocalData: Bool {
+        if prefs.pendingUpload { return true }
+        guard prefs.source?.isLocal == true else { return false }
+        guard let vault else { return true }
+        return !vault.items().isEmpty || !vault.trashedItems().isEmpty
+    }
+
     // MARK: - Setup
 
-    /// First run with WebDAV: download the vault and open it with the master password.
-    func setUpWebDav(_ config: WebDavConfig, masterPassword: String) async throws {
-        let download = try await offMain { try webdavFetch(config: config) }
-        let vault = try await offMain { try openVault(bytes: download.bytes, password: masterPassword) }
-        try writeCache(download.bytes)
-        if prefs.source != nil {
+    /// First run (or migration from Settings) with WebDAV.
+    /// If the remote path does not exist yet and a vault is currently unlocked, verifies the
+    /// master password and requests confirmation before uploading to that WebDAV path.
+    func setUpWebDav(_ config: WebDavConfig, masterPassword: String, mode: WebDavConnectMode = .auto) async throws {
+        let initialVault = self.vault
+        let hadExistingSource = prefs.source != nil
+        let hadUnsyncedLocalData = hasUnsyncedLocalData
+        let ensureSameVaultState: () throws -> Vault? = { [weak self] in
+            guard let self else {
+                throw VaultError.Failed(code: "locked", detail: "the vault is locked")
+            }
+            if let initialVault {
+                guard self.vault === initialVault else {
+                    throw VaultError.Failed(code: "locked", detail: "the vault is locked")
+                }
+                return initialVault
+            }
+            if hadExistingSource || mode == .mergeWithCurrent || mode == .uploadCurrent {
+                throw VaultError.Failed(code: "locked", detail: "the vault is locked")
+            }
+            return nil
+        }
+        _ = try ensureSameVaultState()
+
+        let download: Download
+        do {
+            download = try await offMain { try webdavFetch(config: config) }
+        } catch let VaultError.Failed(code, _) where code == "not-found" {
+            guard let current = try ensureSameVaultState() else {
+                throw VaultError.Failed(code: "not-found", detail: "\(config.remotePath) not found on the server")
+            }
+            let currentBytes = try await offMain { try current.serialize() }
+            let verified = try await offMain { try openVault(bytes: currentBytes, password: masterPassword) }
+            _ = try ensureSameVaultState()
+            guard mode == .uploadCurrent else {
+                throw WebDavRemoteNotFoundConfirmation(remotePath: config.remotePath)
+            }
+            let r = try await offMain {
+                verified.setSyncState(etag: nil, pendingUpload: true)
+                return try verified.syncWebdav(config: config)
+            }
+            _ = try ensureSameVaultState()
+            try writeCache(r.vaultBytes, excludeFromBackup: true)
+            try prefs.setWebdav(config)
+            sourceEpoch &+= 1
+            prefs.etag = r.etag
+            prefs.pendingUpload = r.pendingUpload
+            sync = .idle
+            opened(verified)
+            return
+        }
+
+        let remoteVault = try await offMain { try openVault(bytes: download.bytes, password: masterPassword) }
+        _ = try ensureSameVaultState()
+
+        if mode == .mergeWithCurrent {
+            guard let current = try ensureSameVaultState() else {
+                throw VaultError.Failed(code: "locked", detail: "the vault is locked")
+            }
+            let currentBytes = try await offMain { try current.serialize() }
+            _ = try await offMain { try openVault(bytes: currentBytes, password: masterPassword) }
+            let merged = try await offMain { try remoteVault.mergeFile(bytes: currentBytes) }
+            let mergedBytes = try await offMain { try remoteVault.serialize() }
+            let needsUpload = merged.changedLocally || merged.pendingUpload
+            _ = try ensureSameVaultState()
+            try writeCache(mergedBytes, excludeFromBackup: true)
+            try prefs.setWebdav(config)
+            sourceEpoch &+= 1
+            prefs.etag = download.etag
+            prefs.pendingUpload = needsUpload
+            sync = .idle
+            remoteVault.setSyncState(etag: download.etag, pendingUpload: needsUpload)
+            opened(remoteVault)
+            if needsUpload { syncInBackground() }
+            return
+        }
+
+        if hadUnsyncedLocalData && mode != .replaceCurrent {
+            guard let current = try ensureSameVaultState() else {
+                throw VaultError.Failed(code: "locked", detail: "the vault is locked")
+            }
+            let currentBytes = try await offMain { try current.serialize() }
+            let canMerge = (try? await offMain { try openVault(bytes: currentBytes, password: masterPassword) }) != nil
+            _ = try ensureSameVaultState()
+            throw WebDavExistingVaultConflict(canMerge: canMerge)
+        }
+
+        _ = try ensureSameVaultState()
+        try writeCache(download.bytes, excludeFromBackup: true)
+        if hadExistingSource {
             prefs.biometricEnabled = false
             Keychain.delete(.masterPassword)
         }
         try prefs.setWebdav(config)
+        sourceEpoch &+= 1
         prefs.etag = download.etag
         prefs.pendingUpload = false
         sync = .idle
-        vault.setSyncState(etag: download.etag, pendingUpload: false)
-        opened(vault)
+        remoteVault.setSyncState(etag: download.etag, pendingUpload: false)
+        opened(remoteVault)
     }
 
     /// First run with a file from the Files app (iCloud Drive and the like).
     func setUpFile(_ url: URL, masterPassword: String) async throws {
+        let initialVault = self.vault
+        let hadExistingSource = prefs.source != nil
+        let ensureSameVaultState: () throws -> Void = { [weak self] in
+            guard let self else {
+                throw VaultError.Failed(code: "locked", detail: "the vault is locked")
+            }
+            if let initialVault {
+                guard self.vault === initialVault else {
+                    throw VaultError.Failed(code: "locked", detail: "the vault is locked")
+                }
+            } else if hadExistingSource {
+                throw VaultError.Failed(code: "locked", detail: "the vault is locked")
+            } else if self.vault != nil || self.prefs.source != nil {
+                throw VaultError.Failed(code: "locked", detail: "vault state changed during setup")
+            }
+        }
+        try ensureSameVaultState()
+
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let bytes = try await offMain { try VaultFile.read(url) }
         let vault = try await offMain { try openVault(bytes: bytes, password: masterPassword) }
         let bookmark = try url.bookmarkData()
-        try writeCache(bytes)
-        if prefs.source != nil {
+        try ensureSameVaultState()
+        try writeCache(bytes, excludeFromBackup: true)
+        if hadExistingSource {
             prefs.biometricEnabled = false
             Keychain.delete(.masterPassword)
         }
         Keychain.delete(.webdavPassword)
         prefs.source = .file(bookmark: bookmark, name: url.lastPathComponent)
+        sourceEpoch &+= 1
         prefs.etag = nil
         prefs.pendingUpload = false
         sync = .idle
@@ -117,12 +249,15 @@ final class VaultStore: ObservableObject {
             let bytes = try v.serialize()
             return (v, bytes)
         }
-        try writeCache(bytes)
+        try writeCache(bytes, excludeFromBackup: false)
         let fileName = cleanName.hasSuffix(".kdbx") ? cleanName : "\(cleanName).kdbx"
+        Keychain.delete(.webdavPassword)
         prefs.source = .local(name: fileName)
+        sourceEpoch &+= 1
         prefs.etag = nil
         prefs.pendingUpload = false
         vault.markUploaded()
+        sync = .idle
         opened(vault)
     }
 
@@ -158,11 +293,13 @@ final class VaultStore: ObservableObject {
         } catch {
             fatalError("seedAppStoreDemo serialize failed: \(error)")
         }
-        try? writeCache(bytes)
+        try? writeCache(bytes, excludeFromBackup: true)
         prefs.source = .local(name: "Keepveil.kdbx")
+        sourceEpoch &+= 1
         prefs.etag = nil
         prefs.pendingUpload = false
         vault.markUploaded()
+        sync = .idle
         opened(vault)
         NSLog("Keepveil seedAppStoreDemo OK: \(vault.items().count) items, state=\(state)")
     }
@@ -173,8 +310,10 @@ final class VaultStore: ObservableObject {
     /// Unlock from the local cache (offline), or fetch the vault first if there is none yet.
     func unlock(masterPassword: String) async throws {
         guard let source = prefs.source else { throw VaultError.Failed(code: "not-configured", detail: "no vault configured") }
+        let initialSource = source
         let bytes: Data
         if let cached = try? Data(contentsOf: cache) {
+            syncCacheBackupPolicy()
             bytes = cached
         } else {
             // The AutoFill extension only has the cache the app wrote into the app group.
@@ -186,18 +325,27 @@ final class VaultStore: ObservableObject {
                 }
                 guard let config = prefs.webdav else { throw VaultError.Failed(code: "not-configured", detail: "no vault configured") }
                 let download = try await offMain { try webdavFetch(config: config) }
+                guard prefs.source == initialSource, self.vault == nil else {
+                    throw VaultError.Failed(code: "not-configured", detail: "vault state changed during unlock")
+                }
                 prefs.etag = download.etag
                 bytes = download.bytes
             case let .file(bookmark, _):
                 bytes = try await offMain { try VaultFile.read(bookmark: bookmark) }
+                guard prefs.source == initialSource, self.vault == nil else {
+                    throw VaultError.Failed(code: "not-configured", detail: "vault state changed during unlock")
+                }
             case .local:
                 throw VaultError.Failed(code: "not-found", detail: "local vault missing")
             }
-            try writeCache(bytes)
+            try writeCache(bytes, excludeFromBackup: !source.isLocal)
         }
         let etag = prefs.etag
         let pending = prefs.pendingUpload
         let vault = try await offMain { try openVault(bytes: bytes, password: masterPassword) }
+        guard prefs.source == initialSource, self.vault == nil else {
+            throw VaultError.Failed(code: "not-configured", detail: "vault state changed during unlock")
+        }
         vault.setSyncState(etag: etag, pendingUpload: pending)
         opened(vault)
         syncInBackground()
@@ -222,7 +370,11 @@ final class VaultStore: ObservableObject {
 
     func handleProStateChanged(_ isPro: Bool) {
         syncCredentialIdentities()
-        guard isUnlocked, isWebDav else { return }
+        if !isWebDav {
+            if sync == .proRequired { sync = .idle }
+            return
+        }
+        guard isUnlocked else { return }
         if isPro {
             syncInBackground()
         } else {
@@ -232,7 +384,7 @@ final class VaultStore: ObservableObject {
 
     func recordPositiveAction(
         now: Date = Date(),
-        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0"
+        currentVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
     ) {
         guard canSync else { return }
         if case .failed = sync { return }
@@ -263,8 +415,11 @@ final class VaultStore: ObservableObject {
     func signOut() {
         lock()
         suppressAutoBiometric = false
+        syncRequested = false
+        sync = .idle
         try? FileManager.default.removeItem(at: cache)
         prefs.clear()
+        sourceEpoch &+= 1
         if publishesIdentities { CredentialIdentities.removeAll() }
         state = .notConfigured
     }
@@ -306,20 +461,36 @@ final class VaultStore: ObservableObject {
     }
 
     /// Switches sync to a newly exported `.kdbx` file (for example in iCloud Drive / Files).
+    /// Merges the current in-memory vault with the exported file so background sync updates that
+    /// landed while the system picker was open are never overwritten.
     func switchToExportedFile(_ url: URL) async throws {
-        guard let vault else { throw VaultError.Failed(code: "locked", detail: "the vault is locked") }
+        guard let initialVault = vault else { throw VaultError.Failed(code: "locked", detail: "the vault is locked") }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let bookmark = try url.bookmarkData()
-        let bytes = try await offMain { try VaultFile.read(url) }
-        try writeCache(bytes)
+        let finalBytes = try await offMain { () -> Data in
+            let onDisk = try VaultFile.read(url)
+            let merged = try initialVault.mergeFile(bytes: onDisk)
+            let serialized = try initialVault.serialize()
+            if merged.changedLocally || merged.pendingUpload {
+                try VaultFile.write(serialized, to: url)
+            }
+            initialVault.markUploaded()
+            return serialized
+        }
+        guard self.vault === initialVault else {
+            throw VaultError.Failed(code: "locked", detail: "the vault is locked")
+        }
+        try writeCache(finalBytes, excludeFromBackup: true)
         Keychain.delete(.webdavPassword)
         prefs.source = .file(bookmark: bookmark, name: url.lastPathComponent)
+        sourceEpoch &+= 1
         prefs.etag = nil
         prefs.pendingUpload = false
-        vault.setSyncState(etag: nil, pendingUpload: false)
+        initialVault.setSyncState(etag: nil, pendingUpload: false)
         sync = .idle
         revision += 1
+        syncCredentialIdentities()
         objectWillChange.send()
     }
 
@@ -335,17 +506,40 @@ final class VaultStore: ObservableObject {
         try await change { try $0.trashItem(id: id) }
     }
 
+    func restoreItem(_ id: String) async throws {
+        try await change { try $0.restoreItem(id: id) }
+    }
+
+    func purgeItem(_ id: String) async throws {
+        try await change { try $0.purgeItem(id: id) }
+    }
+
     private func change<T>(_ edit: @escaping (Vault) throws -> T) async throws -> T {
         guard let vault else { throw VaultError.Failed(code: "locked", detail: "the vault is locked") }
+        let initialEpoch = sourceEpoch
+        #if DEBUG
+        let offMainHook = debugChangeOffMainHook
+        #endif
         let (out, bytes) = try await offMain { () -> (T, Data) in
             let out = try edit(vault)
-            return (out, try vault.serialize())
+            let bytes = try vault.serialize()
+            #if DEBUG
+            offMainHook?()
+            #endif
+            return (out, bytes)
+        }
+        let sameOpenVault = self.vault === vault
+        let lockedWithoutSwitch = self.vault == nil && prefs.source != nil && sourceEpoch == initialEpoch
+        guard sameOpenVault || lockedWithoutSwitch else {
+            throw VaultError.Failed(code: "locked", detail: "vault changed or signed out")
         }
         prefs.pendingUpload = true
-        try writeCache(bytes)
+        try writeCache(bytes, excludeFromBackup: !(prefs.source?.isLocal == true))
         revision += 1
-        syncCredentialIdentities()
-        syncInBackground()
+        if sameOpenVault {
+            syncCredentialIdentities()
+            syncInBackground()
+        }
         return out
     }
 
@@ -372,6 +566,7 @@ final class VaultStore: ObservableObject {
             syncRequested = true
             return
         }
+        let startEpoch = sourceEpoch
         syncing = true
         sync = .syncing
         do {
@@ -382,44 +577,60 @@ final class VaultStore: ObservableObject {
                 }
                 guard let config = prefs.webdav else { throw VaultError.Failed(code: "not-configured", detail: "no vault configured") }
                 let r = try await offMain { try vault.syncWebdav(config: config) }
-                if self.vault === vault { // not locked meanwhile
-                    try writeCache(r.vaultBytes)
+                if self.vault === vault && sourceEpoch == startEpoch { // not locked or switched meanwhile
+                    try writeCache(r.vaultBytes, excludeFromBackup: true)
                     prefs.etag = r.etag
                     prefs.pendingUpload = r.pendingUpload
                     if r.changedLocally { revision += 1 }
                 }
             case let .file(bookmark, _):
                 let r = try await offMain { try VaultFile.sync(vault, bookmark: bookmark) }
-                if self.vault === vault {
+                if self.vault === vault && sourceEpoch == startEpoch {
                     if let refreshed = r.refreshedBookmark { prefs.updateFileBookmark(refreshed) }
-                    if let bytes = r.cacheBytes { try writeCache(bytes) }
+                    if let bytes = r.cacheBytes { try writeCache(bytes, excludeFromBackup: true) }
                     prefs.pendingUpload = vault.pendingUpload()
                     if r.changedLocally { revision += 1 }
                 }
             case .local:
                 break
             }
-            if self.vault === vault { syncCredentialIdentities() }
-            sync = .idle
+            if self.vault === vault && sourceEpoch == startEpoch {
+                syncCredentialIdentities()
+                sync = .idle
+            }
         } catch {
-            prefs.pendingUpload = vault.pendingUpload()
-            sync = .failed(error.vaultMessage)
+            if self.vault === vault && sourceEpoch == startEpoch {
+                prefs.pendingUpload = vault.pendingUpload()
+                sync = .failed(error.vaultMessage)
+            }
         }
         syncing = false
         if syncRequested {
             syncRequested = false
-            await syncNow()
+            if self.vault != nil && prefs.source != nil {
+                await syncNow()
+            }
         }
     }
 
-    private func writeCache(_ bytes: Data) throws {
+    private func writeCache(_ bytes: Data, excludeFromBackup: Bool) throws {
         // Readable after the first unlock of the device, so a sync finishing while the screen
         // is locked can still land. The vault stays encrypted with the master password anyway.
         try bytes.write(to: cache, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        // The copy on the server / in iCloud Drive is the one to keep; don't duplicate it into backups.
+        // Only exclude synced caches (WebDAV / iCloud Drive / Files) from device backups.
+        // Local-only vaults MUST stay included so users don't permanently lose their vault.
         var url = cache
         var values = URLResourceValues()
-        values.isExcludedFromBackup = true
+        values.isExcludedFromBackup = excludeFromBackup
+        try? url.setResourceValues(values)
+    }
+
+    private func syncCacheBackupPolicy() {
+        guard let source = prefs.source,
+              FileManager.default.fileExists(atPath: cache.path) else { return }
+        var url = cache
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = !source.isLocal
         try? url.setResourceValues(values)
     }
 }

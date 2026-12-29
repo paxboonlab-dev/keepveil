@@ -74,7 +74,7 @@
 "open" = "開く";
 "edit" = "編集";
 "favorite" = "お気に入り";
-"edit_on_desktop" = "カード、個人情報、ノートはデスクトップアプリで編集します。";
+"edit_on_desktop" = "カード、個人情報、ノート、API 認証情報は現在 iOS では閲覧のみ可能です。";
 "kind_login" = "ログイン";
 "kind_note" = "セキュアノート";
 "kind_card" = "カード";
@@ -97,7 +97,7 @@
 "save" = "保存";
 "saved" = "保存しました";
 "trash" = "ゴミ箱に移動";
-"trash_confirm" = "この項目をゴミ箱に移動しますか？デスクトップアプリから復元できます。";
+"trash_confirm" = "この項目をゴミ箱に移動しますか？「設定 → ゴミ箱」からいつでも復元できます。";
 "trashed" = "ゴミ箱に移動しました";
 "err_title" = "名前を入力してください。";
 "err_totp" = "有効な TOTP シークレットまたは otpauth:// リンクではありません。";
@@ -179,3 +179,22 @@
 "sync_pro_required" = "WebDAV同期を一時停止中 · Proが必要";
 "err_webdav_pro_required" = "WebDAV同期にはKeepveil Proが必要です。Proを解除するか、ローカル／iCloud Driveの.kdbxファイルを開いてください。";
 "pro_unlock_short" = "Proを解除";
+
+/* local safety, WebDAV migration & trash */
+"sign_out_confirm_local" = "この保管庫はこの端末にのみ保存されており、クラウドに同期されていません。削除するとすべてのパスワードが完全に失われます。残したい場合は先に iCloud Drive に保存してください。";
+"sign_out_delete_local" = "ローカル保管庫を削除";
+"replace_local_confirm" = "現在の保管庫には未同期のデータがあります。別の保管庫を開くとこの端末上のコピーが置き換えられます。残したい場合は先に iCloud Drive に保存してください。";
+"replace_local_continue" = "現在の保管庫を置き換える";
+"webdav_existing_confirm" = "この WebDAV パスにはすでに保管庫が存在し、端末にも未同期のデータがあります。どうしますか？";
+"webdav_merge_both" = "両方の保管庫を結合";
+"webdav_use_remote" = "サーバーの保管庫のみ使用";
+"webdav_create_remote_title" = "サーバーに新しい保管庫を作成しますか？";
+"webdav_create_remote_body" = "%@ に保管庫が見つかりませんでした。現在の保管庫をこのパスにアップロードして新規作成しますか？";
+"webdav_create_remote_confirm" = "現在の保管庫をアップロード";
+"trash_bin" = "ゴミ箱";
+"trash_empty" = "ゴミ箱は空です";
+"restore" = "復元";
+"restored" = "復元しました";
+"delete_permanently" = "完全に削除";
+"delete_permanently_confirm" = "この項目を完全に削除しますか？この操作は取り消せません。";
+"deleted_permanently" = "完全に削除しました";

@@ -74,7 +74,7 @@
 "open" = "Öffnen";
 "edit" = "Bearbeiten";
 "favorite" = "Favorit";
-"edit_on_desktop" = "Karten, Identitäten und Notizen werden in der Desktop-App bearbeitet.";
+"edit_on_desktop" = "Karten, Identitäten, Notizen und API-Zugangsdaten sind unter iOS derzeit schreibgeschützt.";
 "kind_login" = "Anmeldung";
 "kind_note" = "Sichere Notiz";
 "kind_card" = "Karte";
@@ -97,7 +97,7 @@
 "save" = "Speichern";
 "saved" = "Gespeichert";
 "trash" = "In den Papierkorb";
-"trash_confirm" = "Diesen Eintrag in den Papierkorb verschieben? Du kannst ihn in der Desktop-App wiederherstellen.";
+"trash_confirm" = "Diesen Eintrag in den Papierkorb verschieben? Du kannst ihn jederzeit unter Einstellungen → Papierkorb wiederherstellen.";
 "trashed" = "In den Papierkorb verschoben";
 "err_title" = "Bitte einen Namen eingeben.";
 "err_totp" = "Kein gültiges TOTP-Secret oder otpauth://-Link.";
@@ -179,3 +179,22 @@
 "sync_pro_required" = "WebDAV-Sync pausiert · Pro erforderlich";
 "err_webdav_pro_required" = "WebDAV-Sync erfordert Keepveil Pro. Schalte Pro frei oder öffne eine lokale / iCloud-Drive-.kdbx-Datei.";
 "pro_unlock_short" = "Pro freischalten";
+
+/* local safety, WebDAV migration & trash */
+"sign_out_confirm_local" = "Dieser Tresor ist nur auf diesem Gerät gespeichert und nicht mit der Cloud synchronisiert. Beim Entfernen werden alle Passwörter dauerhaft gelöscht. Speichere zuerst eine Kopie in iCloud Drive, wenn du sie behalten möchtest.";
+"sign_out_delete_local" = "Lokalen Tresor löschen";
+"replace_local_confirm" = "Dein aktueller Tresor enthält nicht synchronisierte Änderungen. Beim Öffnen eines anderen Tresors wird die lokale Kopie ersetzt. Speichere zuerst eine Kopie in iCloud Drive.";
+"replace_local_continue" = "Aktuellen Tresor ersetzen";
+"webdav_existing_confirm" = "Unter diesem WebDAV-Pfad existiert bereits ein Tresor und du hast nicht synchronisierte lokale Daten. Wie möchtest du fortfahren?";
+"webdav_merge_both" = "Beide Tresore zusammenführen";
+"webdav_use_remote" = "Nur Server-Tresor verwenden";
+"webdav_create_remote_title" = "Tresor auf dem Server erstellen?";
+"webdav_create_remote_body" = "Unter %@ wurde kein Tresor gefunden. Aktuellen Tresor hochladen und dort eine neue Datei erstellen?";
+"webdav_create_remote_confirm" = "Aktuellen Tresor hochladen";
+"trash_bin" = "Papierkorb";
+"trash_empty" = "Papierkorb ist leer";
+"restore" = "Wiederherstellen";
+"restored" = "Wiederhergestellt";
+"delete_permanently" = "Endgültig löschen";
+"delete_permanently_confirm" = "Diesen Eintrag endgültig löschen? Dies kann nicht rückgängig gemacht werden.";
+"deleted_permanently" = "Endgültig gelöscht";

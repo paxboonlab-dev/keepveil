@@ -43,6 +43,8 @@ struct SettingsView: View {
     @State private var showEnableBiometric = false
     @State private var paywallFeature: ProFeature?
     @State private var confirmSignOut = false
+    @State private var confirmReplaceLocal = false
+    @State private var trashedCount = 0
     @State private var error: String?
 
     private func openPaywall(for feature: ProFeature) {
@@ -99,8 +101,8 @@ struct SettingsView: View {
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "1.1.0"
-        let build = info?["CFBundleVersion"] as? String ?? "10"
+        let short = info?["CFBundleShortVersionString"] as? String ?? "1.2.0"
+        let build = info?["CFBundleVersion"] as? String ?? "11"
         return L("settings_version", short, build)
     }
 
@@ -203,12 +205,37 @@ struct SettingsView: View {
             }
             .environmentObject(entitlements)
         }
-        .confirmationDialog(L("sign_out_confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button(L("sign_out"), role: .destructive) {
+        .confirmationDialog(
+            L(isLocal ? "sign_out_confirm_local" : "sign_out_confirm"),
+            isPresented: $confirmSignOut,
+            titleVisibility: .visible
+        ) {
+            if isLocal {
+                Button(L("settings_save_icloud")) {
+                    prepareExport()
+                }
+            }
+            Button(L(isLocal ? "sign_out_delete_local" : "sign_out"), role: .destructive) {
                 dismiss()
                 store.signOut()
             }
             Button(L("cancel"), role: .cancel) {}
+        }
+        .confirmationDialog(
+            L("replace_local_confirm"),
+            isPresented: $confirmReplaceLocal,
+            titleVisibility: .visible
+        ) {
+            Button(L("settings_save_icloud")) {
+                prepareExport()
+            }
+            Button(L("replace_local_continue"), role: .destructive) {
+                importingFile = true
+            }
+            Button(L("cancel"), role: .cancel) {}
+        }
+        .onChange(of: store.revision, initial: true) { _, _ in
+            trashedCount = vault.trashedItems().count
         }
     }
 
@@ -347,11 +374,16 @@ struct SettingsView: View {
 
             Button {
                 error = nil
-                importingFile = true
+                if store.hasUnsyncedLocalData {
+                    confirmReplaceLocal = true
+                } else {
+                    importingFile = true
+                }
             } label: {
                 Label(L("settings_open_icloud"), systemImage: "folder")
                     .foregroundStyle(p.text)
             }
+            .accessibilityIdentifier("settings-open-icloud")
             .surfaceRow(p)
 
             Button {
@@ -371,6 +403,23 @@ struct SettingsView: View {
                     }
                 }
             }
+            .surfaceRow(p)
+
+            NavigationLink {
+                TrashView(vault: vault)
+            } label: {
+                HStack {
+                    Label(L("trash_bin"), systemImage: "trash")
+                        .foregroundStyle(p.text)
+                    Spacer()
+                    if trashedCount > 0 {
+                        Text("\(trashedCount)")
+                            .font(.subheadline)
+                            .foregroundStyle(p.muted)
+                    }
+                }
+            }
+            .accessibilityIdentifier("settings-trash")
             .surfaceRow(p)
 
             if let error, !error.isEmpty {
@@ -524,6 +573,7 @@ struct SettingsView: View {
             } label: {
                 Label(L("sign_out"), systemImage: "rectangle.portrait.and.arrow.right")
             }
+            .accessibilityIdentifier("settings-sign-out")
             .surfaceRow(p)
         } footer: {
             Text(versionText)
@@ -597,6 +647,114 @@ private struct EnableBiometricSheet: View {
                 self.error = error.vaultMessage
             }
             busy = false
+        }
+    }
+}
+
+struct TrashView: View {
+    @Environment(\.palette) private var p
+    @EnvironmentObject private var store: VaultStore
+    @EnvironmentObject private var toaster: Toaster
+    let vault: Vault
+
+    @State private var items: [ItemSummary] = []
+    @State private var confirmPurge: ItemSummary?
+    @State private var error: String?
+
+    var body: some View {
+        List {
+            if let error, !error.isEmpty {
+                Section {
+                    ErrorText(text: error)
+                        .listRowBackground(Color.clear)
+                }
+            }
+
+            if items.isEmpty {
+                Section {
+                    Text(L("trash_empty"))
+                        .font(.callout)
+                        .foregroundStyle(p.muted)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.vertical, 32)
+                        .accessibilityIdentifier("trash-empty")
+                        .listRowBackground(Color.clear)
+                }
+            } else {
+                Section {
+                    ForEach(items) { item in
+                        HStack(spacing: 8) {
+                            ItemRow(item: item)
+                            IconAction(icon: "arrow.uturn.backward", label: L("restore"), tint: p.accent) {
+                                restore(item)
+                            }
+                            .accessibilityIdentifier("trash-restore")
+                            IconAction(icon: "trash", label: L("delete_permanently"), tint: p.danger) {
+                                confirmPurge = item
+                            }
+                            .accessibilityIdentifier("trash-purge")
+                        }
+                        .surfaceRow(p)
+                        .listRowInsets(EdgeInsets(top: 9, leading: 14, bottom: 9, trailing: 10))
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(L("delete_permanently"), role: .destructive) {
+                                confirmPurge = item
+                            }
+                            Button(L("restore")) {
+                                restore(item)
+                            }
+                            .tint(p.accent)
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(p.bg)
+        .navigationTitle(L("trash_bin"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: store.revision, initial: true) { _, _ in
+            items = vault.trashedItems()
+        }
+        .alert(
+            L("delete_permanently"),
+            isPresented: Binding(get: { confirmPurge != nil }, set: { if !$0 { confirmPurge = nil } }),
+            presenting: confirmPurge
+        ) { item in
+            Button(L("delete_permanently"), role: .destructive) {
+                confirmPurge = nil
+                purge(item)
+            }
+            Button(L("cancel"), role: .cancel) {
+                confirmPurge = nil
+            }
+        } message: { _ in
+            Text(L("delete_permanently_confirm"))
+        }
+    }
+
+    private func restore(_ item: ItemSummary) {
+        error = nil
+        Task {
+            do {
+                try await store.restoreItem(item.id)
+                toaster.show(L("restored"))
+            } catch {
+                self.error = error.vaultMessage
+            }
+        }
+    }
+
+    private func purge(_ item: ItemSummary) {
+        error = nil
+        Task {
+            do {
+                try await store.purgeItem(item.id)
+                toaster.show(L("deleted_permanently"))
+            } catch {
+                self.error = error.vaultMessage
+            }
         }
     }
 }

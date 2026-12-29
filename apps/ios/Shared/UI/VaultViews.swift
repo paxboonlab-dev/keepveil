@@ -100,7 +100,9 @@ struct ItemListView: View {
     private var regularItems: [ItemSummary] { query.isEmpty ? items.filter { !$0.favorite } : items }
     private var isLocal: Bool { store.prefs.source?.isLocal == true }
     private var effectiveSync: VaultStore.SyncStatus {
-        (store.isWebDav && !entitlements.isPro) ? .proRequired : store.sync
+        if isLocal { return .idle }
+        if !store.isWebDav && store.sync == .proRequired { return .idle }
+        return (store.isWebDav && !entitlements.isPro) ? .proRequired : store.sync
     }
     private var sourceLabel: String? {
         switch store.prefs.source {

@@ -74,7 +74,7 @@
 "open" = "打开";
 "edit" = "编辑";
 "favorite" = "收藏";
-"edit_on_desktop" = "银行卡、身份和笔记请在桌面端编辑。";
+"edit_on_desktop" = "银行卡、身份、笔记和 API 凭证目前在 iOS 端仅支持查看。";
 "kind_login" = "登录";
 "kind_note" = "安全笔记";
 "kind_card" = "卡片";
@@ -97,7 +97,7 @@
 "save" = "保存";
 "saved" = "已保存";
 "trash" = "移到回收站";
-"trash_confirm" = "把这个项目移到回收站？可以在桌面端恢复。";
+"trash_confirm" = "把这个项目移到回收站？你可以随时在「设置 → 回收站」中恢复。";
 "trashed" = "已移到回收站";
 "err_title" = "请填写名称。";
 "err_totp" = "不是有效的 TOTP 密钥或 otpauth:// 链接。";
@@ -179,3 +179,22 @@
 "sync_pro_required" = "WebDAV 同步已暂停 · 需要 Pro";
 "err_webdav_pro_required" = "WebDAV 同步需要 Keepveil Pro。请解锁 Pro，或改用本地 / iCloud 云盘中的 .kdbx 文件。";
 "pro_unlock_short" = "解锁 Pro";
+
+/* local safety, WebDAV migration & trash */
+"sign_out_confirm_local" = "此密码库仅保存在本机，尚未开启云端同步。移除后所有密码将被永久删除且无法恢复！如需保留，请先保存到 iCloud 云盘。";
+"sign_out_delete_local" = "永久删除本机密码库";
+"replace_local_confirm" = "当前密码库仍有未同步到云端的内容，打开其他密码库将覆盖本机副本。如需保留，请先保存到 iCloud 云盘。";
+"replace_local_continue" = "仍要覆盖本机密码库";
+"webdav_existing_confirm" = "该 WebDAV 路径上已存在密码库，且你本机有未同步的数据。请选择处理方式：";
+"webdav_merge_both" = "合并两个密码库";
+"webdav_use_remote" = "仅使用服务器密码库";
+"webdav_create_remote_title" = "在服务器上新建密码库？";
+"webdav_create_remote_body" = "未在 %@ 找到密码库。是否将当前密码库上传并在此路径新建文件？";
+"webdav_create_remote_confirm" = "上传当前密码库";
+"trash_bin" = "回收站";
+"trash_empty" = "回收站为空";
+"restore" = "恢复";
+"restored" = "已恢复";
+"delete_permanently" = "彻底删除";
+"delete_permanently_confirm" = "确定彻底删除此项目？此操作无法撤销。";
+"deleted_permanently" = "已彻底删除";

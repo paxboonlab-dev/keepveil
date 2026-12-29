@@ -74,7 +74,7 @@
 "open" = "Abrir";
 "edit" = "Editar";
 "favorite" = "Favorito";
-"edit_on_desktop" = "Las tarjetas, identidades y notas se editan en la aplicación de escritorio.";
+"edit_on_desktop" = "Las tarjetas, identidades, notas y credenciales de API son de solo lectura en iOS por ahora.";
 "kind_login" = "Inicio de sesión";
 "kind_note" = "Nota segura";
 "kind_card" = "Tarjeta";
@@ -97,7 +97,7 @@
 "save" = "Guardar";
 "saved" = "Guardado";
 "trash" = "Mover a la papelera";
-"trash_confirm" = "¿Mover este elemento a la papelera? Puedes restaurarlo desde la aplicación de escritorio.";
+"trash_confirm" = "¿Mover este elemento a la papelera? Puedes restaurarlo en cualquier momento desde Ajustes → Papelera.";
 "trashed" = "Movido a la papelera";
 "err_title" = "Introduce un nombre.";
 "err_totp" = "No es un secreto TOTP ni un enlace otpauth:// válido.";
@@ -179,3 +179,22 @@
 "sync_pro_required" = "Sincronización WebDAV pausada · Requiere Pro";
 "err_webdav_pro_required" = "La sincronización WebDAV requiere Keepveil Pro. Desbloquea Pro o abre un archivo .kdbx local o de iCloud Drive.";
 "pro_unlock_short" = "Desbloquear Pro";
+
+/* local safety, WebDAV migration & trash */
+"sign_out_confirm_local" = "Esta bóveda se guarda solo en este dispositivo, sin sincronización en la nube. Al quitarla se eliminarán permanentemente todas sus contraseñas. Guarda antes una copia en iCloud Drive si deseas conservarlas.";
+"sign_out_delete_local" = "Eliminar bóveda local";
+"replace_local_confirm" = "Tu bóveda actual tiene cambios sin sincronizar. Abrir otra bóveda reemplazará la copia local. Guarda antes una copia en iCloud Drive si deseas conservarla.";
+"replace_local_continue" = "Reemplazar bóveda actual";
+"webdav_existing_confirm" = "Ya existe una bóveda en esta ruta WebDAV y tienes datos locales sin sincronizar. ¿Qué deseas hacer?";
+"webdav_merge_both" = "Combinar ambas bóvedas";
+"webdav_use_remote" = "Usar solo la bóveda del servidor";
+"webdav_create_remote_title" = "¿Crear bóveda en el servidor?";
+"webdav_create_remote_body" = "No se encontró ninguna bóveda en %@. ¿Subir tu bóveda actual para crear un archivo nuevo en esta ruta?";
+"webdav_create_remote_confirm" = "Subir bóveda actual";
+"trash_bin" = "Papelera";
+"trash_empty" = "La papelera está vacía";
+"restore" = "Restaurar";
+"restored" = "Restaurado";
+"delete_permanently" = "Eliminar permanentemente";
+"delete_permanently_confirm" = "¿Eliminar permanentemente este elemento? Esta acción no se puede deshacer.";
+"deleted_permanently" = "Eliminado permanentemente";

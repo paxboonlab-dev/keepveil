@@ -39,7 +39,7 @@ final class KeepveilTests: XCTestCase {
         let cacheUrl = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
         XCTAssertTrue(FileManager.default.fileExists(atPath: cacheUrl.path))
         let values = try cacheUrl.resourceValues(forKeys: [.isExcludedFromBackupKey])
-        XCTAssertEqual(values.isExcludedFromBackup, true)
+        XCTAssertEqual(values.isExcludedFromBackup, false)
 
         store.lock()
         XCTAssertFalse(store.isUnlocked)
@@ -115,9 +115,20 @@ final class KeepveilTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(vault.item(id: id)).hasTotp)
         XCTAssertFalse(try XCTUnwrap(vault.item(id: id)).favorite)
 
-        // Trash removes from active items
+        // Trash moves to trashedItems, restore returns to active items, purge removes permanently.
         try await store.trashItem(id)
         XCTAssertNil(vault.item(id: id))
+        XCTAssertEqual(vault.trashedItems().map(\.id), [id])
+
+        try await store.restoreItem(id)
+        XCTAssertNotNil(vault.item(id: id))
+        XCTAssertTrue(vault.trashedItems().isEmpty)
+
+        try await store.trashItem(id)
+        XCTAssertEqual(vault.trashedItems().map(\.id), [id])
+        try await store.purgeItem(id)
+        XCTAssertNil(vault.item(id: id))
+        XCTAssertTrue(vault.trashedItems().isEmpty)
     }
 
     func testFileTwoWaySyncMerge() async throws {
@@ -262,6 +273,8 @@ final class KeepveilTests: XCTestCase {
         XCTAssertNil(store.prefs.etag)
         XCTAssertFalse(store.prefs.pendingUpload)
         XCTAssertEqual(store.sync, .idle)
+        let exportedCacheValues = try Prefs.cacheDirectory.appendingPathComponent("vault.kdbx").resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(exportedCacheValues.isExcludedFromBackup, true)
 
         _ = try await store.saveItem(ItemInput(
             id: nil, title: "After Export", username: "u2", password: "p2",
@@ -366,14 +379,17 @@ final class KeepveilTests: XCTestCase {
 
         prefs.proUnlocked = true
         prefs.proSource = "legacy"
+        prefs.legacyAppTransactionChecked = true
         prefs.clear()
 
         XCTAssertTrue(prefs.proUnlocked)
         XCTAssertEqual(prefs.proSource, "legacy")
+        XCTAssertTrue(prefs.legacyAppTransactionChecked)
 
         prefs.resetProForTesting()
         XCTAssertFalse(prefs.proUnlocked)
         XCTAssertNil(prefs.proSource)
+        XCTAssertFalse(prefs.legacyAppTransactionChecked)
     }
 
     func testDebugOverrideAndEntitlementTransitions() {
@@ -633,6 +649,861 @@ final class KeepveilTests: XCTestCase {
         XCTAssertTrue(entitlements.isPro)
         XCTAssertEqual(entitlements.statusMessage, L("pro_restored"))
     }
+
+    func testLocalToWebDavInitialUploadAndConflictModes() async throws {
+        let server = try MockWebDavServer(expectedUser: "alice", expectedPass: "app-secret")
+        let port = try await server.start()
+        defer { server.stop() }
+        let baseURL = "http://127.0.0.1:\(port)/dav/"
+
+        // 1. Local vault -> empty WebDAV path (404): requires explicit confirmation before uploading.
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        store.prefs.proUnlocked = true
+        try await store.createLocalVault(name: "Phone Only", masterPassword: "pw")
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "Local Item", username: "u1", password: "p1",
+            urls: ["https://local.example"], notes: "", favorite: false, totp: nil
+        ))
+        let newCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/NewVault.kdbx")
+
+        // Negative: wrong master password refuses confirmation/upload and keeps local vault intact.
+        do {
+            try await store.setUpWebDav(newCfg, masterPassword: "wrong-pw")
+            XCTFail("Expected wrong master password error on initial WebDAV upload")
+        } catch {
+            XCTAssertEqual(error.vaultMessage, L("err_wrong_password"))
+        }
+        XCTAssertEqual(store.prefs.source, .local(name: "Phone Only.kdbx"))
+        let localCacheAfterFail = try Prefs.cacheDirectory.appendingPathComponent("vault.kdbx").resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(localCacheAfterFail.isExcludedFromBackup, false)
+        do {
+            _ = try await offMain { try webdavFetch(config: newCfg) }
+            XCTFail("Expected remote path to remain absent after wrong password")
+        } catch let VaultError.Failed(code, _) {
+            XCTAssertEqual(code, "not-found")
+        }
+
+        // Unconfirmed (.auto) on 404 throws confirmation without uploading or changing source.
+        do {
+            try await store.setUpWebDav(newCfg, masterPassword: "pw", mode: .auto)
+            XCTFail("Expected WebDavRemoteNotFoundConfirmation on 404 when unlocked")
+        } catch let missing as WebDavRemoteNotFoundConfirmation {
+            XCTAssertEqual(missing.remotePath, "/Keepveil/NewVault.kdbx")
+        }
+        XCTAssertEqual(store.prefs.source, .local(name: "Phone Only.kdbx"))
+        let localCacheAfterUnconfirmed = try Prefs.cacheDirectory.appendingPathComponent("vault.kdbx").resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(localCacheAfterUnconfirmed.isExcludedFromBackup, false)
+        do {
+            _ = try await offMain { try webdavFetch(config: newCfg) }
+            XCTFail("Expected remote path to remain absent before user confirmation")
+        } catch let VaultError.Failed(code, _) {
+            XCTAssertEqual(code, "not-found")
+        }
+
+        // Confirmed (.uploadCurrent) uploads local vault and enables backup exclusion.
+        try await store.setUpWebDav(newCfg, masterPassword: "pw", mode: .uploadCurrent)
+        XCTAssertTrue(store.isWebDav)
+        XCTAssertNotNil(store.prefs.etag)
+        XCTAssertFalse(store.prefs.pendingUpload)
+        let cacheValues = try Prefs.cacheDirectory.appendingPathComponent("vault.kdbx").resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(cacheValues.isExcludedFromBackup, true)
+        let uploaded = try await offMain { try webdavFetch(config: newCfg) }
+        let remoteAfterInit = try openVault(bytes: uploaded.bytes, password: "pw")
+        XCTAssertEqual(remoteAfterInit.items().map(\.title), ["Local Item"])
+
+        // Without an unlocked vault, 404 keeps returning not-found.
+        let unconfiguredStore = VaultStore(canSync: true, publishesIdentities: false)
+        unconfiguredStore.prefs.clear()
+        let missingCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/NeverCreated.kdbx")
+        do {
+            try await unconfiguredStore.setUpWebDav(missingCfg, masterPassword: "pw")
+            XCTFail("Expected not-found when no vault is unlocked")
+        } catch let VaultError.Failed(code, _) {
+            XCTAssertEqual(code, "not-found")
+        }
+
+        // Negative: different master passwords between local (pwA) and remote (pwB) report canMerge == false.
+        let diffRemote = try createVault(name: "Diff PW Server", password: "pwB")
+        _ = try diffRemote.saveItem(input: ItemInput(
+            id: nil, title: "Remote B", username: "rb", password: "rpb",
+            urls: ["https://b.example"], notes: "", favorite: false, totp: nil
+        ))
+        server.seed(path: "/Keepveil/DiffPw.kdbx", data: try diffRemote.serialize())
+        let diffStore = VaultStore(canSync: true, publishesIdentities: false)
+        diffStore.prefs.proUnlocked = true
+        try await diffStore.createLocalVault(name: "Phone A", masterPassword: "pwA")
+        _ = try await diffStore.saveItem(ItemInput(
+            id: nil, title: "Local A", username: "la", password: "lpa",
+            urls: ["https://a.example"], notes: "", favorite: false, totp: nil
+        ))
+        let diffCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/DiffPw.kdbx")
+        do {
+            try await diffStore.setUpWebDav(diffCfg, masterPassword: "pwA", mode: .auto)
+            XCTFail("Expected err_wrong_password when remote uses pwB")
+        } catch {
+            XCTAssertEqual(error.vaultMessage, L("err_wrong_password"))
+        }
+        XCTAssertEqual(diffStore.prefs.source, .local(name: "Phone A.kdbx"))
+        do {
+            try await diffStore.setUpWebDav(diffCfg, masterPassword: "pwB", mode: .auto)
+            XCTFail("Expected WebDavExistingVaultConflict with canMerge == false")
+        } catch let conflict as WebDavExistingVaultConflict {
+            XCTAssertFalse(conflict.canMerge)
+        }
+
+        // 2. Local vault -> existing WebDAV vault (same password): auto throws conflict, merge combines both.
+        let existingVault = try createVault(name: "Existing Server", password: "pw")
+        _ = try existingVault.saveItem(input: ItemInput(
+            id: nil, title: "Server Item", username: "s1", password: "sp1",
+            urls: ["https://server.example"], notes: "", favorite: false, totp: nil
+        ))
+        server.seed(path: "/Keepveil/Existing.kdbx", data: try existingVault.serialize())
+
+        let mergeStore = VaultStore(canSync: true, publishesIdentities: false)
+        mergeStore.prefs.proUnlocked = true
+        try await mergeStore.createLocalVault(name: "Phone Merge", masterPassword: "pw")
+        _ = try await mergeStore.saveItem(ItemInput(
+            id: nil, title: "Phone Item", username: "p1", password: "pp1",
+            urls: ["https://phone.example"], notes: "", favorite: false, totp: nil
+        ))
+        let existingCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/Existing.kdbx")
+        do {
+            try await mergeStore.setUpWebDav(existingCfg, masterPassword: "pw", mode: .auto)
+            XCTFail("Expected WebDavExistingVaultConflict")
+        } catch let conflict as WebDavExistingVaultConflict {
+            XCTAssertTrue(conflict.canMerge)
+        }
+
+        try await mergeStore.setUpWebDav(existingCfg, masterPassword: "pw", mode: .mergeWithCurrent)
+        XCTAssertEqual(Set(mergeStore.vault?.items().map(\.title) ?? []), ["Phone Item", "Server Item"])
+        await mergeStore.syncNow()
+        XCTAssertEqual(mergeStore.sync, .idle)
+        let mergedDownload = try await offMain { try webdavFetch(config: existingCfg) }
+        let mergedRemote = try openVault(bytes: mergedDownload.bytes, password: "pw")
+        XCTAssertEqual(Set(mergedRemote.items().map(\.title)), ["Phone Item", "Server Item"])
+
+        // 3. Local vault -> existing WebDAV vault with replaceCurrent keeps only server vault.
+        let replaceStore = VaultStore(canSync: true, publishesIdentities: false)
+        replaceStore.prefs.proUnlocked = true
+        try await replaceStore.createLocalVault(name: "Phone Replace", masterPassword: "pw")
+        _ = try await replaceStore.saveItem(ItemInput(
+            id: nil, title: "Temp Item", username: "t1", password: "tp1",
+            urls: ["https://temp.example"], notes: "", favorite: false, totp: nil
+        ))
+        let serverOnlyVault = try createVault(name: "Server Only", password: "pw")
+        _ = try serverOnlyVault.saveItem(input: ItemInput(
+            id: nil, title: "Only Server", username: "os", password: "osp",
+            urls: ["https://only.example"], notes: "", favorite: false, totp: nil
+        ))
+        server.seed(path: "/Keepveil/Replace.kdbx", data: try serverOnlyVault.serialize())
+        let replaceCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/Replace.kdbx")
+        try await replaceStore.setUpWebDav(replaceCfg, masterPassword: "pw", mode: .replaceCurrent)
+        XCTAssertEqual(replaceStore.vault?.items().map(\.title), ["Only Server"])
+    }
+
+    func testWebDavMergeUploadsWhenRemoteEmptyOlderOrLocalEdited() async throws {
+        let server = try MockWebDavServer(expectedUser: "alice", expectedPass: "app-secret")
+        let port = try await server.start()
+        defer { server.stop() }
+        let baseURL = "http://127.0.0.1:\(port)/dav/"
+
+        // Scenario 1: remote is empty (0 items), local has an item.
+        let emptyRemote = try createVault(name: "Empty Remote", password: "pw")
+        server.seed(path: "/Keepveil/Empty.kdbx", data: try emptyRemote.serialize())
+        let emptyCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/Empty.kdbx")
+
+        let s1 = VaultStore(canSync: false, publishesIdentities: false)
+        s1.prefs.clear()
+        s1.prefs.proUnlocked = true
+        try await s1.createLocalVault(name: "Local NonEmpty", masterPassword: "pw")
+        _ = try await s1.saveItem(ItemInput(
+            id: nil, title: "Only Local", username: "u1", password: "p1",
+            urls: ["https://only-local.example"], notes: "", favorite: false, totp: nil
+        ))
+        try await s1.setUpWebDav(emptyCfg, masterPassword: "pw", mode: .mergeWithCurrent)
+        XCTAssertTrue(s1.prefs.pendingUpload, "Remote empty: pendingUpload must be true after merge")
+        XCTAssertTrue(s1.vault?.pendingUpload() == true)
+
+        let s1Sync = VaultStore(canSync: true, publishesIdentities: false)
+        try await s1Sync.unlock(masterPassword: "pw")
+        await s1Sync.syncNow()
+        XCTAssertEqual(s1Sync.sync, .idle)
+        XCTAssertFalse(s1Sync.prefs.pendingUpload)
+        let remote1 = try openVault(bytes: try await offMain { try webdavFetch(config: emptyCfg) }.bytes, password: "pw")
+        XCTAssertEqual(remote1.items().map(\.title), ["Only Local"])
+
+        // Scenario 2: remote is an older snapshot of local (local added + edited items).
+        let baseVault = try createVault(name: "Snapshot", password: "pw")
+        let baseItemId = try baseVault.saveItem(input: ItemInput(
+            id: nil, title: "Base Item", username: "u", password: "old-password",
+            urls: ["https://base.example"], notes: "", favorite: false, totp: nil
+        ))
+        let snapshotBytes = try baseVault.serialize()
+        server.seed(path: "/Keepveil/Older.kdbx", data: snapshotBytes)
+        let olderCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/Older.kdbx")
+
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+        let s2 = VaultStore(canSync: false, publishesIdentities: false)
+        s2.prefs.clear()
+        s2.prefs.proUnlocked = true
+        try snapshotBytes.write(to: cacheURL, options: .atomic)
+        s2.prefs.source = .local(name: "Snapshot.kdbx")
+        try await s2.unlock(masterPassword: "pw")
+        try await Task.sleep(for: .milliseconds(1100))
+        _ = try await s2.saveItem(ItemInput(
+            id: baseItemId, title: "Base Item", username: "u", password: "new-password",
+            urls: ["https://base.example"], notes: "edited locally", favorite: false, totp: nil
+        ))
+        _ = try await s2.saveItem(ItemInput(
+            id: nil, title: "Added Locally", username: "u2", password: "p2",
+            urls: ["https://added.example"], notes: "", favorite: false, totp: nil
+        ))
+        try await s2.setUpWebDav(olderCfg, masterPassword: "pw", mode: .mergeWithCurrent)
+        XCTAssertTrue(s2.prefs.pendingUpload, "Remote older: pendingUpload must be true after merge")
+        XCTAssertTrue(s2.vault?.pendingUpload() == true)
+
+        let s2Sync = VaultStore(canSync: true, publishesIdentities: false)
+        try await s2Sync.unlock(masterPassword: "pw")
+        await s2Sync.syncNow()
+        XCTAssertEqual(s2Sync.sync, .idle)
+        XCTAssertFalse(s2Sync.prefs.pendingUpload)
+        let remote2 = try openVault(bytes: try await offMain { try webdavFetch(config: olderCfg) }.bytes, password: "pw")
+        XCTAssertEqual(Set(remote2.items().map(\.title)), ["Base Item", "Added Locally"])
+        XCTAssertEqual(remote2.item(id: baseItemId)?.password, "new-password")
+
+        // Scenario 3: local has unsynced edits on a WebDAV source and merges with the remote.
+        let s3Remote = try createVault(name: "Edited Sync", password: "pw")
+        _ = try s3Remote.saveItem(input: ItemInput(
+            id: nil, title: "Shared Base", username: "sb", password: "sbp",
+            urls: ["https://shared.example"], notes: "", favorite: false, totp: nil
+        ))
+        let s3BaseBytes = try s3Remote.serialize()
+        server.seed(path: "/Keepveil/Unsynced.kdbx", data: s3BaseBytes)
+        let unsyncedCfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/Unsynced.kdbx")
+
+        let s3 = VaultStore(canSync: false, publishesIdentities: false)
+        s3.prefs.clear()
+        s3.prefs.proUnlocked = true
+        try s3BaseBytes.write(to: cacheURL, options: .atomic)
+        try s3.prefs.setWebdav(unsyncedCfg)
+        s3.prefs.etag = nil
+        s3.prefs.pendingUpload = false
+        try await s3.unlock(masterPassword: "pw")
+        _ = try await s3.saveItem(ItemInput(
+            id: nil, title: "Unsynced Local Edit", username: "ul", password: "ulp",
+            urls: ["https://unsynced.example"], notes: "", favorite: false, totp: nil
+        ))
+        XCTAssertTrue(s3.prefs.pendingUpload)
+        try await s3.setUpWebDav(unsyncedCfg, masterPassword: "pw", mode: .mergeWithCurrent)
+        XCTAssertTrue(s3.prefs.pendingUpload, "Local unsynced edit: pendingUpload must be true after merge")
+
+        let s3Sync = VaultStore(canSync: true, publishesIdentities: false)
+        try await s3Sync.unlock(masterPassword: "pw")
+        await s3Sync.syncNow()
+        XCTAssertEqual(s3Sync.sync, .idle)
+        XCTAssertFalse(s3Sync.prefs.pendingUpload)
+        let remote3 = try openVault(bytes: try await offMain { try webdavFetch(config: unsyncedCfg) }.bytes, password: "pw")
+        XCTAssertEqual(Set(remote3.items().map(\.title)), ["Shared Base", "Unsynced Local Edit"])
+    }
+
+    func testLockDuringWebDavConnectPreservesLocalCacheAndSource() async throws {
+        let server = try MockWebDavServer(expectedUser: "alice", expectedPass: "app-secret")
+        let port = try await server.start()
+        defer { server.stop() }
+        let baseURL = "http://127.0.0.1:\(port)/dav/"
+
+        let remoteVault = try createVault(name: "Remote Vault", password: "pw")
+        _ = try remoteVault.saveItem(input: ItemInput(
+            id: nil, title: "Remote Only", username: "r", password: "rp",
+            urls: ["https://remote.example"], notes: "", favorite: false, totp: nil
+        ))
+        server.seed(path: "/Keepveil/LockRace.kdbx", data: try remoteVault.serialize())
+        let cfg = WebDavConfig(url: baseURL, username: "alice", password: "app-secret", remotePath: "/Keepveil/LockRace.kdbx")
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+
+        for mode in [WebDavConnectMode.auto, .mergeWithCurrent] {
+            let store = VaultStore(canSync: true, publishesIdentities: false)
+            store.prefs.clear()
+            store.prefs.proUnlocked = true
+            try await store.createLocalVault(name: "My Local", masterPassword: "pw")
+            _ = try await store.saveItem(ItemInput(
+                id: nil, title: "Precious Local", username: "l", password: "lp",
+                urls: ["https://local.example"], notes: "", favorite: false, totp: nil
+            ))
+            let beforeBytes = try Data(contentsOf: cacheURL)
+            let beforeSource = store.prefs.source
+
+            server.onGetBeforeResponse = { _ in
+                let done = DispatchSemaphore(value: 0)
+                Task { @MainActor in
+                    store.lock()
+                    done.signal()
+                }
+                done.wait()
+            }
+
+            do {
+                try await store.setUpWebDav(cfg, masterPassword: "pw", mode: mode)
+                XCTFail("Expected locked error when vault locks mid-connect for mode \(mode)")
+            } catch let VaultError.Failed(code, _) {
+                XCTAssertEqual(code, "locked")
+            }
+
+            server.onGetBeforeResponse = nil
+            XCTAssertEqual(try Data(contentsOf: cacheURL), beforeBytes, "Local cache bytes must not change for mode \(mode)")
+            XCTAssertEqual(store.prefs.source, beforeSource, "Source must remain .local for mode \(mode)")
+            XCTAssertFalse(store.isUnlocked)
+        }
+    }
+
+    func testUpgradeFixesLocalCacheBackupExclusionOnInitAndUnlock() async throws {
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        try await store.createLocalVault(name: "Upgrade Local", masterPassword: "pw")
+        store.lock()
+
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+        func setExcluded(_ excluded: Bool) throws {
+            var url = cacheURL
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = excluded
+            try url.setResourceValues(values)
+        }
+
+        func readExcluded() throws -> Bool? {
+            let freshURL = URL(fileURLWithPath: cacheURL.path)
+            return try freshURL.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+        }
+
+        // Simulate legacy v1.0 / 1.1.0(10) cache marked excluded from backup -> fixed on init.
+        try setExcluded(true)
+        XCTAssertEqual(try readExcluded(), true)
+        let reinit = VaultStore(canSync: true, publishesIdentities: false)
+        XCTAssertEqual(try readExcluded(), false)
+
+        // Simulate flag still true prior to unlock -> fixed on unlock without any edits.
+        try setExcluded(true)
+        XCTAssertEqual(try readExcluded(), true)
+        try await reinit.unlock(masterPassword: "pw")
+        XCTAssertEqual(try readExcluded(), false)
+    }
+
+    func testEntitlementLegacyRefundSandboxEnvironmentAndConcurrentPurchase() async throws {
+        let prefs = Prefs()
+        prefs.resetProForTesting()
+        defer { prefs.resetProForTesting() }
+
+        // #7: Legacy buyer who also has an IAP retains Pro with source="legacy" after IAP refund.
+        let legacyAndIAP = EntitlementStore(
+            prefs: prefs,
+            listenToTransactions: false,
+            appTransactionProvider: {
+                VerifiedAppTransactionInfo(originalAppVersion: "1", isProduction: true)
+            },
+            currentEntitlementsProvider: { true }
+        )
+        await legacyAndIAP.refreshEntitlements(checkLegacyAppTransaction: true)
+        XCTAssertTrue(legacyAndIAP.isPro)
+        XCTAssertFalse(legacyAndIAP.isLegacyBuyer)
+        XCTAssertEqual(prefs.proSource, "iap")
+        XCTAssertTrue(prefs.legacyAppTransactionChecked)
+        XCTAssertTrue(prefs.legacyPaidBuyer)
+
+        // prefs.clear() must preserve legacyPaidBuyer.
+        prefs.clear()
+        XCTAssertTrue(prefs.legacyPaidBuyer)
+        XCTAssertTrue(prefs.legacyAppTransactionChecked)
+
+        // Simulate IAP refund -> legacyPaidBuyer keeps Pro and flips proSource to "legacy".
+        legacyAndIAP.applyEntitlement(hasIAP: false, hasLegacy: false, appTransactionVerified: false)
+        XCTAssertTrue(legacyAndIAP.isPro)
+        XCTAssertTrue(legacyAndIAP.isLegacyBuyer)
+        XCTAssertTrue(prefs.proUnlocked)
+        XCTAssertEqual(prefs.proSource, "legacy")
+
+        // resetProForTesting() must clear legacyPaidBuyer.
+        prefs.resetProForTesting()
+        XCTAssertFalse(prefs.legacyPaidBuyer)
+        XCTAssertFalse(prefs.legacyAppTransactionChecked)
+
+        // #8: Non-production environments (TestFlight / Sandbox) never persist legacy check flags.
+        let sandboxStore = EntitlementStore(
+            prefs: prefs,
+            listenToTransactions: false,
+            appTransactionProvider: {
+                VerifiedAppTransactionInfo(originalAppVersion: "1.0", isProduction: false)
+            },
+            currentEntitlementsProvider: { false }
+        )
+        await sandboxStore.refreshEntitlements(checkLegacyAppTransaction: true)
+        XCTAssertFalse(prefs.legacyAppTransactionChecked)
+        XCTAssertFalse(prefs.legacyPaidBuyer)
+        XCTAssertFalse(sandboxStore.isPro)
+
+        let sandboxLegacyVersion = EntitlementStore(
+            prefs: prefs,
+            listenToTransactions: false,
+            appTransactionProvider: {
+                VerifiedAppTransactionInfo(originalAppVersion: "1", isProduction: false)
+            },
+            currentEntitlementsProvider: { false }
+        )
+        await sandboxLegacyVersion.refreshEntitlements(checkLegacyAppTransaction: true)
+        XCTAssertFalse(prefs.legacyAppTransactionChecked)
+        XCTAssertFalse(prefs.legacyPaidBuyer)
+
+        // Subsequent production check still executes and persists both flags.
+        let prodStore = EntitlementStore(
+            prefs: prefs,
+            listenToTransactions: false,
+            appTransactionProvider: {
+                VerifiedAppTransactionInfo(originalAppVersion: "1", isProduction: true)
+            },
+            currentEntitlementsProvider: { false }
+        )
+        await prodStore.refreshEntitlements(checkLegacyAppTransaction: true)
+        XCTAssertTrue(prefs.legacyAppTransactionChecked)
+        XCTAssertTrue(prefs.legacyPaidBuyer)
+        XCTAssertTrue(prodStore.isPro)
+        XCTAssertTrue(prodStore.isLegacyBuyer)
+
+        // #6: A slow refresh started before a completed purchase must not revoke Pro.
+        prefs.resetProForTesting()
+        final class ContinuationGate: @unchecked Sendable {
+            private let lock = NSLock()
+            private var cont: CheckedContinuation<VerifiedAppTransactionInfo?, Never>?
+            private var enteredCont: CheckedContinuation<Void, Never>?
+            private var entered = false
+
+            func waitForEntry() async {
+                await withCheckedContinuation { c in
+                    lock.lock()
+                    if entered {
+                        lock.unlock()
+                        c.resume()
+                    } else {
+                        enteredCont = c
+                        lock.unlock()
+                    }
+                }
+            }
+
+            func suspend() async -> VerifiedAppTransactionInfo? {
+                await withCheckedContinuation { c in
+                    lock.lock()
+                    entered = true
+                    cont = c
+                    let waiter = enteredCont
+                    enteredCont = nil
+                    lock.unlock()
+                    waiter?.resume()
+                }
+            }
+
+            func resume(_ info: VerifiedAppTransactionInfo?) {
+                lock.lock()
+                let c = cont
+                cont = nil
+                lock.unlock()
+                c?.resume(returning: info)
+            }
+        }
+
+        let gate = ContinuationGate()
+        let raceStore = EntitlementStore(
+            prefs: prefs,
+            listenToTransactions: false,
+            appTransactionProvider: {
+                await gate.suspend()
+            },
+            currentEntitlementsProvider: {
+                // Simulate stale/empty entitlement read during the race.
+                false
+            }
+        )
+        let refreshTask = Task {
+            await raceStore.refreshEntitlements(checkLegacyAppTransaction: true)
+        }
+        await gate.waitForEntry()
+        // Purchase completes while refreshEntitlements is awaiting AppTransaction.
+        raceStore.recordVerifiedPurchase()
+        XCTAssertTrue(raceStore.isPro)
+        XCTAssertEqual(prefs.proSource, "iap")
+
+        gate.resume(VerifiedAppTransactionInfo(originalAppVersion: "11", isProduction: true))
+        await refreshTask.value
+        XCTAssertTrue(raceStore.isPro, "Slow refresh must not revoke a purchase completed mid-refresh")
+        XCTAssertTrue(prefs.proUnlocked)
+        XCTAssertEqual(prefs.proSource, "iap")
+    }
+
+    func testSwitchToExportedFilePreservesNewerInMemoryEditsAndClearsPendingUpload() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-export-race-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        try await store.createLocalVault(name: "Export Race", masterPassword: "pw")
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "Initial", username: "u1", password: "p1",
+            urls: ["https://initial.example"], notes: "", favorite: false, totp: nil
+        ))
+
+        // Snapshot an older export copy before another edit lands in memory.
+        let staleExportBytes = try await store.serializeCurrentVault()
+        _ = try await store.saveItem(ItemInput(
+            id: nil, title: "Added While Picker Open", username: "u2", password: "p2",
+            urls: ["https://newer.example"], notes: "", favorite: false, totp: nil
+        ))
+        XCTAssertTrue(store.vault?.pendingUpload() == true)
+
+        let exportURL = dir.appendingPathComponent("StaleExport.kdbx")
+        try VaultFile.write(staleExportBytes, to: exportURL)
+        try await store.switchToExportedFile(exportURL)
+
+        XCTAssertFalse(store.prefs.pendingUpload)
+        XCTAssertFalse(store.vault?.pendingUpload() == true, "Rust pending_upload must be cleared via markUploaded()")
+        let onDisk = try openVault(bytes: try VaultFile.read(exportURL), password: "pw")
+        XCTAssertEqual(Set(onDisk.items().map(\.title)), ["Initial", "Added While Picker Open"])
+
+        store.lock()
+        try await store.unlock(masterPassword: "pw")
+        XCTAssertEqual(Set(store.vault?.items().map(\.title) ?? []), ["Initial", "Added While Picker Open"])
+    }
+
+    func testSetUpFileGuardsAgainstLockedExistingSourceAndSignOut() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-setupfile-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let externalVault = try createVault(name: "External", password: "pw")
+        _ = try externalVault.saveItem(input: ItemInput(
+            id: nil, title: "External Item", username: "e", password: "ep",
+            urls: ["https://external.example"], notes: "", favorite: false, totp: nil
+        ))
+        let externalURL = dir.appendingPathComponent("External.kdbx")
+        try VaultFile.write(try externalVault.serialize(), to: externalURL)
+
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        try await store.createLocalVault(name: "Local Keep", masterPassword: "pw")
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+        let beforeBytes = try Data(contentsOf: cacheURL)
+        let beforeSource = store.prefs.source
+        store.lock()
+
+        do {
+            try await store.setUpFile(externalURL, masterPassword: "pw")
+            XCTFail("Expected locked error when existing vault is locked during setUpFile")
+        } catch let VaultError.Failed(code, _) {
+            XCTAssertEqual(code, "locked")
+        }
+        XCTAssertEqual(try Data(contentsOf: cacheURL), beforeBytes)
+        XCTAssertEqual(store.prefs.source, beforeSource)
+        XCTAssertFalse(store.isUnlocked)
+
+        // Happy path: sign out deletes cache, then unconfigured setUpFile succeeds.
+        store.signOut()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: cacheURL.path))
+        try await store.setUpFile(externalURL, masterPassword: "pw")
+        XCTAssertTrue(store.isUnlocked)
+        XCTAssertEqual(store.vault?.items().map(\.title), ["External Item"])
+    }
+
+    func testConcurrentAppTransactionChecksAreCoalesced() async throws {
+        let prefs = Prefs()
+        prefs.resetProForTesting()
+        defer { prefs.resetProForTesting() }
+
+        final class CounterGate: @unchecked Sendable {
+            private let lock = NSLock()
+            private(set) var calls = 0
+            private var cont: CheckedContinuation<VerifiedAppTransactionInfo?, Never>?
+            private var enteredCont: CheckedContinuation<Void, Never>?
+
+            func waitForEntry() async {
+                await withCheckedContinuation { c in
+                    lock.lock()
+                    if calls > 0 {
+                        lock.unlock()
+                        c.resume()
+                    } else {
+                        enteredCont = c
+                        lock.unlock()
+                    }
+                }
+            }
+
+            func suspend() async -> VerifiedAppTransactionInfo? {
+                await withCheckedContinuation { c in
+                    lock.lock()
+                    calls += 1
+                    cont = c
+                    let waiter = enteredCont
+                    enteredCont = nil
+                    lock.unlock()
+                    waiter?.resume()
+                }
+            }
+
+            func resume(_ info: VerifiedAppTransactionInfo?) {
+                lock.lock()
+                let c = cont
+                cont = nil
+                lock.unlock()
+                c?.resume(returning: info)
+            }
+        }
+
+        let gate = CounterGate()
+        let store = EntitlementStore(
+            prefs: prefs,
+            listenToTransactions: false,
+            appTransactionProvider: { await gate.suspend() },
+            currentEntitlementsProvider: { false }
+        )
+        let t1 = Task { await store.refreshEntitlements(checkLegacyAppTransaction: true) }
+        await gate.waitForEntry()
+        let t2 = Task { await store.refreshEntitlements(checkLegacyAppTransaction: true) }
+        try await Task.sleep(for: .milliseconds(50))
+        gate.resume(VerifiedAppTransactionInfo(originalAppVersion: "1", isProduction: true))
+        await t1.value
+        await t2.value
+
+        XCTAssertEqual(gate.calls, 1, "Concurrent AppTransaction checks must coalesce into one request")
+        XCTAssertTrue(store.isPro)
+        XCTAssertTrue(store.isLegacyBuyer)
+    }
+
+    private final class OffMainPauseGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var entered = false
+        private var enteredCont: CheckedContinuation<Void, Never>?
+        private let resumeSem = DispatchSemaphore(value: 0)
+
+        func pauseFromBackground() {
+            lock.lock()
+            entered = true
+            let waiter = enteredCont
+            enteredCont = nil
+            lock.unlock()
+            waiter?.resume()
+            resumeSem.wait()
+        }
+
+        func waitUntilPaused() async {
+            await withCheckedContinuation { c in
+                lock.lock()
+                if entered {
+                    lock.unlock()
+                    c.resume()
+                } else {
+                    enteredCont = c
+                    lock.unlock()
+                }
+            }
+        }
+
+        func resume() {
+            resumeSem.signal()
+        }
+    }
+
+    private func makeRefreshedBookmark(for fileURL: URL, oldBookmark: Data) throws -> Data {
+        let candidates: [Data] = [
+            try fileURL.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil),
+            try fileURL.bookmarkData(options: [], includingResourceValuesForKeys: [.fileSizeKey], relativeTo: nil),
+            try fileURL.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: [.fileSizeKey, .contentModificationDateKey], relativeTo: nil),
+        ]
+        if let diff = candidates.first(where: { $0 != oldBookmark }) {
+            return diff
+        }
+        // Fallback: touch a bookmark option with different resource metadata via symlink path if needed.
+        let aliasDir = fileURL.deletingLastPathComponent().appendingPathComponent("alias-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: aliasDir, withIntermediateDirectories: true)
+        let copyURL = aliasDir.appendingPathComponent(fileURL.lastPathComponent)
+        try FileManager.default.copyItem(at: fileURL, to: copyURL)
+        return try copyURL.bookmarkData()
+    }
+
+    private func makeTempFileVaultStore(dir: URL, name: String = "FileRace") async throws -> (VaultStore, URL, Data) {
+        let fileURL = dir.appendingPathComponent("\(name).kdbx")
+        let initial = try createVault(name: name, password: "pw")
+        try VaultFile.write(try initial.serialize(), to: fileURL)
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        try await store.setUpFile(fileURL, masterPassword: "pw")
+        guard case let .file(bookmark, _) = store.prefs.source else {
+            throw XCTSkip("Expected .file source after setUpFile")
+        }
+        return (store, fileURL, bookmark)
+    }
+
+    // Test 8: bookmark refresh mid-save must still succeed and persist exactly one new item.
+    func testSaveItemSucceedsWhenFileBookmarkRefreshesMidSave() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-bm-save-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let (store, fileURL, oldBookmark) = try await makeTempFileVaultStore(dir: dir)
+        let newBookmark = try makeRefreshedBookmark(for: fileURL, oldBookmark: oldBookmark)
+        XCTAssertNotEqual(newBookmark, oldBookmark, "Test requires distinct bookmark bytes")
+
+        let gate = OffMainPauseGate()
+        store.debugChangeOffMainHook = { gate.pauseFromBackground() }
+        let saveTask = Task {
+            try await store.saveItem(ItemInput(
+                id: nil, title: "Bookmark Refresh Item", username: "u", password: "p",
+                urls: ["https://bm.example"], notes: "", favorite: false, totp: nil
+            ))
+        }
+        await gate.waitUntilPaused()
+        store.prefs.updateFileBookmark(newBookmark)
+        gate.resume()
+
+        let id = try await saveTask.value
+        XCTAssertFalse(id.isEmpty)
+        XCTAssertEqual(store.vault?.items().map(\.title), ["Bookmark Refresh Item"])
+        XCTAssertTrue(store.prefs.pendingUpload || store.vault?.pendingUpload() == false)
+
+        store.lock()
+        try await store.unlock(masterPassword: "pw")
+        XCTAssertEqual(store.vault?.items().map(\.title), ["Bookmark Refresh Item"])
+    }
+
+    // Test 9: bookmark refresh + lock mid-save must still write cache and set pendingUpload.
+    func testSaveItemPersistsCacheWhenBookmarkRefreshesThenLocksMidSave() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-bm-lock-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let (store, fileURL, oldBookmark) = try await makeTempFileVaultStore(dir: dir)
+        let newBookmark = try makeRefreshedBookmark(for: fileURL, oldBookmark: oldBookmark)
+        XCTAssertNotEqual(newBookmark, oldBookmark, "Test requires distinct bookmark bytes")
+
+        let gate = OffMainPauseGate()
+        store.debugChangeOffMainHook = { gate.pauseFromBackground() }
+        let saveTask = Task {
+            try await store.saveItem(ItemInput(
+                id: nil, title: "Locked After Refresh", username: "u", password: "p",
+                urls: ["https://bm-lock.example"], notes: "", favorite: false, totp: nil
+            ))
+        }
+        await gate.waitUntilPaused()
+        store.prefs.updateFileBookmark(newBookmark)
+        store.lock()
+        gate.resume()
+
+        _ = try await saveTask.value
+        XCTAssertTrue(store.prefs.pendingUpload)
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+        let cachedVault = try openVault(bytes: Data(contentsOf: cacheURL), password: "pw")
+        XCTAssertEqual(cachedVault.items().map(\.title), ["Locked After Refresh"])
+
+        try await store.unlock(masterPassword: "pw")
+        XCTAssertEqual(store.vault?.items().map(\.title), ["Locked After Refresh"])
+    }
+
+    // Test 10: signOut mid-save must throw, not recreate cache, and leave prefs.source == nil.
+    func testSaveItemThrowsAndDoesNotRecreateCacheWhenSignedOutMidSave() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-signout-save-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let (store, _, _) = try await makeTempFileVaultStore(dir: dir)
+        let gate = OffMainPauseGate()
+        store.debugChangeOffMainHook = { gate.pauseFromBackground() }
+        let saveTask = Task {
+            try await store.saveItem(ItemInput(
+                id: nil, title: "Should Be Dropped", username: "u", password: "p",
+                urls: [], notes: "", favorite: false, totp: nil
+            ))
+        }
+        await gate.waitUntilPaused()
+        store.signOut()
+        gate.resume()
+
+        do {
+            _ = try await saveTask.value
+            XCTFail("Expected locked error when signed out mid-save")
+        } catch let VaultError.Failed(code, _) {
+            XCTAssertEqual(code, "locked")
+        }
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: cacheURL.path))
+        XCTAssertNil(store.prefs.source)
+    }
+
+    // Test 11: signOut + create new local vault mid-save must throw and not overwrite new vault cache.
+    func testSaveItemThrowsAndDoesNotOverwriteNewVaultWhenSwitchedMidSave() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("keepveil-ios-switch-save-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let (store, _, _) = try await makeTempFileVaultStore(dir: dir)
+        let gate = OffMainPauseGate()
+        store.debugChangeOffMainHook = { gate.pauseFromBackground() }
+        let saveTask = Task {
+            try await store.saveItem(ItemInput(
+                id: nil, title: "Old Vault Item", username: "u", password: "p",
+                urls: [], notes: "", favorite: false, totp: nil
+            ))
+        }
+        await gate.waitUntilPaused()
+        store.debugChangeOffMainHook = nil
+        store.signOut()
+        try await store.createLocalVault(name: "Fresh Local", masterPassword: "new-pw")
+        let cacheURL = Prefs.cacheDirectory.appendingPathComponent("vault.kdbx")
+        let freshCacheBytes = try Data(contentsOf: cacheURL)
+        gate.resume()
+
+        do {
+            _ = try await saveTask.value
+            XCTFail("Expected locked error when switched to a new vault mid-save")
+        } catch let VaultError.Failed(code, _) {
+            XCTAssertEqual(code, "locked")
+        }
+        XCTAssertEqual(try Data(contentsOf: cacheURL), freshCacheBytes)
+        XCTAssertEqual(store.vault?.name(), "Fresh Local")
+        XCTAssertTrue(store.vault?.items().isEmpty == true)
+    }
+
+    func testSignOutAndCreateLocalVaultResetsPausedWebDavSyncStatus() async throws {
+        let seedVault = try createVault(name: "DAV Reset", password: "pw")
+        let seedBytes = try seedVault.serialize()
+        let server = try MockWebDavServer(expectedUser: "alice", expectedPass: "app-secret")
+        let port = try await server.start()
+        defer { server.stop() }
+        server.seed(path: "/Keepveil/Reset.kdbx", data: seedBytes)
+
+        let config = WebDavConfig(
+            url: "http://127.0.0.1:\(port)/dav/",
+            username: "alice",
+            password: "app-secret",
+            remotePath: "/Keepveil/Reset.kdbx"
+        )
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        store.prefs.proUnlocked = true
+        try await store.setUpWebDav(config, masterPassword: "pw")
+        XCTAssertTrue(store.isWebDav)
+
+        store.prefs.proUnlocked = false
+        store.handleProStateChanged(false)
+        XCTAssertEqual(store.sync, .proRequired)
+
+        store.signOut()
+        XCTAssertEqual(store.sync, .idle)
+
+        // Re-seed WebDAV paused state and switch directly via createLocalVault.
+        store.prefs.proUnlocked = true
+        try await store.setUpWebDav(config, masterPassword: "pw")
+        store.prefs.proUnlocked = false
+        await store.syncNow()
+        XCTAssertEqual(store.sync, .proRequired)
+        XCTAssertNotNil(try Keychain.get(.webdavPassword))
+
+        try await store.createLocalVault(name: "Local After WebDAV", masterPassword: "pw")
+        XCTAssertEqual(store.sync, .idle)
+        XCTAssertEqual(store.prefs.source, .local(name: "Local After WebDAV.kdbx"))
+        XCTAssertNil(try? Keychain.get(.webdavPassword))
+    }
 }
 
 /// Minimal in-process HTTP/1.1 WebDAV mock server using Network.framework (`127.0.0.1:0`).
@@ -643,6 +1514,7 @@ private final class MockWebDavServer: @unchecked Sendable {
     private var files: [String: (data: Data, etag: String)] = [:]
     private var nextTag = 1
     private(set) var sawNotModified = false
+    var onGetBeforeResponse: ((String) -> Void)?
 
     init(expectedUser: String, expectedPass: String) throws {
         let token = Data("\(expectedUser):\(expectedPass)".utf8).base64EncodedString()
@@ -746,6 +1618,7 @@ private final class MockWebDavServer: @unchecked Sendable {
             }
             return httpResponse(status: "200 OK", etag: entry.etag, body: Data())
         case "GET":
+            onGetBeforeResponse?(path)
             guard let entry = files[path] else {
                 return httpResponse(status: "404 Not Found", etag: nil, body: Data())
             }
