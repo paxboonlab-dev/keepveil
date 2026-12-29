@@ -251,11 +251,13 @@ final class VaultStore: ObservableObject {
         }
         try writeCache(bytes, excludeFromBackup: false)
         let fileName = cleanName.hasSuffix(".kdbx") ? cleanName : "\(cleanName).kdbx"
+        Keychain.delete(.webdavPassword)
         prefs.source = .local(name: fileName)
         sourceEpoch &+= 1
         prefs.etag = nil
         prefs.pendingUpload = false
         vault.markUploaded()
+        sync = .idle
         opened(vault)
     }
 
@@ -297,6 +299,7 @@ final class VaultStore: ObservableObject {
         prefs.etag = nil
         prefs.pendingUpload = false
         vault.markUploaded()
+        sync = .idle
         opened(vault)
         NSLog("Keepveil seedAppStoreDemo OK: \(vault.items().count) items, state=\(state)")
     }
@@ -367,7 +370,11 @@ final class VaultStore: ObservableObject {
 
     func handleProStateChanged(_ isPro: Bool) {
         syncCredentialIdentities()
-        guard isUnlocked, isWebDav else { return }
+        if !isWebDav {
+            if sync == .proRequired { sync = .idle }
+            return
+        }
+        guard isUnlocked else { return }
         if isPro {
             syncInBackground()
         } else {
@@ -408,6 +415,8 @@ final class VaultStore: ObservableObject {
     func signOut() {
         lock()
         suppressAutoBiometric = false
+        syncRequested = false
+        sync = .idle
         try? FileManager.default.removeItem(at: cache)
         prefs.clear()
         sourceEpoch &+= 1
@@ -557,6 +566,7 @@ final class VaultStore: ObservableObject {
             syncRequested = true
             return
         }
+        let startEpoch = sourceEpoch
         syncing = true
         sync = .syncing
         do {
@@ -567,7 +577,7 @@ final class VaultStore: ObservableObject {
                 }
                 guard let config = prefs.webdav else { throw VaultError.Failed(code: "not-configured", detail: "no vault configured") }
                 let r = try await offMain { try vault.syncWebdav(config: config) }
-                if self.vault === vault { // not locked meanwhile
+                if self.vault === vault && sourceEpoch == startEpoch { // not locked or switched meanwhile
                     try writeCache(r.vaultBytes, excludeFromBackup: true)
                     prefs.etag = r.etag
                     prefs.pendingUpload = r.pendingUpload
@@ -575,7 +585,7 @@ final class VaultStore: ObservableObject {
                 }
             case let .file(bookmark, _):
                 let r = try await offMain { try VaultFile.sync(vault, bookmark: bookmark) }
-                if self.vault === vault {
+                if self.vault === vault && sourceEpoch == startEpoch {
                     if let refreshed = r.refreshedBookmark { prefs.updateFileBookmark(refreshed) }
                     if let bytes = r.cacheBytes { try writeCache(bytes, excludeFromBackup: true) }
                     prefs.pendingUpload = vault.pendingUpload()
@@ -584,16 +594,22 @@ final class VaultStore: ObservableObject {
             case .local:
                 break
             }
-            if self.vault === vault { syncCredentialIdentities() }
-            sync = .idle
+            if self.vault === vault && sourceEpoch == startEpoch {
+                syncCredentialIdentities()
+                sync = .idle
+            }
         } catch {
-            prefs.pendingUpload = vault.pendingUpload()
-            sync = .failed(error.vaultMessage)
+            if self.vault === vault && sourceEpoch == startEpoch {
+                prefs.pendingUpload = vault.pendingUpload()
+                sync = .failed(error.vaultMessage)
+            }
         }
         syncing = false
         if syncRequested {
             syncRequested = false
-            await syncNow()
+            if self.vault != nil && prefs.source != nil {
+                await syncNow()
+            }
         }
     }
 

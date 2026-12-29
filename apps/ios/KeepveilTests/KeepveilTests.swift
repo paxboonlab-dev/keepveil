@@ -1464,6 +1464,46 @@ final class KeepveilTests: XCTestCase {
         XCTAssertEqual(store.vault?.name(), "Fresh Local")
         XCTAssertTrue(store.vault?.items().isEmpty == true)
     }
+
+    func testSignOutAndCreateLocalVaultResetsPausedWebDavSyncStatus() async throws {
+        let seedVault = try createVault(name: "DAV Reset", password: "pw")
+        let seedBytes = try seedVault.serialize()
+        let server = try MockWebDavServer(expectedUser: "alice", expectedPass: "app-secret")
+        let port = try await server.start()
+        defer { server.stop() }
+        server.seed(path: "/Keepveil/Reset.kdbx", data: seedBytes)
+
+        let config = WebDavConfig(
+            url: "http://127.0.0.1:\(port)/dav/",
+            username: "alice",
+            password: "app-secret",
+            remotePath: "/Keepveil/Reset.kdbx"
+        )
+        let store = VaultStore(canSync: true, publishesIdentities: false)
+        store.prefs.proUnlocked = true
+        try await store.setUpWebDav(config, masterPassword: "pw")
+        XCTAssertTrue(store.isWebDav)
+
+        store.prefs.proUnlocked = false
+        store.handleProStateChanged(false)
+        XCTAssertEqual(store.sync, .proRequired)
+
+        store.signOut()
+        XCTAssertEqual(store.sync, .idle)
+
+        // Re-seed WebDAV paused state and switch directly via createLocalVault.
+        store.prefs.proUnlocked = true
+        try await store.setUpWebDav(config, masterPassword: "pw")
+        store.prefs.proUnlocked = false
+        await store.syncNow()
+        XCTAssertEqual(store.sync, .proRequired)
+        XCTAssertNotNil(try Keychain.get(.webdavPassword))
+
+        try await store.createLocalVault(name: "Local After WebDAV", masterPassword: "pw")
+        XCTAssertEqual(store.sync, .idle)
+        XCTAssertEqual(store.prefs.source, .local(name: "Local After WebDAV.kdbx"))
+        XCTAssertNil(try? Keychain.get(.webdavPassword))
+    }
 }
 
 /// Minimal in-process HTTP/1.1 WebDAV mock server using Network.framework (`127.0.0.1:0`).
