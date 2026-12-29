@@ -188,6 +188,9 @@
 "webdav_existing_confirm" = "Ya existe una bóveda en esta ruta WebDAV y tienes datos locales sin sincronizar. ¿Qué deseas hacer?";
 "webdav_merge_both" = "Combinar ambas bóvedas";
 "webdav_use_remote" = "Usar solo la bóveda del servidor";
+"webdav_create_remote_title" = "¿Crear bóveda en el servidor?";
+"webdav_create_remote_body" = "No se encontró ninguna bóveda en %@. ¿Subir tu bóveda actual para crear un archivo nuevo en esta ruta?";
+"webdav_create_remote_confirm" = "Subir bóveda actual";
 "trash_bin" = "Papelera";
 "trash_empty" = "La papelera está vacía";
 "restore" = "Restaurar";

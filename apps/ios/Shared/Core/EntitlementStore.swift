@@ -30,11 +30,19 @@ enum ProFeature: String, Identifiable {
     var id: String { rawValue }
 }
 
+struct VerifiedAppTransactionInfo: Equatable, Sendable {
+    let originalAppVersion: String
+    let isProduction: Bool
+}
+
 @MainActor
 final class EntitlementStore: ObservableObject {
     let prefs: Prefs
     private let debugForcePro: Bool?
+    private let appTransactionProvider: @Sendable () async -> VerifiedAppTransactionInfo?
+    private let currentEntitlementsProvider: @Sendable () async -> Bool
     private var updatesTask: Task<Void, Never>?
+    private var entitlementMutationEpoch: UInt64 = 0
 
     @Published private(set) var isPro: Bool
     @Published private(set) var isLegacyBuyer: Bool
@@ -62,17 +70,38 @@ final class EntitlementStore: ObservableObject {
     }
 
     var shouldCheckLegacyAppTransaction: Bool {
-        !prefs.proUnlocked && !prefs.legacyAppTransactionChecked && Self.shouldAutoCheckAppTransaction
+        !prefs.legacyAppTransactionChecked && Self.shouldAutoCheckAppTransaction
     }
 
     init(
         prefs: Prefs = Prefs(),
         listenToTransactions: Bool = true,
         debugForcePro: Bool? = nil,
-        debugDisplayPrice: String? = nil
+        debugDisplayPrice: String? = nil,
+        appTransactionProvider: (@Sendable () async -> VerifiedAppTransactionInfo?)? = nil,
+        currentEntitlementsProvider: (@Sendable () async -> Bool)? = nil
     ) {
         self.prefs = prefs
         self.debugForcePro = debugForcePro
+        self.appTransactionProvider = appTransactionProvider ?? {
+            guard let appTxResult = try? await AppTransaction.shared,
+                  case let .verified(appTx) = appTxResult else {
+                return nil
+            }
+            return VerifiedAppTransactionInfo(
+                originalAppVersion: appTx.originalAppVersion,
+                isProduction: appTx.environment == .production
+            )
+        }
+        self.currentEntitlementsProvider = currentEntitlementsProvider ?? {
+            for await result in Transaction.currentEntitlements {
+                guard case let .verified(transaction) = result else { continue }
+                if transaction.productID == ProProduct.id && transaction.revocationDate == nil {
+                    return true
+                }
+            }
+            return false
+        }
         #if DEBUG
         self.debugDisplayPrice = debugDisplayPrice
         #endif
@@ -138,23 +167,28 @@ final class EntitlementStore: ObservableObject {
         if debugSimulatingRevoked { return }
         #endif
 
-        var hasIAP = false
-        for await result in Transaction.currentEntitlements {
-            guard case let .verified(transaction) = result else { continue }
-            if transaction.productID == ProProduct.id && transaction.revocationDate == nil {
-                hasIAP = true
-                break
-            }
-        }
+        let startEpoch = entitlementMutationEpoch
 
         var hasLegacy = false
         var appTransactionVerified = false
         if checkLegacyAppTransaction,
-           let appTxResult = try? await AppTransaction.shared,
-           case let .verified(appTx) = appTxResult {
+           let appTx = await appTransactionProvider() {
             appTransactionVerified = true
-            prefs.legacyAppTransactionChecked = true
             hasLegacy = ProProduct.isLegacyPaidVersion(appTx.originalAppVersion)
+            if appTx.isProduction {
+                prefs.legacyAppTransactionChecked = true
+                prefs.legacyPaidBuyer = hasLegacy
+            }
+        }
+
+        let hasIAP = await currentEntitlementsProvider()
+
+        if debugForcePro != nil { return }
+        #if DEBUG
+        if debugSimulatingRevoked { return }
+        #endif
+        if entitlementMutationEpoch != startEpoch && !(hasIAP || hasLegacy || prefs.legacyPaidBuyer) {
+            return
         }
 
         applyEntitlement(
@@ -166,12 +200,13 @@ final class EntitlementStore: ObservableObject {
 
     func applyEntitlement(hasIAP: Bool, hasLegacy: Bool, appTransactionVerified: Bool) {
         let wasPro = isPro
-        if hasIAP || hasLegacy {
+        let effectiveLegacy = hasLegacy || prefs.legacyPaidBuyer
+        if hasIAP || effectiveLegacy {
             let source = hasIAP ? "iap" : "legacy"
             prefs.proUnlocked = true
             prefs.proSource = source
             isPro = true
-            isLegacyBuyer = !hasIAP && hasLegacy
+            isLegacyBuyer = !hasIAP && effectiveLegacy
         } else if prefs.proSource == "iap" || appTransactionVerified {
             prefs.proUnlocked = false
             prefs.proSource = nil
@@ -181,6 +216,11 @@ final class EntitlementStore: ObservableObject {
         if isPro != wasPro {
             onProStateChanged?(isPro)
         }
+    }
+
+    func recordVerifiedPurchase() {
+        entitlementMutationEpoch &+= 1
+        applyEntitlement(hasIAP: true, hasLegacy: false, appTransactionVerified: true)
     }
 
     func preparePaywall() {
@@ -222,7 +262,7 @@ final class EntitlementStore: ObservableObject {
                     debugSimulatingRevoked = false
                     prefs.debugSimulatingRevoked = false
                     #endif
-                    applyEntitlement(hasIAP: true, hasLegacy: false, appTransactionVerified: true)
+                    recordVerifiedPurchase()
                     presentedFeature = nil
                 case .unverified:
                     errorMessage = L("pro_purchase_unverified")
@@ -266,6 +306,7 @@ final class EntitlementStore: ObservableObject {
 
     #if DEBUG
     func debugSimulateRevoked() {
+        entitlementMutationEpoch &+= 1
         debugSimulatingRevoked = true
         prefs.debugSimulatingRevoked = true
         let wasPro = isPro
@@ -283,7 +324,7 @@ final class EntitlementStore: ObservableObject {
     func debugForceUnlockPro() {
         debugSimulatingRevoked = false
         prefs.debugSimulatingRevoked = false
-        applyEntitlement(hasIAP: true, hasLegacy: false, appTransactionVerified: true)
+        recordVerifiedPurchase()
     }
     #endif
 }

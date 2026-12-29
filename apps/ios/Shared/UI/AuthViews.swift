@@ -283,6 +283,7 @@ struct WebDavSetupView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var existingConflict: WebDavExistingVaultConflict?
+    @State private var missingRemote: WebDavRemoteNotFoundConfirmation?
 
     init(
         initialURL: String? = nil,
@@ -340,6 +341,18 @@ struct WebDavSetupView: View {
             }
             Button(L("cancel"), role: .cancel) { existingConflict = nil }
         }
+        .alert(
+            L("webdav_create_remote_title"),
+            isPresented: Binding(get: { missingRemote != nil }, set: { if !$0 { missingRemote = nil } })
+        ) {
+            Button(L("webdav_create_remote_confirm")) {
+                missingRemote = nil
+                connect(mode: .uploadCurrent)
+            }
+            Button(L("cancel"), role: .cancel) { missingRemote = nil }
+        } message: {
+            Text(L("webdav_create_remote_body", missingRemote?.remotePath ?? ""))
+        }
     }
 
     private func connect(mode: WebDavConnectMode = .auto) {
@@ -353,6 +366,8 @@ struct WebDavSetupView: View {
                 onSuccess?()
             } catch let conflict as WebDavExistingVaultConflict {
                 existingConflict = conflict
+            } catch let missing as WebDavRemoteNotFoundConfirmation {
+                missingRemote = missing
             } catch {
                 self.error = error.vaultMessage
             }

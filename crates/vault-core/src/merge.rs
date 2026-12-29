@@ -120,11 +120,8 @@ pub fn merge(local: &mut Vault, other: &Vault) -> MergeReport {
                 if deleted_after(&local_del, oi.id, oi.modified) {
                     continue;
                 }
-                let mut ni = oi.clone();
-                if ni.folder.is_some_and(|f| local.folder(f).is_none()) {
-                    ni.folder = None;
-                }
-                if local.upsert_item_at(ni, Some(oi.modified)).is_ok() {
+                let folder = oi.folder.filter(|f| local.folder(*f).is_some());
+                if local.copy_item_from(other, oi.id, folder, oi.deleted).is_ok() {
                     report.added += 1;
                 }
             }
@@ -288,5 +285,140 @@ mod tests {
         let bytes = c1.save(&Credentials::password("p")).unwrap();
         let re = Vault::open(&bytes, &Credentials::password("p")).unwrap();
         assert_eq!(re.items().len(), 3);
+    }
+
+    #[test]
+    fn merge_preserves_history_and_attachments_both_directions_and_across_reopen() {
+        use keepass::db::{EntryId, Value};
+
+        let (mut c1, mut c2) = two_copies();
+        let a_id = by_title(&c1, "A").id;
+        let b_id = by_title(&c2, "B").id;
+
+        // Give both sides pre-existing AttachmentId(0) so unremapped IDs would collide.
+        c1.database_mut()
+            .entry_mut(EntryId::from(a_id))
+            .unwrap()
+            .add_attachment("c1-existing.bin", Value::unprotected(b"c1-zero".to_vec()));
+        c2.database_mut()
+            .entry_mut(EntryId::from(b_id))
+            .unwrap()
+            .add_attachment("c2-existing.bin", Value::unprotected(b"c2-zero".to_vec()));
+
+        // On c1, create an entry with v1 history + historical attachment, then update with v2 protected attachment.
+        let mut from_c1 = Item::new(ItemKind::Login, "Only C1");
+        from_c1.password = "pw-v1".into();
+        let c1_saved = c1.upsert_item(from_c1).unwrap();
+        let c1_eid = EntryId::from(c1_saved.id);
+        c1.database_mut()
+            .entry_mut(c1_eid)
+            .unwrap()
+            .add_attachment("v1.txt", Value::unprotected(b"hist-v1-bytes".to_vec()));
+        let mut c1_edit = c1.item(c1_saved.id).unwrap();
+        c1_edit.password = "pw-v2".into();
+        let c1_t2 = c1_edit.modified + Duration::seconds(10);
+        c1.upsert_item_at(c1_edit, Some(c1_t2)).unwrap();
+        {
+            let mut em = c1.database_mut().entry_mut(c1_eid).unwrap();
+            em.add_attachment("secret.key", Value::protected(b"prot-v2-bytes".to_vec()));
+        }
+
+        // On c2, create a trashed entry in Work with history + unprotected attachment.
+        let work_id = c2.folders()[0].id;
+        let mut from_c2 = Item::new(ItemKind::Note, "Only C2");
+        from_c2.folder = Some(work_id);
+        from_c2.notes = "note-v1".into();
+        let c2_saved = c2.upsert_item(from_c2).unwrap();
+        let c2_eid = EntryId::from(c2_saved.id);
+        let mut c2_edit = c2.item(c2_saved.id).unwrap();
+        c2_edit.notes = "note-v2".into();
+        let c2_t2 = c2_edit.modified + Duration::seconds(15);
+        c2.upsert_item_at(c2_edit, Some(c2_t2)).unwrap();
+        c2.database_mut()
+            .entry_mut(c2_eid)
+            .unwrap()
+            .add_attachment("readme.txt", Value::unprotected(b"c2-current-bytes".to_vec()));
+        c2.delete_item(c2_saved.id).unwrap();
+
+        let c1_expected_mod = c1.item(c1_saved.id).unwrap().modified;
+        let c2_expected_mod = c2.item(c2_saved.id).unwrap().modified;
+
+        // Merge both directions.
+        let r1 = c1.merge_from(&c2);
+        assert_eq!(r1.added, 1);
+        let r2 = c2.merge_from(&c1);
+        assert_eq!(r2.added, 1);
+
+        let verify_both_entries = |v: &Vault, label: &str| {
+            let e1 = v.database().entry(c1_eid).expect("c1 entry present");
+            assert_eq!(e1.get_password(), Some("pw-v2"), "{label}: c1 current password");
+            assert_eq!(v.item(c1_saved.id).unwrap().modified, c1_expected_mod, "{label}: c1 modified");
+            let att1 = e1.attachment_by_name("secret.key").expect("c1 current attachment");
+            assert_eq!(att1.data.get().as_slice(), b"prot-v2-bytes", "{label}: c1 att bytes");
+            assert!(att1.data.is_protected(), "{label}: c1 att protected");
+            let att1_v1 = e1.attachment_by_name("v1.txt").expect("c1 current v1 attachment");
+            assert_eq!(att1_v1.data.get().as_slice(), b"hist-v1-bytes", "{label}: c1 current v1 bytes");
+            let h1 = e1.history.as_ref().expect("c1 history");
+            assert_eq!(h1.get_entries().len(), 1, "{label}: c1 history len");
+            assert_eq!(h1.get_entries()[0].get_password(), Some("pw-v1"), "{label}: c1 history pw");
+            let h1_ref = e1.historical(0).expect("c1 historical(0)");
+            assert!(h1_ref.attachment_by_name("secret.key").is_none(), "{label}: v2 att not in history");
+            let h1_att = h1_ref
+                .attachment_by_name("v1.txt")
+                .expect("c1 historical attachment");
+            assert_eq!(h1_att.data.get().as_slice(), b"hist-v1-bytes", "{label}: c1 hist att bytes");
+
+            let e2_item = v.item(c2_saved.id).expect("c2 item present");
+            assert!(e2_item.deleted, "{label}: c2 remains trashed");
+            assert_eq!(e2_item.folder, Some(work_id), "{label}: c2 previous folder preserved");
+            assert_eq!(e2_item.modified, c2_expected_mod, "{label}: c2 modified");
+            let e2 = v.database().entry(c2_eid).expect("c2 entry present");
+            assert_eq!(e2.get("Notes"), Some("note-v2"), "{label}: c2 notes");
+            let att2 = e2.attachment_by_name("readme.txt").expect("c2 current attachment");
+            assert_eq!(att2.data.get().as_slice(), b"c2-current-bytes", "{label}: c2 att bytes");
+            assert!(!att2.data.is_protected(), "{label}: c2 att unprotected");
+            let h2 = e2.history.as_ref().expect("c2 history");
+            assert_eq!(h2.get_entries().len(), 1, "{label}: c2 history len");
+            assert_eq!(h2.get_entries()[0].get("Notes"), Some("note-v1"), "{label}: c2 hist notes");
+        };
+
+        verify_both_entries(&c1, "c1");
+        verify_both_entries(&c2, "c2");
+
+        // Pre-existing attachments must not be overwritten.
+        assert_eq!(
+            c1.database()
+                .entry(EntryId::from(a_id))
+                .unwrap()
+                .attachment_by_name("c1-existing.bin")
+                .unwrap()
+                .data
+                .get()
+                .as_slice(),
+            b"c1-zero"
+        );
+        assert_eq!(
+            c2.database()
+                .entry(EntryId::from(b_id))
+                .unwrap()
+                .attachment_by_name("c2-existing.bin")
+                .unwrap()
+                .data
+                .get()
+                .as_slice(),
+            b"c2-zero"
+        );
+
+        // Save and reopen both vaults.
+        let c1_bytes = c1.save(&Credentials::password("p")).unwrap();
+        let c2_bytes = c2.save(&Credentials::password("p")).unwrap();
+        let c1_re = Vault::open(&c1_bytes, &Credentials::password("p")).unwrap();
+        let c2_re = Vault::open(&c2_bytes, &Credentials::password("p")).unwrap();
+        verify_both_entries(&c1_re, "c1 reopened");
+        verify_both_entries(&c2_re, "c2 reopened");
+
+        // Re-merging after round-trip is idempotent.
+        let mut c1_re_mut = Vault::open(&c1_bytes, &Credentials::password("p")).unwrap();
+        assert!(c1_re_mut.merge_from(&c2_re).is_empty());
     }
 }

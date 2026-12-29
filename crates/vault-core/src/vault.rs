@@ -209,6 +209,11 @@ impl Vault {
         &self.db
     }
 
+    #[cfg(test)]
+    pub(crate) fn database_mut(&mut self) -> &mut Database {
+        &mut self.db
+    }
+
     // ---- groups ------------------------------------------------------------------------------
 
     fn root_id(&self) -> GroupId {
@@ -719,9 +724,132 @@ impl Vault {
         }
     }
 
+    /// Copy a missing entry from `other` into `self`, preserving KDBX history, binary
+    /// attachments (remapped to fresh IDs in `self`), and icons.
+    pub(crate) fn copy_item_from(
+        &mut self,
+        other: &Vault,
+        id: Uuid,
+        folder: Option<Uuid>,
+        deleted: bool,
+    ) -> Result<()> {
+        let eid = EntryId::from(id);
+        let source = other
+            .db
+            .entry(eid)
+            .ok_or_else(|| Error::NotFound(format!("item {id}")))?;
+
+        let root = self.root_id();
+        let target_group = match folder {
+            Some(f) => {
+                let gid = GroupId::from(f);
+                if self.db.group(gid).is_none() || self.in_recycle_bin(gid) {
+                    return Err(Error::NotFound(format!("folder {f}")));
+                }
+                gid
+            }
+            None => root,
+        };
+        let bin = if deleted {
+            Some(self.ensure_recycle_bin())
+        } else {
+            None
+        };
+
+        let template = {
+            let mut parent = self
+                .db
+                .group_mut(target_group)
+                .ok_or_else(|| Error::NotFound("folder".into()))?;
+            let mut entry = parent
+                .add_entry_with_id(eid)
+                .map_err(|e| Error::InvalidArgument(e.to_string()))?;
+            entry.history = None;
+            (*entry).clone()
+        };
+
+        let history_len = source.history.as_ref().map_or(0, |h| h.get_entries().len());
+        let rebuilt_history = if source.history.is_some() {
+            let mut fresh = keepass::db::History::default();
+            for i in (0..history_len).rev() {
+                if let Some(h_ref) = source.historical(i) {
+                    let mut dest = self
+                        .db
+                        .entry_mut(eid)
+                        .ok_or_else(|| Error::NotFound("item".into()))?;
+                    populate_cloned_entry(&mut dest, &h_ref, &template);
+                    fresh.add_entry((*dest).clone());
+                }
+            }
+            Some(fresh)
+        } else {
+            None
+        };
+
+        {
+            let mut dest = self
+                .db
+                .entry_mut(eid)
+                .ok_or_else(|| Error::NotFound("item".into()))?;
+            populate_cloned_entry(&mut dest, &source, &template);
+            dest.history = rebuilt_history;
+            if let Some(bin) = bin {
+                let saved_times = dest.times.clone();
+                dest.move_to(bin)
+                    .map_err(|e| Error::InvalidArgument(e.to_string()))?;
+                dest.times = saved_times;
+            }
+        }
+
+        self.db.remove_unused_attachments();
+        self.dirty = true;
+        Ok(())
+    }
+
     /// Two-way merge; see [`crate::merge`].
     pub fn merge_from(&mut self, other: &Vault) -> MergeReport {
         crate::merge::merge(self, other)
+    }
+}
+
+fn populate_cloned_entry(
+    dest: &mut keepass::db::EntryMut<'_>,
+    src: &keepass::db::EntryRef<'_>,
+    template: &Entry,
+) {
+    **dest = template.clone();
+    dest.fields = src.fields.clone();
+    dest.autotype = src.autotype.clone();
+    dest.tags = src.tags.clone();
+    dest.times = src.times.clone();
+    dest.custom_data = src.custom_data.clone();
+    dest.foreground_color = src.foreground_color.clone();
+    dest.background_color = src.background_color.clone();
+    dest.override_url = src.override_url.clone();
+    dest.quality_check = src.quality_check;
+    dest.history = None;
+
+    if let Some(ci) = src.custom_icon() {
+        let icon_id = ci.id();
+        if dest.set_icon_custom(icon_id).is_err() {
+            let data = ci.data.clone();
+            let name = ci.name.clone();
+            let modified = ci.last_modification_time;
+            let mut added = dest.set_icon_custom_new(data);
+            added.name = name;
+            added.last_modification_time = modified;
+        }
+    } else if let Some(keepass::db::Icon::BuiltIn(i)) = src.icon() {
+        dest.set_icon_builtin(*i);
+    }
+
+    let mut attachments: Vec<(String, Value<Vec<u8>>)> = src
+        .attachments_named()
+        .map(|(name, att)| (name.to_string(), att.data.clone()))
+        .collect();
+    attachments.sort_by(|a, b| a.0.cmp(&b.0));
+    for (name, data) in attachments {
+        dest.add_attachment(name, data);
     }
 }
 

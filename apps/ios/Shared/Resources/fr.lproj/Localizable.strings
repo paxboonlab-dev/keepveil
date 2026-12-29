@@ -188,6 +188,9 @@
 "webdav_existing_confirm" = "Un coffre existe déjà à cet emplacement WebDAV et vous avez des données locales non synchronisées. Que souhaitez-vous faire ?";
 "webdav_merge_both" = "Fusionner les deux coffres";
 "webdav_use_remote" = "Utiliser uniquement le coffre serveur";
+"webdav_create_remote_title" = "Créer un coffre sur le serveur ?";
+"webdav_create_remote_body" = "Aucun coffre trouvé à l’emplacement %@. Téléverser votre coffre actuel pour créer un nouveau fichier à ce chemin ?";
+"webdav_create_remote_confirm" = "Téléverser le coffre actuel";
 "trash_bin" = "Corbeille";
 "trash_empty" = "La corbeille est vide";
 "restore" = "Restaurer";

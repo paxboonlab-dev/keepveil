@@ -141,6 +141,12 @@ final class Prefs {
         set { d.set(newValue, forKey: "pro_legacy_checked") }
     }
 
+    /// Whether production `AppTransaction` verified an original paid-upfront build (<= `legacyPaidMaxBuild`).
+    var legacyPaidBuyer: Bool {
+        get { d.bool(forKey: "pro_legacy_buyer") }
+        set { d.set(newValue, forKey: "pro_legacy_buyer") }
+    }
+
     /// How Pro was unlocked: `"iap"` or `"legacy"`.
     var proSource: String? {
         get { d.string(forKey: "pro_source") }
@@ -163,6 +169,7 @@ final class Prefs {
         d.removeObject(forKey: "pro_unlocked")
         d.removeObject(forKey: "pro_source")
         d.removeObject(forKey: "pro_legacy_checked")
+        d.removeObject(forKey: "pro_legacy_buyer")
         d.removeObject(forKey: "debug_simulating_revoked")
     }
     #endif

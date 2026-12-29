@@ -188,6 +188,9 @@
 "webdav_existing_confirm" = "该 WebDAV 路径上已存在密码库，且你本机有未同步的数据。请选择处理方式：";
 "webdav_merge_both" = "合并两个密码库";
 "webdav_use_remote" = "仅使用服务器密码库";
+"webdav_create_remote_title" = "在服务器上新建密码库？";
+"webdav_create_remote_body" = "未在 %@ 找到密码库。是否将当前密码库上传并在此路径新建文件？";
+"webdav_create_remote_confirm" = "上传当前密码库";
 "trash_bin" = "回收站";
 "trash_empty" = "回收站为空";
 "restore" = "恢复";

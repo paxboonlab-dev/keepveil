@@ -188,6 +188,9 @@
 "webdav_existing_confirm" = "この WebDAV パスにはすでに保管庫が存在し、端末にも未同期のデータがあります。どうしますか？";
 "webdav_merge_both" = "両方の保管庫を結合";
 "webdav_use_remote" = "サーバーの保管庫のみ使用";
+"webdav_create_remote_title" = "サーバーに新しい保管庫を作成しますか？";
+"webdav_create_remote_body" = "%@ に保管庫が見つかりませんでした。現在の保管庫をこのパスにアップロードして新規作成しますか？";
+"webdav_create_remote_confirm" = "現在の保管庫をアップロード";
 "trash_bin" = "ゴミ箱";
 "trash_empty" = "ゴミ箱は空です";
 "restore" = "復元";

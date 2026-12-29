@@ -188,6 +188,9 @@
 "webdav_existing_confirm" = "Unter diesem WebDAV-Pfad existiert bereits ein Tresor und du hast nicht synchronisierte lokale Daten. Wie möchtest du fortfahren?";
 "webdav_merge_both" = "Beide Tresore zusammenführen";
 "webdav_use_remote" = "Nur Server-Tresor verwenden";
+"webdav_create_remote_title" = "Tresor auf dem Server erstellen?";
+"webdav_create_remote_body" = "Unter %@ wurde kein Tresor gefunden. Aktuellen Tresor hochladen und dort eine neue Datei erstellen?";
+"webdav_create_remote_confirm" = "Aktuellen Tresor hochladen";
 "trash_bin" = "Papierkorb";
 "trash_empty" = "Papierkorb ist leer";
 "restore" = "Wiederherstellen";

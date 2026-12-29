@@ -188,6 +188,9 @@
 "webdav_existing_confirm" = "此 WebDAV 路徑已存在密碼庫，且本機有未同步的資料。請選擇處理方式：";
 "webdav_merge_both" = "合併兩個密碼庫";
 "webdav_use_remote" = "僅使用伺服器密碼庫";
+"webdav_create_remote_title" = "在伺服器上建立密碼庫？";
+"webdav_create_remote_body" = "未在 %@ 找到密碼庫。是否將目前的密碼庫上傳並在此路徑建立新檔案？";
+"webdav_create_remote_confirm" = "上傳目前密碼庫";
 "trash_bin" = "垃圾桶";
 "trash_empty" = "垃圾桶是空的";
 "restore" = "復原";

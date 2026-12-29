@@ -188,6 +188,9 @@
 "webdav_existing_confirm" = "A vault already exists at this WebDAV path, and you have unsynced local data on this device. What would you like to do?";
 "webdav_merge_both" = "Merge both vaults";
 "webdav_use_remote" = "Use server vault only";
+"webdav_create_remote_title" = "Create vault on server?";
+"webdav_create_remote_body" = "No vault was found at %@. Upload your current vault to create a new file at this path?";
+"webdav_create_remote_confirm" = "Upload current vault";
 "trash_bin" = "Trash";
 "trash_empty" = "Trash is empty";
 "restore" = "Restore";
